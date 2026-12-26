@@ -4,8 +4,8 @@ import { createFactoryEnv, type FactoryEnv } from "./support/factory-env";
 import { factorySteps } from "./support/factory-steps";
 
 /**
- * The factory's notes name the project's host (§9 Forges): a Gitea project's items read "on
- * Gitea" where a GitHub project's read "on GitHub", exactly as before.
+ * The factory on a Gitea project follows its issues there, and texts that name a host name the
+ * project's own (§9 Forges).
  */
 
 let env: FactoryEnv;
@@ -17,7 +17,7 @@ beforeEach(() => {
 afterEach(() => env.close());
 
 describe("factory notes on a Gitea project", () => {
-  it("say the issue was closed on Gitea", async () => {
+  it("say how the issue was closed", async () => {
     await enable();
     const issue = env.gh.openIssue({
       projectId: env.project.id,
@@ -31,7 +31,7 @@ describe("factory notes on a Gitea project", () => {
     await tick();
     env.gh.closeIssue(issue.number, "duplicate");
     await tick();
-    expect(item(created.id).reason).toBe("The issue was closed on Gitea as a duplicate");
+    expect(item(created.id).reason).toBe("The issue was closed as a duplicate");
   });
 
   it("name GitHub for GitHub projects and projects that are gone", () => {
