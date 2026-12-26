@@ -105,7 +105,11 @@ export class LiveEngine implements DenEngine {
     const unseen = pageHidden();
     // Another factory is shown from now on: a new picture, and nothing in it has just happened.
     const moved = !first && data.scope !== this.data?.scope;
-    if (moved) this.drain = null;
+    if (moved) {
+      this.drain = null;
+      // An answer to it would stop the factory that is shown now, not the one it asked about.
+      this.dismissStop();
+    }
     const late = this.catchingUp && !unseen && data.snapshot !== this.data?.snapshot;
     if (late) this.catchingUp = false;
     const take = () => {
@@ -313,6 +317,7 @@ export class LiveEngine implements DenEngine {
 
   /** Anything but an answer closes the question, so a later "now" can never stop the factory. */
   private dismissStop(): void {
+    this.stopsAll = false;
     const asked = this.talk.asking("stop");
     if (asked) this.talk.answered(asked, "Carry on");
   }
