@@ -23,25 +23,30 @@ export interface GiteaProjectDeps {
   gitea?: GiteaMatcher;
   /** The installed Gitea CLI, for the commands in messages (`gt` when unknown). */
   giteaCli?: () => Promise<"gt" | "tea" | null>;
-  /** Before a local project goes to Gitea: throws while work is open here (`LocalMove`). */
-  leaveLocalWork?: (projectId: string) => void;
+  /**
+   * Before a local project goes to Gitea, whose default branch is `into`: throws while work is
+   * open here or isn't pushed there (`LocalMove`).
+   */
+  leaveLocalWork?: (projectId: string, into: string) => Promise<void>;
 }
 
 /**
  * The user's pick of Gitea in the Add a project dialog (`req.forge`): applied when `origin` is
  * on a server their Gitea CLI is logged in to, as Settings → Repository host would.
  */
-export function withGiteaPick(
+export async function withGiteaPick(
   req: CreateProjectRequest,
   project: Project,
   detected: ProjectDetection,
   deps: GiteaProjectDeps,
-): Project {
+): Promise<Project> {
   if (req.forge !== "gitea" || !detected.gitea || currentForge(project) === "gitea") {
     return project;
   }
   const picked = applyForgeChoice(project, "gitea", detected, project.updatedAt);
-  if (project.kind === "local") deps.leaveLocalWork?.(project.id);
+  if (project.kind === "local") {
+    await deps.leaveLocalWork?.(project.id, detected.gitea.defaultBranch);
+  }
   return picked;
 }
 
@@ -79,6 +84,7 @@ export function detectFolder(projects: Projects, path: string): Promise<ProjectD
 /** What a project keeps on this computer (§9, Local projects), when its host changes. */
 export interface KeptHere {
   isNeeded: (projectId: string) => boolean;
+  refuseGitea: (projectId: string, into: string) => Promise<void>;
   leaveForGitea: (projectId: string) => void;
   /** Checks the folder again, which starts the move to GitHub. */
   refresh: (projectId: string) => Promise<{ project: Project }>;
@@ -98,6 +104,11 @@ export async function setProjectForge(
 ): Promise<SetProjectForgeResponse> {
   const before = projects.get(id);
   const detected = isDirectory(before.path) ? await projects.detect(before.path) : null;
+  if (choice === "gitea" && before.kind === "local" && detected?.gitea) {
+    // First what refuses the choice itself.
+    applyForgeChoice(before, choice, detected, new Date().toISOString());
+    await kept.refuseGitea(id, detected.gitea.defaultBranch);
+  }
   // Re-read: another change may have landed while git and tea ran.
   const current = projects.get(id);
   const next = applyForgeChoice(current, choice, detected, new Date().toISOString());

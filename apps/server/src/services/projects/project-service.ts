@@ -145,11 +145,12 @@ export class ProjectService {
       // Restored: take what the folder looks like today (it may have gained a GitHub remote).
       const restored = { ...existing, archivedAt: null, updatedAt: now };
       const found = this.reconcile(restored, detected, now).project;
-      const project = withGiteaPick(req, found, detected, this.deps);
+      const project = await withGiteaPick(req, found, detected, this.deps);
       this.deps.store.append([{ type: "project.updated", sessionId: null, payload: { project } }]);
       return { project, detected };
     }
-    const project = withGiteaPick(req, this.build(req, path, detected, now), detected, this.deps);
+    const built = this.build(req, path, detected, now);
+    const project = await withGiteaPick(req, built, detected, this.deps);
     this.deps.store.append([{ type: "project.created", sessionId: null, payload: { project } }]);
     return { project, detected };
   }

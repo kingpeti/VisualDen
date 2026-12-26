@@ -117,16 +117,21 @@ export class LocalMove {
     }
     const { connected, message } = await this.deps.github.connection();
     if (!connected) return signIn(message);
-    const branch = defaultBranchOf(project);
     const into = await this.branchThere(project);
     if (!into) return `Check that you can open ${label(project)} on GitHub`;
+    return this.unpushed(project, into, "GitHub");
+  }
+
+  /** What the default branch has that `origin`'s branch `into` doesn't, as last pushed or fetched. */
+  private async unpushed(project: Project, into: string, host: string): Promise<string | null> {
+    const branch = defaultBranchOf(project);
     const push = `git push origin ${into === branch ? branch : `${branch}:${into}`}`;
     const git = (args: string[]) => gitLine(this.deps.exec, project.path, args);
     const there = await git(["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${into}`]);
-    if (!there) return `Push ${branch} to GitHub, with: ${push}`;
+    if (!there) return `Push ${branch} to ${host}, with: ${push}`;
     const ahead = Number(await git(["rev-list", "--count", `${there}..refs/heads/${branch}`]));
     if (ahead === 0) return null;
-    return `GitHub doesn't have the last ${ahead === 1 ? "commit" : `${ahead} commits`} on ${branch} yet. Push them, with: ${push}`;
+    return `${host} doesn't have the last ${ahead === 1 ? "commit" : `${ahead} commits`} on ${branch} yet. Push them, with: ${push}`;
   }
 
   /**
@@ -209,24 +214,45 @@ export class LocalMove {
 
   /**
    * Fork (docs/fork/gitea.md): the person links the project to a Gitea server, where nothing is
-   * moved to. Refused while something is open here, which would be lost; finished work lets go of
-   * its numbers, which mean other issues there. Called right before the project changes.
+   * moved to. Refused while something is open here, which would be lost, and like the move to
+   * GitHub while the server's branch `into` lacks what was merged here.
+   */
+  async refuseGitea(projectId: string, into: string): Promise<void> {
+    if (!this.isNeeded(projectId)) return;
+    this.refuseOpen(projectId);
+    const project = this.deps.work.projectOf(projectId);
+    const unpushed = project && (await this.unpushed(project, into, "Gitea"));
+    if (unpushed) throw conflict(unpushed, "local_work_unpushed");
+  }
+
+  /**
+   * Fork: finished work lets go of its numbers, which mean other issues on the Gitea server.
+   * Called right before the project changes, after `refuseGitea`.
    */
   leaveForGitea(projectId: string): void {
     if (!this.isNeeded(projectId)) return;
-    const open = this.openItems(projectId).length + this.deps.work.openChanges(projectId).length;
-    if (open > 0) {
-      throw conflict(
-        `${open} ${open === 1 ? "issue or pull request is" : "issues and pull requests are"} still open on this computer, and they can't move to Gitea. Finish or close them first, then choose Gitea in the project's settings`,
-        "local_work_open",
-      );
-    }
+    this.refuseOpen(projectId);
     this.letGo(projectId, new Map());
     const project = this.deps.work.projectOf(projectId);
     if (!project) return;
     void this.deps.work.checks.dispose(project).catch((error: unknown) => {
       this.deps.log?.(`local work: ${project.name}: ${errorMessage(error)}`);
     });
+  }
+
+  private refuseOpen(projectId: string): void {
+    const { work } = this.deps;
+    const open = this.openItems(projectId).length + work.openChanges(projectId).length;
+    if (open === 0) return;
+    const what = open === 1 ? "issue or pull request is" : "issues and pull requests are";
+    // An archived project is being added again, and has no pages yet.
+    const close = work.projectOf(projectId)?.archivedAt
+      ? "Add the project without Gitea, close what is open in its Work tab"
+      : "Close what is open in the project's Work tab";
+    throw conflict(
+      `${open} ${what} still open on this computer, and can't move to Gitea. ${close}, then choose Gitea in its settings`,
+      "local_work_open",
+    );
   }
 
   /** What an earlier try that was cut off had moved already. */

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { TabLink, TabNav } from "@/components/common/tab-nav";
+import { useShowsLocalWork } from "@/components/github/open-local-work.fork";
 import { MobileNavButton } from "@/components/shell/mobile-nav";
 import { ProjectTile } from "@/components/shell/sidebar/project-group";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ export function ProjectHeader({
 }) {
   const params = { projectId: project.id };
   const factory = isFactoryMode(project.autonomyMode);
+  const showsWork = useShowsLocalWork(project);
   const waiting = useSnapshotData(
     (s) =>
       s.sessions.filter(
@@ -120,7 +122,7 @@ export function ProjectHeader({
           link={{ to: "/projects/$projectId", params, search: { tab: "github" } }}
           active={section === "github"}
         >
-          {project.kind === "github" ? hostName(project) : factory ? "Work" : "Repository"}
+          {project.kind === "github" ? hostName(project) : showsWork ? "Work" : "Repository"}
         </TabLink>
         <TabLink
           link={{ to: "/projects/$projectId/memory", params }}

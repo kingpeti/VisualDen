@@ -23,6 +23,7 @@ import type { SessionRepo } from "../sessions/repo";
 import { sessionWorkdir } from "../sessions/workdir";
 import type { LocalChecks } from "./checks";
 import type { ChangedFile, LocalGit } from "./git";
+import { keptIssue } from "./items";
 import type { LocalWorkStore } from "./store";
 
 export interface ChangeDeps extends RunnerDeps {
@@ -293,5 +294,5 @@ function linkedIssues(
 ): number[] {
   const named = [...body.matchAll(CLOSES)].map((m) => Number(m[1]));
   const all = new Set([...(own ? [own] : []), ...named]);
-  return [...all].filter((n) => rows.issue(projectId, n));
+  return [...all].filter((n) => keptIssue(rows, projectId, n));
 }

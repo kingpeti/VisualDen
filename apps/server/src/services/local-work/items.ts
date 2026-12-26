@@ -3,6 +3,7 @@ import {
   type GithubIssue,
   type GithubIssueDetails,
   type GithubLabelRequest,
+  isLocalWorkUrl,
   LOCAL_WORK_AUTHOR,
   type LocalComment,
   localWorkUrl,
@@ -34,6 +35,19 @@ export interface ItemDeps {
 }
 
 /**
+ * A work item kept here. The rows can also hold issues of a repository host the project was on
+ * before, whose numbers mean nothing here.
+ */
+export function keptIssue(
+  rows: GithubStore,
+  projectId: string,
+  number: number,
+): GithubIssue | undefined {
+  const issue = rows.issue(projectId, number);
+  return issue && isLocalWorkUrl(issue.url) ? issue : undefined;
+}
+
+/**
  * The work items of a project without GitHub (§9, Local projects). They are ordinary issues to the
  * rest of CodeDen: the same rows, the same `issue.*` events.
  */
@@ -41,7 +55,7 @@ export class LocalItems {
   constructor(private readonly deps: ItemDeps) {}
 
   get(projectId: string, number: number): GithubIssue {
-    const issue = this.deps.rows.issue(projectId, number);
+    const issue = keptIssue(this.deps.rows, projectId, number);
     if (!issue) throw notFound(`There is no issue #${number}`, "issue_not_found");
     return issue;
   }
@@ -129,8 +143,8 @@ export class LocalItems {
     by: CommentBy,
   ): { id: number; url: string } {
     const { rows, store, events } = this.deps;
-    const issue = rows.issue(projectId, number);
-    if (!issue && !rows.pr(projectId, number)) {
+    const issue = keptIssue(rows, projectId, number);
+    if (!issue && !isLocalWorkUrl(rows.pr(projectId, number)?.url ?? "")) {
       throw notFound(`There is no issue or pull request #${number}`, "issue_not_found");
     }
     const isMarked = by === "user" || isCodedenComment(text);

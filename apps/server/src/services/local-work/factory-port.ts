@@ -5,6 +5,7 @@ import type { CiExpectation } from "../factory/ci-policy";
 import type { FactoryGithub, FactoryPr, MainHead } from "../factory/github-port";
 import { EVIDENCE_HEADING } from "../github/evidence";
 import { defaultBranchOf } from "./changes";
+import { keptIssue } from "./items";
 import type { LocalWork } from "./service";
 
 const refOf = ({ number, url, state, title }: GithubPr): GitHubPrRef => ({
@@ -93,17 +94,18 @@ export class LocalFactoryPort implements FactoryGithub {
   }
 
   issue(projectId: string, number: number) {
-    return this.work.rows.issue(projectId, number) ?? null;
+    return keptIssue(this.work.rows, projectId, number) ?? null;
   }
 
   prRef(projectId: string, number: number): GitHubPrRef | null {
     const pr = this.work.rows.pr(projectId, number);
-    return pr ? refOf(pr) : null;
+    return pr && isLocalWorkUrl(pr.url) ? refOf(pr) : null;
   }
 
   mergedPrClosing(projectId: string, issueNumber: number): GitHubPrRef | null {
     const pr = this.work.rows
       .prs(projectId, "closed", 200)
+      .filter((p) => isLocalWorkUrl(p.url))
       .find((p) => p.state === "merged" && p.linkedIssues.includes(issueNumber));
     return pr ? refOf(pr) : null;
   }
@@ -111,6 +113,7 @@ export class LocalFactoryPort implements FactoryGithub {
   prForSession(projectId: string, sessionId: string, branch: string | null): GitHubPrRef | null {
     const pr = this.work.rows
       .prs(projectId, "all", 200)
+      .filter((p) => isLocalWorkUrl(p.url))
       .find((p) => p.sessionId === sessionId || (branch !== null && p.headBranch === branch));
     return pr ? refOf(pr) : null;
   }

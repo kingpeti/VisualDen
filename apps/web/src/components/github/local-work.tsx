@@ -1,4 +1,4 @@
-import { type GithubIssue, githubPrId, type Project } from "@codeden/contracts";
+import { type GithubIssue, githubPrId, isFactoryMode, type Project } from "@codeden/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
@@ -29,6 +29,7 @@ import { MovingToGithub } from "./moving";
 import { PrDetailsView } from "./pr-details";
 import { IssueRow, ListBox, PrRow } from "./project-github";
 import { CheckRemoteButton } from "./remote-check";
+import { LocalRepositoryHint } from "./repository-hint";
 
 /** File an issue in a project that keeps its own (§9, Local projects). The factory takes it on. */
 export function NewIssueButton({
@@ -204,6 +205,8 @@ export function LocalWork({ project, openNumber }: { project: Project; openNumbe
   const client = useClient();
   const navigate = useNavigate();
   const [state, setState] = useState<GithubState>("open");
+  // Switched off, what is still open can be closed here (`useShowsLocalWork`).
+  const isFactory = isFactoryMode(project.autonomyMode);
   const { data: factory } = useFactoryStatus(project.id);
   const prs = useQuery({
     queryKey: ["github", "prs", project.id, state],
@@ -233,7 +236,7 @@ export function LocalWork({ project, openNumber }: { project: Project; openNumbe
       <div className="flex flex-wrap items-center gap-2">
         <Segmented label="Show" segments={STATES} value={state} onChange={setState} />
         <span className="ml-auto" />
-        <NewIssueButton projectId={project.id} />
+        {isFactory && <NewIssueButton projectId={project.id} />}
       </div>
       <section>
         <SectionHeading count={prs.data?.prs.length ?? 0}>Pull requests</SectionHeading>
@@ -259,7 +262,8 @@ export function LocalWork({ project, openNumber }: { project: Project; openNumbe
           </ListBox>
         )}
       </section>
-      {!factory?.moving && (
+      {!isFactory && <LocalRepositoryHint project={project} />}
+      {isFactory && !factory?.moving && (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             {checks.length > 0

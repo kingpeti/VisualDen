@@ -37,6 +37,7 @@ export function giteaForkRoutes(s: AppServices) {
         const { move } = s.factory.ctx;
         const result = await setProjectForge(s.projects, s.store, c.req.param("id"), forge, {
           isNeeded: (id) => move?.isNeeded(id) ?? false,
+          refuseGitea: async (id, into) => move?.refuseGitea(id, into),
           leaveForGitea: (id) => move?.leaveForGitea(id),
           refresh: (id) => s.redetector.refresh(id),
         });

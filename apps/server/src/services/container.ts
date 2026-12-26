@@ -267,7 +267,10 @@ export function createServices(opts: ServicesOptions): AppServices {
     dataHome: opts.paths.home,
     ...gitea.projectDeps,
     hasLocalWork: (projectId) => factory.ctx.move?.isNeeded(projectId) ?? false,
-    leaveLocalWork: (projectId) => factory.ctx.move?.leaveForGitea(projectId),
+    leaveLocalWork: async (projectId, into) => {
+      await factory.ctx.move?.refuseGitea(projectId, into);
+      factory.ctx.move?.leaveForGitea(projectId);
+    },
   });
   const sessionRepo = new SessionRepo(opts.db, opts.store);
   const uploads = new UploadStore(opts.paths.uploads);

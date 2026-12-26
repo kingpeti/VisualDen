@@ -219,7 +219,11 @@ export class GithubService {
       opts.labels?.length ? 500 : (opts.limit ?? 100),
     );
     const wanted = opts.labels ?? [];
-    return all.filter((i) => wanted.every((l) => i.labels.includes(l))).slice(0, opts.limit ?? 100);
+    const isLocal = this.local(projectId) !== null;
+    return all
+      .filter((i) => !isLocal || isLocalWorkUrl(i.url))
+      .filter((i) => wanted.every((l) => i.labels.includes(l)))
+      .slice(0, opts.limit ?? 100);
   }
 
   /** One issue, fresh from GitHub, with its latest comments. */
@@ -276,7 +280,8 @@ export class GithubService {
 
   listPrs(projectId: string, state: IssueStateFilter = "open", limit = 100): GithubPr[] {
     this.assertTracked(projectId);
-    return this.data.prs(projectId, state, limit);
+    const isLocal = this.local(projectId) !== null;
+    return this.data.prs(projectId, state, limit).filter((p) => !isLocal || isLocalWorkUrl(p.url));
   }
 
   /** A PR's state, checks, reviews and mergeability; re-read from GitHub unless `cached`. */
