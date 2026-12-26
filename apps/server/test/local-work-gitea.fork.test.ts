@@ -8,7 +8,7 @@ import {
   type ProjectDetection,
 } from "@codeden/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { isElsewhere } from "../src/services/factory/hold";
+import { refuseUnderWay } from "../src/services/factory/gitea-items.fork";
 import { type KeptHere, setProjectForge } from "../src/services/projects/gitea-projects";
 import { sampleSession } from "./helpers";
 import { factorySteps } from "./support/factory-steps";
@@ -28,6 +28,12 @@ afterEach(() => env.close());
 const { enable, tick } = factorySteps(() => env);
 const project = () => env.factory.ctx.projects.get(env.project.id);
 const push = (to = "main") => env.git("push", "--quiet", "origin", `main:${to}`);
+function pushToOrigin() {
+  const origin = join(env.dir, "origin.git");
+  env.git("init", "--quiet", "--bare", "--initial-branch=main", origin);
+  env.git("remote", "add", "origin", origin);
+  push();
+}
 
 function choose(forge: "gitea" | "github" | "none", found: Partial<ProjectDetection>) {
   const { move } = env.factory.ctx;
@@ -40,6 +46,7 @@ function choose(forge: "gitea" | "github" | "none", found: Partial<ProjectDetect
     isNeeded: (id) => move.isNeeded(id),
     refuseGitea: (id) => move.refuseGitea(id),
     leaveForGitea: (id) => move.leaveForGitea(id),
+    refuseUnderWay: (id) => refuseUnderWay(env.factory.ctx, id),
     refresh: async () => ({
       project: env.updateProject({ pendingGithub: github } as Partial<Project>),
     }),
@@ -49,6 +56,19 @@ function choose(forge: "gitea" | "github" | "none", found: Partial<ProjectDetect
 
 const item = (title: string) =>
   env.work.items.create(env.project.id, { title, body: "", labels: [] }).number;
+
+/** The factory's item for an issue, waiting for an agent. */
+const queued = (number: number, url: string) =>
+  env.factory.data.createItem({
+    projectId: env.project.id,
+    workKey: `issue:${number}`,
+    title: "Theirs",
+    summary: "",
+    source: "issue",
+    stage: "backlog",
+    type: "docs",
+    issue: { number, url, title: "Theirs" },
+  });
 
 describe("picking a host for a project with local work", () => {
   it("refuses Gitea while something is open or unpushed, and lets go of what is finished", async () => {
@@ -61,10 +81,7 @@ describe("picking a host for a project with local work", () => {
     env.work.items.setState(env.project.id, number, { state: "closed" });
     // Where origin can't be asked for its default branch, nothing is guessed.
     await expect(choose("gitea", { gitea })).rejects.toMatchObject({ code: "gitea_unreachable" });
-    const origin = join(env.dir, "origin.git");
-    env.git("init", "--quiet", "--bare", "--initial-branch=main", origin);
-    env.git("remote", "add", "origin", origin);
-    push();
+    pushToOrigin();
     env.git("commit", "--quiet", "--allow-empty", "-m", "Merged here");
     // The branch that is checked out has it all there, but it isn't the server's default one.
     push("feature");
@@ -89,32 +106,63 @@ describe("picking a host for a project with local work", () => {
     expect(env.work.rows.issue(env.project.id, number)?.state).toBe("open");
   });
 
-  it("builds nothing for the server's issues after disconnecting, and goes on with them there", async () => {
+  it("finishes a move to GitHub that stopped half-way with work in progress", async () => {
+    const one = item("One");
+    item("Two");
+    const { id } = queued(one, env.work.items.get(env.project.id, one).url);
+    env.factory.data.updateItem(id, (i) => ({ ...i, stage: "building" }));
+    pushToOrigin();
+    await choose("github", { github });
+    const { there } = env;
+    there.push = (issue) => {
+      if (there.length > 0) throw new Error("GitHub is having a moment (502)");
+      return Array.prototype.push.call(there, issue);
+    };
+    await expect(env.factory.ctx.move?.finish(project())).rejects.toThrow("502");
+    expect(env.factory.data.item(id)?.issue?.url).toContain("https://github.com/");
+    there.push = Array.prototype.push;
+    await enable();
+    for (let n = 0; n < 3; n++) await tick();
+    expect(project()).toMatchObject({ kind: "github", github: { repo: "app" } });
+  });
+
+  it("keeps a Gitea project while its factory works, and then its queue for the server", async () => {
     const id = env.project.id;
     await choose("gitea", { gitea });
-    const issue = (number: number) => ({
-      number,
-      url: `${SERVER}/acme/app/issues/${number}`,
-      title: "Theirs",
-    });
-    const theirs = (["backlog", "building"] as const).map((stage, i) => {
-      const work = { projectId: id, title: "Theirs", summary: "", source: "issue" as const };
-      const at = { workKey: `issue:${i + 1}`, stage, type: "docs" as const, issue: issue(i + 1) };
-      return env.factory.data.createItem({ ...work, ...at });
-    });
-    const stages = () => theirs.map((i) => env.factory.data.item(i.id)?.stage);
+    const [first, second] = [1, 2].map((n) => queued(n, `${SERVER}/acme/app/issues/${n}`).id);
+    if (!first || !second) throw new Error("No items");
+    const { data } = env.factory;
+    const refused = { code: "factory_work_under_way" };
+    const due = { after_revert_due: new Date().toISOString() };
+    for (const work of [
+      { stage: "building" },
+      { stage: "verifying" },
+      { stage: "watching" },
+      { stage: "failed", failureKind: "infrastructure" },
+      { stage: "reverted", nudges: due },
+      { stage: "backlog", source: "revert" },
+    ] as const) {
+      const before = data.item(first);
+      data.updateItem(first, (i) => ({ ...i, ...work }));
+      await expect(choose("none", {})).rejects.toMatchObject(refused);
+      expect(project().kind).toBe("github");
+      data.updateItem(first, (i) => ({ ...i, ...before }));
+    }
+    data.updateItem(second, (i) => ({ ...i, dependsOn: [1] }));
+    const queue = () => [first, second].map((i) => ({ ...data.item(i), updatedAt: null }));
+    const before = queue();
     await choose("none", {});
     await enable();
     await tick();
     await tick();
     expect(env.starts).toEqual([]);
-    expect(stages()).toEqual(["backlog", "building"]);
 
+    // Work was kept here meanwhile, so connecting again lets go of its numbers, not the server's.
+    env.work.items.setState(id, item("Mine"), { state: "closed" });
+    pushToOrigin();
     await env.factory.setMode(id, { mode: "assisted" });
     await choose("gitea", { gitea });
-    const { ctx } = env.factory;
-    const items = theirs.flatMap((i) => env.factory.data.item(i.id) ?? []);
-    expect(items.map((i) => isElsewhere(ctx, i))).toEqual([false, false]);
+    expect(queue()).toEqual(before);
   });
 
   it("doesn't take an issue of the Gitea server for its own after disconnecting", async () => {

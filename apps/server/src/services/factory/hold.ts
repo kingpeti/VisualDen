@@ -10,11 +10,10 @@ import {
   type FactoryReleaseRequest,
   type GithubIssue,
   isFactoryMode,
-  isLocalGitProject,
-  isLocalWorkUrl,
 } from "@codeden/contracts";
 import { conflict, errorMessage, notFound } from "../errors";
 import type { FactoryContext } from "./context";
+import { isForGitea } from "./gitea-items.fork";
 import { ACTIVE_STAGES, WAITING_STAGES } from "./store";
 
 /**
@@ -33,25 +32,13 @@ export function issueHeld(
 }
 
 /**
- * Fork (docs/fork/gitea.md): whether an item is about an issue or a pull request of the repository
- * host its project was disconnected from. It stays as it is until the project is connected again:
- * built here, it would be merged on this computer. One that is merged there already is only
- * finished.
- */
-export function isElsewhere(ctx: FactoryContext, item: FactoryItem): boolean {
-  const ref = item.issue ?? item.pr;
-  if (!ref || isLocalWorkUrl(ref.url) || item.stage === "watching") return false;
-  return isLocalGitProject(ctx.projects.get(item.projectId));
-}
-
-/**
  * Whether an item's issue is held, which parks the item while it waits in the queue. Never an
  * automatic revert: it carries the reverted item's issue, and the default branch is red until it
  * lands.
  */
 export function itemHeld(ctx: FactoryContext, item: FactoryItem): boolean {
-  if (isElsewhere(ctx, item)) return true;
   if (!item.issue || item.source === "revert") return false;
+  if (isForGitea(ctx, item)) return true;
   return issueHeld(ctx.github.issue(item.projectId, item.issue.number));
 }
 

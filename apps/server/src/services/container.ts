@@ -21,6 +21,7 @@ import { DenSwitches } from "./den/switches";
 import { errorMessage, ServiceError } from "./errors";
 import { type Exec, runTool } from "./exec";
 import { type FactoryOptions, FactoryService } from "./factory/factory-service";
+import { refuseUnderWay } from "./factory/gitea-items.fork";
 import { type FactoryGithub, GithubFactoryPort } from "./factory/github-port";
 import { RoutedFactoryPort } from "./factory/routed-port";
 import { runnerAudit } from "./factory/runner-audit";
@@ -271,6 +272,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       await factory.ctx.move?.refuseGitea(projectId);
       factory.ctx.move?.leaveForGitea(projectId);
     },
+    refuseUnderWay: (projectId) => refuseUnderWay(factory.ctx, projectId),
   });
   const sessionRepo = new SessionRepo(opts.db, opts.store);
   const uploads = new UploadStore(opts.paths.uploads);

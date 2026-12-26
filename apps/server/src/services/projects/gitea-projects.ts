@@ -28,6 +28,8 @@ export interface GiteaProjectDeps {
    * (`LocalMove`).
    */
   leaveLocalWork?: (projectId: string) => Promise<void>;
+  /** Before a Gitea project becomes a local one: throws while its factory has work under way. */
+  refuseUnderWay?: (projectId: string) => void;
 }
 
 /**
@@ -84,6 +86,7 @@ export interface KeptHere {
   isNeeded: (projectId: string) => boolean;
   refuseGitea: (projectId: string) => Promise<void>;
   leaveForGitea: (projectId: string) => void;
+  refuseUnderWay: (projectId: string) => void;
   /** Checks the folder again, which starts the move to GitHub. */
   refresh: (projectId: string) => Promise<{ project: Project }>;
 }
@@ -111,6 +114,8 @@ export async function setProjectForge(
   }
   // Re-read: another change may have landed while git and tea ran.
   const current = projects.get(id);
+  // Nothing waits from here to the change. Said before the mode, which that work still needs.
+  if (choice === "none") kept.refuseUnderWay(id);
   const next = applyForgeChoice(current, choice, detected, new Date().toISOString());
   if (next !== current && current.kind === "local" && kept.isNeeded(id)) {
     if (choice === "github") return { project: (await kept.refresh(id)).project, detected };

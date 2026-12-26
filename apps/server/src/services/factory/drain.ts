@@ -11,7 +11,7 @@ import {
 } from "@codeden/contracts";
 import { type FactoryContext, factoryNotice, raiseInbox } from "./context";
 import { stoppedLoop, stopWork } from "./controls";
-import { isElsewhere, itemHeld } from "./hold";
+import { itemHeld } from "./hold";
 import { awaitedProvider } from "./provider-wait";
 import { recoverable } from "./recover";
 import { unverifiedRevert } from "./revert-watch";
@@ -69,7 +69,6 @@ function stillInFlight(
   facts: InFlightFacts,
   queued: boolean,
 ): boolean {
-  if (isElsewhere(ctx, item)) return false;
   // A spec waiting for a person's approval is theirs to move, like a PR only they merge.
   if (item.stage === "building" && specPending(item)) return false;
   // A revert whose CI on the default branch never reported: the user was asked to look.

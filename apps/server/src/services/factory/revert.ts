@@ -36,7 +36,7 @@ import { AFTER_REVERT, FOLLOW_UPS_DUE, FOLLOW_UPS_HELD } from "./store";
  */
 
 const INEXACT = "revert_inexact_";
-const AFTER_REVERT_DUE = "after_revert_due";
+export const AFTER_REVERT_DUE = "after_revert_due";
 /** On the reverted item: the checks that failed on its merge commit, `failed_on_main:<names>`. */
 const FAILED_ON_MAIN = "failed_on_main:";
 

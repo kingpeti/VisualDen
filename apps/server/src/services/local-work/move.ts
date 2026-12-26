@@ -250,7 +250,9 @@ export class LocalMove {
   leaveForGitea(projectId: string): void {
     if (!this.isNeeded(projectId)) return;
     this.refuseOpen(projectId);
-    this.letGo(projectId, new Map());
+    // What waited for the server's own issues goes on with them as it was.
+    const isHere = (i: FactoryItem) => !i.issue || isLocalWorkUrl(i.issue.url);
+    this.letGo(projectId, new Map(), this.deps.items.items(projectId).filter(isHere));
     const project = this.deps.work.projectOf(projectId);
     if (!project) return;
     void this.deps.work.checks.dispose(project).catch((error: unknown) => {
@@ -340,9 +342,12 @@ export class LocalMove {
   }
 
   /** Numbers of finished work mean other issues on GitHub: its history stays, without them. */
-  private letGo(projectId: string, moved: ReadonlyMap<number, GitHubIssueRef>): void {
+  private letGo(
+    projectId: string,
+    moved: ReadonlyMap<number, GitHubIssueRef>,
+    all = this.deps.items.items(projectId),
+  ): void {
     const { items, repo } = this.deps;
-    const all = items.items(projectId);
     const kept = <T extends { url: string }>(ref: T | null) =>
       ref && isLocalWorkUrl(ref.url) ? null : ref;
     const changes = all.map((item) => {

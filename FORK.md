@@ -181,8 +181,8 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
   switched off (`useShowsLocalWork`), Gitea waits for the push of what was merged here
   (`LocalMove.refuseGitea`), and local reads leave out a disconnected server's issues (`keptIssue`).
 - **After the review of the whole sync (#47):** the Den's stop question closes when another factory is
-  shown, and three rare Gitea cases: a disconnected server's items stay out of the local factory
-  (`isElsewhere`), the switch to Gitea asks `origin` for its default branch (`branchOnOrigin`), and a
+  shown, and three rare Gitea cases: a project can't be disconnected while its factory has work
+  under way (`refuseUnderWay`) and its queue then waits for the server (`isForGitea`), the switch to Gitea asks `origin` for its default branch (`branchOnOrigin`), and a
   local change never takes the number of a Gitea pull request from the same branch.
 
 #### v0.16.0 (2026-12-26)
@@ -317,7 +317,7 @@ the factories and Docker sandboxes, through the user's `gt` (gitea-cli) or `tea`
 | #5 | Host Select in Add project, Gitea wherever a project meets its host (**also carries the upstream v0.7.14 merge**) | `2fbeb0df752c38d1294f813e25f6b9755bdbcf2d` |
 | #6 | Evidence files, automatic revert, host-aware factory notes | `3602fb9970454be2b493c3ea59ac2b21fd9a5d73` |
 | #7 | Docker sandboxes for Gitea projects | `1b5adb07792fe6c4b455ca23e97d2a80f6dcabca` |
-| #47 | Rare cases around local work: disconnected items, the server's default branch, same-named branches | see `git log --merges --first-parent fork/main` ("Merge pull request #47") |
+| #47 | Rare cases around local work: disconnecting with work under way, the server's default branch, same-named branches | see `git log --merges --first-parent fork/main` ("Merge pull request #47") |
 
 Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork PR #1, was closed.
 
@@ -338,6 +338,9 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
   /api/gitea/servers`, and a middleware on `POST /api/projects/:id/refresh` that reloads the Gitea
   logins) are in `routes/gitea.fork.ts` (`giteaForkRoutes`), mounted in `routes/api.ts` before
   `projectRoutes`.
+- Disconnecting: `services/factory/gitea-items.fork.ts`. `refuseUnderWay` is called by both ways to
+  a local project, `setProjectForge` and `disconnectGithub` (`project-service.ts`, before its first
+  check and again right before the change); `isForGitea` by `itemHeld` (`factory/hold.ts`).
 - Sandboxes: `giteaCredential()`, `repoCloneUrl()` and `sandboxRefusal()` in
   `services/gitea/broker.ts`. `services/git-broker.ts` keeps the `credentialFor` hook and
   `execution/sandboxes.ts` imports `sandboxRefusal`.

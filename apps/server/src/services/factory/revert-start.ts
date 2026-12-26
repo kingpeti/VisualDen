@@ -2,7 +2,6 @@ import type { FactoryItem, FactoryLoop, Project, Session } from "@codeden/contra
 import { errorMessage } from "../errors";
 import { type AgentChoice, type AgentWait, builderFor, chooseAgent } from "./agent-choice";
 import { baseBranchOf, type FactoryContext } from "./context";
-import { isElsewhere } from "./hold";
 import { revertBlocked, revertedName } from "./revert-blocked";
 import { claimSlot } from "./slots";
 
@@ -149,7 +148,7 @@ export async function startQueuedReverts(
   let next = loop;
   const queued = ctx.store
     .items(project.id, ["backlog"])
-    .filter((i) => i.source === "revert" && !isElsewhere(ctx, i))
+    .filter((i) => i.source === "revert")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const item of queued) {
     const merge = mergeOf(ctx, item);

@@ -4,7 +4,6 @@ import { PR_BATCH_SIZE } from "../github/graphql";
 import type { PolicyReads } from "./ci-policy";
 import { readVerification } from "./ci-watch";
 import type { FactoryContext } from "./context";
-import { isElsewhere } from "./hold";
 import { LandedChanges, notifyOverlappingBuilders } from "./merge-impact";
 import { advanceOwned } from "./owned";
 import { advanceBuilding, advanceWatching, inMergeOrder } from "./progress";
@@ -171,7 +170,6 @@ async function step(
   const { stillRunning } = loop;
   if ([item.builderSessionId, item.reviewerSessionId].some((id) => id && stillRunning.includes(id)))
     return loop;
-  if (isElsewhere(ctx, item)) return loop;
   try {
     return await run();
   } catch (error) {
