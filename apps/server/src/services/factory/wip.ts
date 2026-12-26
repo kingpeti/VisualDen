@@ -1,5 +1,6 @@
 import type { FactoryItem, FactoryLoop, FactoryWip, Project } from "@codeden/contracts";
 import type { FactoryContext } from "./context";
+import { isElsewhere } from "./hold";
 import { repairsMain } from "./overlap";
 import { ownedPr } from "./pr-status";
 import { awaitedProvider, type ProviderWait, providerWaitText } from "./provider-wait";
@@ -36,7 +37,7 @@ function openWork(
   const waits: ProviderWait[] = [];
   for (const item of ctx.store.items(projectId, ["backlog", "building", "verifying", "failed"])) {
     if (item.stage === "failed" && !recoverable(item)) continue;
-    if (ownedPr(ctx, item) === null) continue;
+    if (ownedPr(ctx, item) === null || isElsewhere(ctx, item)) continue;
     if (item.stage === "backlog" || item.stage === "building") {
       counted.push(item);
       continue;
@@ -82,6 +83,7 @@ export function finishesOpenWork(ctx: FactoryContext, item: FactoryItem): boolea
 
 /** A building item that will open a PR, so takes room: not a spec waiting for a person. */
 function takesRoom(ctx: FactoryContext, item: FactoryItem): boolean {
+  if (isElsewhere(ctx, item)) return false;
   return item.specApproval?.state !== "pending" && !finishesOpenWork(ctx, item);
 }
 

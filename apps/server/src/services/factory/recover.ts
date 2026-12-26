@@ -10,6 +10,7 @@ import { isTransientRunnerError, isTurnRunningError } from "../sessions/outbox-h
 import { CI_KICK_NUDGE } from "./ci-kick";
 import { letGoReviewer } from "./cleanup";
 import type { FactoryContext } from "./context";
+import { isElsewhere } from "./hold";
 import { legacyCiWait } from "./legacy-ci";
 import { closeInboxFor } from "./merge";
 import { continuePrompt } from "./prompts-integration";
@@ -131,6 +132,7 @@ export async function recoverInfraFailures(
   for (const item of ctx.store.items(project.id, ["failed"])) {
     if (paused && item.source !== "revert") continue;
     if (opts.only && !opts.only.has(item.id)) continue;
+    if (isElsewhere(ctx, item)) continue;
     // This is an upgrade of the CI policy, not a failed agent turn. Re-evaluate
     // every gate on the existing PR before the merge queue runs, even if the
     // ownership poll just read it. No new build, empty commit or retry charge.

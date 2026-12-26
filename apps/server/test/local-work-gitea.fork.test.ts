@@ -2,7 +2,9 @@
 // host in the project's settings. Linking a project forgets its local rows, so nothing open may go.
 import type { GithubIssue, Project, ProjectDetection } from "@codeden/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { isElsewhere } from "../src/services/factory/hold";
 import { type KeptHere, setProjectForge } from "../src/services/projects/gitea-projects";
+import { factorySteps } from "./support/factory-steps";
 import { createLocalEnv, type LocalEnv } from "./support/local-env";
 
 const SERVER = "https://git.example.com";
@@ -16,6 +18,7 @@ beforeEach(() => {
 });
 afterEach(() => env.close());
 
+const { enable, tick } = factorySteps(() => env);
 const project = () => env.factory.ctx.projects.get(env.project.id);
 /** As a push to `origin` leaves the folder. */
 const push = () => env.git("update-ref", "refs/remotes/origin/main", "main");
@@ -70,6 +73,34 @@ describe("picking a host for a project with local work", () => {
     const { project: next } = await choose("github", { github });
     expect(next).toMatchObject({ kind: "local", pendingGithub: { repo: "app" } });
     expect(env.work.rows.issue(env.project.id, number)?.state).toBe("open");
+  });
+
+  it("builds nothing for the server's issues after disconnecting, and goes on with them there", async () => {
+    const id = env.project.id;
+    await choose("gitea", { gitea });
+    const issue = (number: number) => ({
+      number,
+      url: `${SERVER}/acme/app/issues/${number}`,
+      title: "Theirs",
+    });
+    const theirs = (["backlog", "building"] as const).map((stage, i) => {
+      const work = { projectId: id, title: "Theirs", summary: "", source: "issue" as const };
+      const at = { workKey: `issue:${i + 1}`, stage, type: "docs" as const, issue: issue(i + 1) };
+      return env.factory.data.createItem({ ...work, ...at });
+    });
+    const stages = () => theirs.map((i) => env.factory.data.item(i.id)?.stage);
+    await choose("none", {});
+    await enable();
+    await tick();
+    await tick();
+    expect(env.starts).toEqual([]);
+    expect(stages()).toEqual(["backlog", "building"]);
+
+    await env.factory.setMode(id, { mode: "assisted" });
+    await choose("gitea", { gitea });
+    const { ctx } = env.factory;
+    const items = theirs.flatMap((i) => env.factory.data.item(i.id) ?? []);
+    expect(items.map((i) => isElsewhere(ctx, i))).toEqual([false, false]);
   });
 
   it("doesn't take an issue of the Gitea server for its own after disconnecting", async () => {

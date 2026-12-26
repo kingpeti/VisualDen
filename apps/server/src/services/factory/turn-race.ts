@@ -6,6 +6,7 @@ import {
   TURN_RUNNING_TEXT,
 } from "../sessions/outbox-holds";
 import type { FactoryContext } from "./context";
+import { isElsewhere } from "./hold";
 import { builderResume } from "./prompts";
 import { isBusy } from "./sessions";
 import { claimSlot } from "./slots";
@@ -114,7 +115,7 @@ export async function recoverTurnRaceFailures(
   const failed = ctx.store
     .items(project.id, ["failed"])
     .filter((i) => i.reason === BUILDER_FAILED_REASON && i.builderSessionId)
-    .filter((i) => !only || only.has(i.id))
+    .filter((i) => (!only || only.has(i.id)) && !isElsewhere(ctx, i))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const item of failed) {
     const s = ctx.repo.find(item.builderSessionId as string)?.session;
