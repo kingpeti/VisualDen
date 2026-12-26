@@ -161,7 +161,25 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #25 | v0.13.4 (rollback tag `fork-pre-sync-0.13.4`) | see `git log --merges --first-parent fork/main` ("Merge pull request #25") |
 | #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | `16557cc8d91c7691de301f025629f87fa401f285` |
 | #41 | v0.15.0 (rollback tag `fork-pre-sync-0.15.0`, at `594fd24e`) | `f8ead8392cec5dec5c597f511a9e49e77c4fb1d5` |
-| `codeden/sync-fork-to-upstream-v0-f01b` | v0.16.0 (rollback tag `fork-pre-sync-0.16.0`, at `5656d220`) | the PR's merge commit (fill in at the next sync) |
+| #46 | v0.16.0 and v0.17.0 (one rollback tag, `fork-pre-sync-0.16.0`, at `5656d220`) | the PR's merge commit (fill in at the next sync) |
+
+#### v0.17.0 (2026-12-26, same PR)
+
+- **What it brings:** the Den switches between factories, stops and resumes one of them, and shows
+  documents as blocks (#806); CI and releases build in parallel, and the tests are cut to the core
+  (#805). **No migration**, nothing in `packages/providers/src` or `apps/runner/src`.
+- **Conflicts: 5 files, all tests** upstream deleted and the fork had edited: `pr-feedback`,
+  `projects` (server), `api`, `notification-settings` and `settings` (contracts). The deletions
+  stand. The cases that guard something moved to `packages/contracts/test/settings.fork.test.ts`
+  (phone addresses, the Unrestricted switch) and `apps/server/test/pr-origin-completion.fork.test.ts`
+  (when a session with several pull requests is done). `github-pr-origin.test.ts`,
+  `phone-notifications.test.ts` and the token case in `api-routes.test.ts` are the shorter versions
+  of #799 and #782.
+- **Gitea in the Den** needed no change: the menu, the scope and the switches know projects by id
+  and mode, never by host.
+- **After the review of the v0.16.0 part:** open local work can be closed after the factory was
+  switched off (`useShowsLocalWork`), Gitea waits for the push of what was merged here
+  (`LocalMove.refuseGitea`), and local reads leave out a disconnected server's issues (`keptIssue`).
 
 #### v0.16.0 (2026-12-26)
 
@@ -179,7 +197,8 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
   neutral wording. Where upstream's sentence names no host any more, the fork took it, which made
   the delta smaller (`closed-issues.ts`, `intake.ts`, `loop.ts`, `merge.ts`).
 - **Fork fix in the same PR:** the server reads git's messages in English on every computer
-  (`codeden/git-messages-in-english` at `30992975`, built on v0.16.0). No upstream PR yet.
+  (`codeden/git-messages-in-english` at `fb17c3d3`, on v0.17.0). No upstream PR yet. Its own test went
+  with upstream's `projects.test.ts`; `local-work.test.ts` fails without it where git isn't English.
 
 #### v0.15.0 (2026-12-25)
 
@@ -233,17 +252,17 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 
 | Fork feature | Upstream PR | Fork merge it came in |
 |---|---|---|
-| [Context meter chip](#context-meter-chip) | #778, from `ta1kun:codeden/send-the-context-meter-chip-093e` at `2f045a46` | fork #8, #9; the PR's version since the v0.14.0 sync |
-| [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `b02c36cf` | fork #28, updated in the v0.14.0 sync |
+| [Context meter chip](#context-meter-chip) | #778, from `ta1kun:codeden/send-the-context-meter-chip-093e` at `ee19e68f` | fork #8, #9; the PR's version since the v0.14.0 sync |
+| [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `c30cba3a` | fork #28, updated in the v0.14.0 sync |
 | [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `cce28fb2` | fork #27 `94540e05` (first commit), fork #29 `d8ec3e39`, fork #30 `63f4ada5` (the bracket fix) |
 | Run-time paths, part of [Unrestricted asks about every guard](#unrestricted-asks-about-every-guard) | #787 (issue #786), open, from `ta1kun:codeden/run-time-paths` at `6a9b10ca`: only the refusal of paths known when the command runs. Not merged as a branch: the fork has the same behaviour from `codeden/unrestricted-guards` | fork #37 `65747cae` |
 | [Agents edit with their file tool](#agents-edit-with-their-file-tool) | #775 (issue #774), from `ta1kun:codeden/built-in-agent-rule-edit-with-d0c5` at `7ae91c10` | fork #31 `7726f39b2f703f93bfc916f2f3f0482bb866ec48`; its v0.16.0 resolution is in that sync |
 | [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `e888b536` | fork #33 `1316af48`, updated in the v0.14.0 sync |
-| [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `84c0b800` | fork #34 `b9f9eb6c`, Gotify: fork #36 `0c6aa184`, updated in the v0.14.0 sync |
+| [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `06be33e5` | fork #34 `b9f9eb6c`, Gotify: fork #36 `0c6aa184`, updated in the v0.14.0 sync, its tests in v0.17.0 |
 | [Clean agent sessions](#clean-agent-sessions) | #783 (issue #781), from `ta1kun:codeden/clean-agent-sessions-no-personal-1e62` at `8e2e34f1` | fork #35 `22447d8e`, updated in the v0.14.0 sync |
 | [A project opens on its project manager](#a-project-opens-on-its-project-manager) | #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` at `8b55b282` | fork #40 `594fd24e`; its v0.16.0 resolution is in that sync |
 | [Projects get the height of the phone menu](#projects-get-the-height-of-the-phone-menu) | #797 (issue #796), from `ta1kun:codeden/phone-menu-give-the-projects-f7d6` at `2f712013` | fork #43 `1ad99a89` |
-| [Pull requests agents open themselves](#pull-requests-agents-open-themselves) | #799 (issue #798), from `ta1kun:codeden/link-a-session-s-pull-2e28` at `d3d833b0`; the `gt` and `tea` part is the fork's | fork #42 `708271df`, #44 `9c58a8e4` |
+| [Pull requests agents open themselves](#pull-requests-agents-open-themselves) | #799 (issue #798), from `ta1kun:codeden/link-a-session-s-pull-2e28` at `3a1dbafc`; the `gt` and `tea` part is the fork's | fork #42 `708271df`, #44 `9c58a8e4`; its tests in the v0.17.0 sync |
 | [The chat stays in view above a phone's keyboard](#the-chat-stays-in-view-above-a-phones-keyboard) | #804 (issue #803), from `ta1kun:codeden/phone-keyboard-no-empty-gap-3fba` at `a134ab1b` | fork #45 `5656d220` |
 
 ### Carried upstream PRs that upstream now ships
@@ -260,7 +279,7 @@ their `changes/` fragments were deleted.
 | Add project dialog on a phone | #739 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 | Photos and Files when attaching on touch | #740 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 
-v0.14.0, v0.14.1, v0.15.0 (2026-12-25) and v0.16.0 (2026-12-26) shipped none of the carried PRs and
+v0.14.0, v0.14.1, v0.15.0 (2026-12-25), v0.16.0 and v0.17.0 (2026-12-26) shipped none of the carried PRs and
 replaced no fork feature.
 
 Upstream's #728 lacks two checks of the fork's hardening (`86837ab3`), which stay as
@@ -276,9 +295,9 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
 
-**Base now: upstream v0.16.0** (2026-12-26). The per-feature tables stay as measured against the
-version they name (v0.13.2 to v0.15.0); the totals against v0.16.0 are in "Footprint audit".
-`git diff --stat v0.16.0 fork/main -- <file>` gives a file's fork lines now.
+**Base now: upstream v0.17.0** (2026-12-26). The per-feature tables stay as measured against the
+version they name (v0.13.2 to v0.15.0); the totals against v0.17.0 are in "Footprint audit".
+`git diff --stat v0.17.0 fork/main -- <file>` gives a file's fork lines now.
 
 ### Gitea and Forgejo forge
 
@@ -349,7 +368,7 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
 - `apps/server/test/`: `gitea-forge`, `gitea-remote`, `gitea-cli`, `gitea-evidence`,
   `gitea-revert`, `forge-choice`, `forge-prompts`, `git-broker-gitea`, `project-create-gitea`,
   `project-docker-gitea`, `factory-gitea-notes`, `gitea-preview` (all `.test.ts`),
-  `gitea-routes.fork.test.ts` and `factory-setup-gitea.fork.test.ts`.
+  `gitea-routes.fork.test.ts`, `factory-setup-gitea.fork.test.ts` and `local-work-gitea.fork.test.ts`.
 - `apps/web/test/den-links.fork.test.ts`.
   They use the fake server `support/fake-gitea.ts`.
 - `packages/contracts/test/gitea-api.fork.test.ts`.
@@ -604,8 +623,7 @@ inside CodeDen's home (symlinks followed), both when the setting is saved and at
   - Web: `CloneInto` in `components/setup/clone-into.tsx` (used in `add-project-dialog.tsx`) and
     `CloneFolderSettingsSection` in `components/settings/clone-folder.tsx` (used in
     `sections-core.tsx`).
-- **Tests:** `apps/server/test/clone-folder.test.ts` and the `Settings.projects.cloneDir`
-  round-trip in `packages/contracts/test/settings.test.ts`.
+- **Tests:** `apps/server/test/clone-folder.test.ts`.
 - **Check by hand:** open **Add project → Clone**, type `octo/demo`. The line reads **Clone into**
   `~/codeden-projects/demo`. **Change**, pick a folder: the line follows and **Save as default**
   appears; after saving, **Settings → General → Clone folder** shows it. Cloning into a folder
@@ -646,7 +664,7 @@ project's open agent sessions back to Full at once. No database migration: the l
   - Docs: `docs/security.md` (Permissions) and `docs/DESIGN.md` §11.2.
 - **Tests:** `apps/server/test/unrestricted-sessions.test.ts` (switch off and on, project A and B,
   PATCH, automation runs, forks, triage, launch options and the credential guard, `update_project`,
-  turning it off) and the round-trip in `packages/contracts/test/settings.test.ts`.
+  turning it off) and the round-trip in `packages/contracts/test/settings.fork.test.ts`.
 - **Check by hand:** set a project's **Permissions** to Unrestricted. Turn the switch on: the
   confirmation appears, and only **Let agents run Unrestricted** turns it on. Ask the project's PM
   to start a session: its Permissions picker shows Unrestricted. Turn the switch off: that session
@@ -973,7 +991,7 @@ changes. No database migration: the settings live in `settings.json` (`notificat
   `docs/phone-notifications.md`.
 - **Tests:** `apps/server/test/phone-notifications.test.ts`, the token's removal in
   `apps/server/test/api-routes.test.ts` and the round-trip in
-  `packages/contracts/test/notification-settings.test.ts`.
+  `packages/contracts/test/settings.fork.test.ts`.
 - **Check by hand:** turn on **Send to my phone**, subscribe to the topic in the ntfy app and press
   **Send test**; pick **Gotify**, set its server and application token, and test again. Then have a Supervised session ask for an approval: the phone shows "Approval
   needed" with the project's name.
@@ -1104,7 +1122,8 @@ session on an issue: from its own branch, or naming the issue). Rules:
   `apps/server/src/services/github/pr-origin.ts`; `prOf` in `github/sync.ts` (shared with Gitea: the
   `forge` seam); `sessionPr` and `endingPr` in `github/follow-up.ts`; `pullRequestCommands` in
   `packages/providers/src/policy/pull-request-commands.ts`.
-- **Tests:** `apps/server/test/github-pr-origin.test.ts`, `apps/server/test/gitea-pr-origin.fork.test.ts`.
+- **Tests:** `apps/server/test/github-pr-origin.test.ts` (#799's version), and the fork's
+  `gitea-pr-origin.fork.test.ts` and `pr-origin-completion.fork.test.ts` there.
 - **Check by hand:** let an agent make a branch and run `gh pr create`: within a minute the session
   shows the pull request, and **Ready for review** is in the inbox once its checks pass.
 
@@ -1123,7 +1142,8 @@ Against upstream v0.13.2 (first three rows), then the version each row names:
 | Against upstream **v0.14.0**: this sync (2026-12-25, seven upstream PRs and both guard branches carried) | 123 (about +11500) | **191 (+2480/-1084)** |
 | Against upstream **v0.14.1**: the same PR (2026-12-25, with the two Gitea follow-ups) | 124 (about +11550) | **192 (+2515/-1093)** |
 | Against upstream **v0.15.0**: `codeden/sync-upstream-0.15.0` (2026-12-25, with fork #40) | 126 (about +11650) | **204 (+2585/-1138)** |
-| Against upstream **v0.16.0**: this sync (2026-12-26, with fork #42 to #45) | 134 (about +12700) | **209 (about +3020/-1230)** |
+| Against upstream **v0.16.0**: #46 (2026-12-26, with fork #42 to #45) | 134 (about +12700) | **209 (about +3020/-1230)** |
+| Against upstream **v0.17.0**: the same PR (2026-12-26, tests cut) | 139 (about +12650) | **210 (about +3010/-1240)** |
 
 Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
 upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"
