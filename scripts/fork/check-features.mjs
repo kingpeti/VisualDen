@@ -53,9 +53,17 @@ export const FEATURES = [
       ],
       ["apps/server/src/services/local-work/move.ts", "leaveForGitea(projectId: string)"],
       ["apps/server/src/services/projects/gitea-projects.ts", "kept.leaveForGitea(id)"],
-      ["apps/server/src/services/projects/gitea-projects.ts", "await kept.refuseGitea(id,"],
+      ["apps/server/src/services/projects/gitea-projects.ts", "await kept.refuseGitea(id)"],
       ["apps/server/src/services/container.ts", "leaveLocalWork: async (projectId) =>"],
       ["apps/server/src/services/local-work/move.ts", "await this.branchOnOrigin(project)"],
+      ["apps/server/src/services/local-work/changes.ts", "branch && isLocalWorkUrl(p.url)"],
+      ["apps/server/src/services/factory/hold.ts", "if (isElsewhere(ctx, item)) return true;"],
+      ["apps/server/src/services/factory/in-flight.ts", "if (isElsewhere(ctx, item)) return loop;"],
+      ["apps/server/src/services/factory/recover.ts", "if (isElsewhere(ctx, item)) continue;"],
+      ["apps/server/src/services/factory/turn-race.ts", "!isElsewhere(ctx, i)"],
+      ["apps/server/src/services/factory/revert-start.ts", "!isElsewhere(ctx, i)"],
+      ["apps/server/src/services/factory/drain.ts", "if (isElsewhere(ctx, item)) return false;"],
+      ["apps/server/src/services/factory/wip.ts", "if (isElsewhere(ctx, item)) return false;"],
       ["apps/server/src/services/local-work/items.ts", "export function keptIssue("],
       ["apps/server/src/services/local-work/factory-port.ts", "keptIssue(this.work.rows"],
       ["apps/web/src/routes/project.tsx", "useShowsLocalWork(project)"],
@@ -311,6 +319,16 @@ export const FEATURES = [
     ],
   },
 
+  {
+    name: "The Den's stop question is about one factory",
+    anchors: [
+      [
+        "apps/web/src/components/den/live/engine.ts",
+        "// An answer to it would stop the factory that is shown now, not the one it asked about.\n      this.dismissStop();",
+      ],
+      ["changes/den-stop-asked-factory.md", "section: fixed"],
+    ],
+  },
   {
     name: "Git's messages in English",
     anchors: [

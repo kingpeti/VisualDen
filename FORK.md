@@ -161,7 +161,7 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #25 | v0.13.4 (rollback tag `fork-pre-sync-0.13.4`) | see `git log --merges --first-parent fork/main` ("Merge pull request #25") |
 | #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | `16557cc8d91c7691de301f025629f87fa401f285` |
 | #41 | v0.15.0 (rollback tag `fork-pre-sync-0.15.0`, at `594fd24e`) | `f8ead8392cec5dec5c597f511a9e49e77c4fb1d5` |
-| #46 | v0.16.0 and v0.17.0 (one rollback tag, `fork-pre-sync-0.16.0`, at `5656d220`) | the PR's merge commit (fill in at the next sync) |
+| #46 | v0.16.0 and v0.17.0 (one rollback tag, `fork-pre-sync-0.16.0`, at `5656d220`) | `8a124f3d8a93a67a0091e48b842e6b26ac332eaa` |
 
 #### v0.17.0 (2026-12-26, same PR)
 
@@ -180,6 +180,10 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 - **After the review of the v0.16.0 part:** open local work can be closed after the factory was
   switched off (`useShowsLocalWork`), Gitea waits for the push of what was merged here
   (`LocalMove.refuseGitea`), and local reads leave out a disconnected server's issues (`keptIssue`).
+- **After the review of the whole sync (#47):** the Den's stop question closes when another factory is
+  shown, and three rare Gitea cases: a disconnected server's items stay out of the local factory
+  (`isElsewhere`), the switch to Gitea asks `origin` for its default branch (`branchOnOrigin`), and a
+  local change never takes the number of a Gitea pull request from the same branch.
 
 #### v0.16.0 (2026-12-26)
 
@@ -264,6 +268,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Pull requests agents open themselves](#pull-requests-agents-open-themselves) | #799 (issue #798), from `ta1kun:codeden/link-a-session-s-pull-2e28` at `3a1dbafc`; the `gt` and `tea` part is the fork's | fork #42 `708271df`, #44 `9c58a8e4`; its tests in the v0.17.0 sync |
 | [The chat stays in view above a phone's keyboard](#the-chat-stays-in-view-above-a-phones-keyboard) | #804 (issue #803), from `ta1kun:codeden/phone-keyboard-no-empty-gap-3fba` at `a134ab1b` | fork #45 `5656d220` |
 | [Git's messages in English](#gits-messages-in-english) | #808 (issue #807), from `ta1kun:codeden/git-messages-in-english` at `7fab5a06` | fork #46 |
+| [The Den's stop question is about one factory](#the-dens-stop-question-is-about-one-factory) | not sent yet, from `ta1kun:codeden/den-stops-the-factory-you-cbea` at `92446c64` | fork #47 |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -312,6 +317,7 @@ the factories and Docker sandboxes, through the user's `gt` (gitea-cli) or `tea`
 | #5 | Host Select in Add project, Gitea wherever a project meets its host (**also carries the upstream v0.7.14 merge**) | `2fbeb0df752c38d1294f813e25f6b9755bdbcf2d` |
 | #6 | Evidence files, automatic revert, host-aware factory notes | `3602fb9970454be2b493c3ea59ac2b21fd9a5d73` |
 | #7 | Docker sandboxes for Gitea projects | `1b5adb07792fe6c4b455ca23e97d2a80f6dcabca` |
+| #47 | Rare cases around local work: disconnected items, the server's default branch, same-named branches | see `git log --merges --first-parent fork/main` ("Merge pull request #47") |
 
 Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork PR #1, was closed.
 
@@ -1126,6 +1132,19 @@ session on an issue: from its own branch, or naming the issue). Rules:
   `gitea-pr-origin.fork.test.ts` and `pr-origin-completion.fork.test.ts` there.
 - **Check by hand:** let an agent make a branch and run `gh pr create`: within a minute the session
   shows the pull request, and **Ready for review** is in the inbox once its checks pass.
+
+### The Den's stop question is about one factory
+
+An upstream bug fixed here first (rule 5 once it is sent). The Den asked how to stop factory A, and
+after a switch to factory B the answer stopped B. Showing another factory now closes the question.
+
+- **Branch:** `codeden/den-stops-the-factory-you-cbea` (`92446c64`, on v0.17.0), merged by fork #47.
+  Not proposed upstream yet. Drop this section, its checker entry and
+  `changes/den-stop-asked-factory.md` once upstream ships it.
+- **Key file:** `update` and `dismissStop` in `apps/web/src/components/den/live/engine.ts`.
+- **Tests:** none, per AGENTS.md (the Den); the anchor check covers it.
+- **Check by hand:** with two factories, type `stop` in the Den, switch to the other factory in the
+  menu: the question is gone, and `now` stops nothing.
 
 ### Git's messages in English
 
