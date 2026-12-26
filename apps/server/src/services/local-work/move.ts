@@ -12,7 +12,7 @@ import {
 import type { EventStore } from "../../events/store";
 import { conflict, errorMessage, ServiceError } from "../errors";
 import type { Exec } from "../exec";
-import { gitLine } from "../factory/setup-git";
+import { gitLine, reasonOf, runGit } from "../factory/setup-git";
 import type { FactoryStore } from "../factory/store";
 import { diffIssue, type RestIssue, toGithubIssue } from "../github/diff";
 import type { GithubService } from "../github/github-service";
@@ -215,14 +215,32 @@ export class LocalMove {
   /**
    * Fork (docs/fork/gitea.md): the person links the project to a Gitea server, where nothing is
    * moved to. Refused while something is open here, which would be lost, and like the move to
-   * GitHub while the server's branch `into` lacks what was merged here.
+   * GitHub while the server's default branch lacks what was merged here.
    */
-  async refuseGitea(projectId: string, into: string): Promise<void> {
+  async refuseGitea(projectId: string): Promise<void> {
     if (!this.isNeeded(projectId)) return;
     this.refuseOpen(projectId);
     const project = this.deps.work.projectOf(projectId);
-    const unpushed = project && (await this.unpushed(project, into, "Gitea"));
+    if (!project) return;
+    const unpushed = await this.unpushed(project, await this.branchOnOrigin(project), "Gitea");
     if (unpushed) throw conflict(unpushed, "local_work_unpushed");
+  }
+
+  /**
+   * Fork: the default branch `origin` names itself, never the clone's guess. In a repository that is
+   * still empty it is the project's own, as on GitHub (`branchThere`).
+   */
+  private async branchOnOrigin(project: Project): Promise<string> {
+    const args = ["ls-remote", "--symref", "origin", "HEAD"];
+    const asked = await runGit(this.deps.exec, project.path, args);
+    const named = /^ref:\s+refs\/heads\/(\S+)\s+HEAD$/m.exec(asked.stdout)?.[1];
+    if (asked.code === 0 && named) return named;
+    if (asked.code === 0 && !asked.stdout.trim()) return defaultBranchOf(project);
+    const why = asked.code === 0 ? "It names no default branch." : reasonOf(asked);
+    throw conflict(
+      `CodeDen couldn't ask origin for its default branch, so it can't tell whether your Gitea server has everything that was merged on this computer. Check that \`git ls-remote origin\` works in the project's folder, then try again. ${why}`,
+      "gitea_unreachable",
+    );
   }
 
   /**

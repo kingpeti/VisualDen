@@ -1,5 +1,6 @@
 // Fork (Gitea and Forgejo forge): work kept on this computer when the person picks a repository
 // host in the project's settings. Linking a project forgets its local rows, so nothing open may go.
+import { join } from "node:path";
 import type { GithubIssue, Project, ProjectDetection } from "@codeden/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isElsewhere } from "../src/services/factory/hold";
@@ -20,8 +21,7 @@ afterEach(() => env.close());
 
 const { enable, tick } = factorySteps(() => env);
 const project = () => env.factory.ctx.projects.get(env.project.id);
-/** As a push to `origin` leaves the folder. */
-const push = () => env.git("update-ref", "refs/remotes/origin/main", "main");
+const push = (to = "main") => env.git("push", "--quiet", "origin", `main:${to}`);
 
 function choose(forge: "gitea" | "github" | "none", found: Partial<ProjectDetection>) {
   const { move } = env.factory.ctx;
@@ -32,7 +32,7 @@ function choose(forge: "gitea" | "github" | "none", found: Partial<ProjectDetect
   };
   const kept: KeptHere = {
     isNeeded: (id) => move.isNeeded(id),
-    refuseGitea: (id, into) => move.refuseGitea(id, into),
+    refuseGitea: (id) => move.refuseGitea(id),
     leaveForGitea: (id) => move.leaveForGitea(id),
     refresh: async () => ({
       project: env.updateProject({ pendingGithub: github } as Partial<Project>),
@@ -47,15 +47,23 @@ const item = (title: string) =>
 describe("picking a host for a project with local work", () => {
   it("refuses Gitea while something is open or unpushed, and lets go of what is finished", async () => {
     const number = item("One");
-    push();
     await expect(choose("gitea", { gitea })).rejects.toMatchObject({ code: "local_work_open" });
     expect(project().kind).toBe("local");
     expect(env.work.rows.issue(env.project.id, number)?.state).toBe("open");
 
     // The project is no factory any more: closing still works, which is the way out.
     env.work.items.setState(env.project.id, number, { state: "closed" });
+    // Where origin can't be asked for its default branch, nothing is guessed.
+    await expect(choose("gitea", { gitea })).rejects.toMatchObject({ code: "gitea_unreachable" });
+    const origin = join(env.dir, "origin.git");
+    env.git("init", "--quiet", "--bare", "--initial-branch=main", origin);
+    env.git("remote", "add", "origin", origin);
+    push();
     env.git("commit", "--quiet", "--allow-empty", "-m", "Merged here");
-    await expect(choose("gitea", { gitea })).rejects.toMatchObject({
+    // The branch that is checked out has it all there, but it isn't the server's default one.
+    push("feature");
+    const guessed = { ...gitea, defaultBranch: "feature" };
+    await expect(choose("gitea", { gitea: guessed })).rejects.toMatchObject({
       code: "local_work_unpushed",
       message: expect.stringContaining("git push origin main"),
     });

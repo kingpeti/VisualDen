@@ -267,8 +267,8 @@ export function createServices(opts: ServicesOptions): AppServices {
     dataHome: opts.paths.home,
     ...gitea.projectDeps,
     hasLocalWork: (projectId) => factory.ctx.move?.isNeeded(projectId) ?? false,
-    leaveLocalWork: async (projectId, into) => {
-      await factory.ctx.move?.refuseGitea(projectId, into);
+    leaveLocalWork: async (projectId) => {
+      await factory.ctx.move?.refuseGitea(projectId);
       factory.ctx.move?.leaveForGitea(projectId);
     },
   });
