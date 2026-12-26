@@ -197,8 +197,7 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
   neutral wording. Where upstream's sentence names no host any more, the fork took it, which made
   the delta smaller (`closed-issues.ts`, `intake.ts`, `loop.ts`, `merge.ts`).
 - **Fork fix in the same PR:** the server reads git's messages in English on every computer
-  (`codeden/git-messages-in-english` at `fb17c3d3`, on v0.17.0). No upstream PR yet. Its own test went
-  with upstream's `projects.test.ts`; `local-work.test.ts` fails without it where git isn't English.
+  ([Git's messages in English](#gits-messages-in-english), upstream #808).
 
 #### v0.15.0 (2026-12-25)
 
@@ -264,6 +263,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Projects get the height of the phone menu](#projects-get-the-height-of-the-phone-menu) | #797 (issue #796), from `ta1kun:codeden/phone-menu-give-the-projects-f7d6` at `2f712013` | fork #43 `1ad99a89` |
 | [Pull requests agents open themselves](#pull-requests-agents-open-themselves) | #799 (issue #798), from `ta1kun:codeden/link-a-session-s-pull-2e28` at `3a1dbafc`; the `gt` and `tea` part is the fork's | fork #42 `708271df`, #44 `9c58a8e4`; its tests in the v0.17.0 sync |
 | [The chat stays in view above a phone's keyboard](#the-chat-stays-in-view-above-a-phones-keyboard) | #804 (issue #803), from `ta1kun:codeden/phone-keyboard-no-empty-gap-3fba` at `a134ab1b` | fork #45 `5656d220` |
+| [Git's messages in English](#gits-messages-in-english) | #808 (issue #807), from `ta1kun:codeden/git-messages-in-english` at `7fab5a06` | fork #46 |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -1126,6 +1126,20 @@ session on an issue: from its own branch, or naming the issue). Rules:
   `gitea-pr-origin.fork.test.ts` and `pr-origin-completion.fork.test.ts` there.
 - **Check by hand:** let an agent make a branch and run `gh pr create`: within a minute the session
   shows the pull request, and **Ready for review** is in the inbox once its checks pass.
+
+### Git's messages in English
+
+A carried upstream PR (rule 5). The server matches some of git's messages, so `runTool` asks for them
+in English (`LC_MESSAGES=C`) and keeps the person's character set.
+
+- **Branch:** `codeden/git-messages-in-english` (`7fab5a06`, on v0.17.0), upstream PR #808 (issue
+  #807), merged by fork #46. Drop this section, its checker entry and
+  `changes/807-git-messages-in-english.md` once upstream ships it.
+- **Key file:** `runTool` in `apps/server/src/services/exec.ts`.
+- **Tests:** none of its own; upstream's `apps/server/test/local-work.test.ts` fails without it on a
+  computer whose git isn't English.
+- **Check by hand:** on such a computer, merge a local change while the same file has uncommitted
+  edits: the error names the file and says what to do.
 
 ## Footprint audit
 

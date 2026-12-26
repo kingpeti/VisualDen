@@ -311,6 +311,13 @@ export const FEATURES = [
   },
 
   {
+    name: "Git's messages in English",
+    anchors: [
+      ["apps/server/src/services/exec.ts", 'LC_ALL: undefined, LC_MESSAGES: "C"'],
+      ["changes/807-git-messages-in-english.md", "section: fixed"],
+    ],
+  },
+  {
     name: "A project opens on its project manager",
     anchors: [
       ["apps/web/src/routes/project.tsx", 'return <Navigate to="/projects/$projectId/pm"'],
