@@ -91,7 +91,9 @@ export class LocalChanges {
     }
     const commit = await this.commitLeft(session, input.commitMessage);
     const head = await git.branch(project.path, branch);
-    const existing = rows.prs(project.id, "open").find((p) => p.headBranch === branch);
+    const existing = rows
+      .prs(project.id, "open")
+      .find((p) => p.headBranch === branch && isLocalWorkUrl(p.url));
     const from = await this.baseOf(project, base, head);
     if ((await git.commitsSince(project.path, from, head)) === 0) {
       throw conflict(

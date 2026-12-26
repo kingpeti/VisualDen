@@ -1,10 +1,16 @@
 // Fork (Gitea and Forgejo forge): work kept on this computer when the person picks a repository
 // host in the project's settings. Linking a project forgets its local rows, so nothing open may go.
 import { join } from "node:path";
-import type { GithubIssue, Project, ProjectDetection } from "@codeden/contracts";
+import {
+  type GithubIssue,
+  githubPrId,
+  type Project,
+  type ProjectDetection,
+} from "@codeden/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isElsewhere } from "../src/services/factory/hold";
 import { type KeptHere, setProjectForge } from "../src/services/projects/gitea-projects";
+import { sampleSession } from "./helpers";
 import { factorySteps } from "./support/factory-steps";
 import { createLocalEnv, type LocalEnv } from "./support/local-env";
 
@@ -141,5 +147,25 @@ describe("picking a host for a project with local work", () => {
     expect(env.factory.ctx.github.issue(id, 4)).toBeNull();
     // Its own go on above the numbers of the server.
     expect(env.work.items.get(id, item("Mine")).number).toBe(5);
+
+    // Nor a pull request there, open from a branch of the same name.
+    const submit = (name: string) => {
+      const worktreePath = join(env.dir, "wt", name);
+      const session = { ...sampleSession, id: name, projectId: id, worktreePath, pr: null };
+      env.repo.create(
+        { ...session, cwd: worktreePath, branch: null, issue: null, status: "idle" },
+        { workspaceMode: "worktree", workspaceFallback: null, forced: null, queuedBehind: [] },
+      );
+      const agent = env.commitAs(name, `codeden/${name}`, { "one.txt": `${name}\n` });
+      return env.work.changes.submit(project(), agent, { title: name });
+    };
+    const { number } = await submit("first");
+    const mine = env.work.rows.pr(id, number);
+    if (!mine) throw new Error("The change isn't recorded");
+    const url = `${SERVER}/acme/app/pulls/9`;
+    const pr = { ...mine, id: githubPrId(id, 9), number: 9, url, headBranch: "codeden/second" };
+    env.store.append([{ type: "pr.opened", sessionId: null, payload: { pr } }]);
+    expect(await submit("second")).toMatchObject({ number: 10, created: true });
+    expect(env.work.rows.pr(id, 9)?.url).toBe(url);
   });
 });
