@@ -58,7 +58,11 @@ export const FEATURES = [
       ["apps/server/src/services/local-work/move.ts", "await this.branchOnOrigin(project)"],
       ["apps/server/src/services/local-work/changes.ts", "branch && isLocalWorkUrl(p.url)"],
       ["apps/server/src/services/factory/hold.ts", "if (isForGitea(ctx, item)) return true;"],
-      ["apps/server/src/services/projects/gitea-projects.ts", "kept.refuseUnderWay(id)"],
+      ["apps/server/src/services/factory/wip.ts", "=== null || isForGitea(ctx, item)) continue;"],
+      [
+        "apps/server/src/services/projects/gitea-projects.ts",
+        'if (choice !== "gitea") kept.refuseUnderWay(id)',
+      ],
       ["apps/server/src/services/projects/project-service.ts", "this.deps.refuseUnderWay?.(id)"],
       ["apps/server/src/services/container.ts", "refuseUnderWay(factory.ctx, projectId)"],
       ["apps/server/src/services/local-work/items.ts", "export function keptIssue("],

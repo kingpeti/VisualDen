@@ -1,5 +1,6 @@
 import type { FactoryItem, FactoryLoop, FactoryWip, Project } from "@codeden/contracts";
 import type { FactoryContext } from "./context";
+import { isForGitea } from "./gitea-items.fork";
 import { repairsMain } from "./overlap";
 import { ownedPr } from "./pr-status";
 import { awaitedProvider, type ProviderWait, providerWaitText } from "./provider-wait";
@@ -36,7 +37,7 @@ function openWork(
   const waits: ProviderWait[] = [];
   for (const item of ctx.store.items(projectId, ["backlog", "building", "verifying", "failed"])) {
     if (item.stage === "failed" && !recoverable(item)) continue;
-    if (ownedPr(ctx, item) === null) continue;
+    if (ownedPr(ctx, item) === null || isForGitea(ctx, item)) continue;
     if (item.stage === "backlog" || item.stage === "building") {
       counted.push(item);
       continue;

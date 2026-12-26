@@ -115,7 +115,7 @@ export async function setProjectForge(
   // Re-read: another change may have landed while git and tea ran.
   const current = projects.get(id);
   // Nothing waits from here to the change. Said before the mode, which that work still needs.
-  if (choice === "none") kept.refuseUnderWay(id);
+  if (choice !== "gitea") kept.refuseUnderWay(id);
   const next = applyForgeChoice(current, choice, detected, new Date().toISOString());
   if (next !== current && current.kind === "local" && kept.isNeeded(id)) {
     if (choice === "github") return { project: (await kept.refresh(id)).project, detected };

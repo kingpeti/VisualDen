@@ -1,5 +1,6 @@
-import { type FactoryItem, isLocalGitProject, isLocalWorkUrl } from "@codeden/contracts";
+import { type FactoryItem, isLocalWorkUrl } from "@codeden/contracts";
 import { conflict } from "../errors";
+import { currentForge } from "../projects/forge-choice";
 import type { FactoryContext } from "./context";
 import { legacyCiWait } from "./legacy-ci";
 import { recoverable } from "./recover";
@@ -27,19 +28,18 @@ export function refuseUnderWay(ctx: FactoryContext, projectId: string): void {
   if (n === 0) return;
   const [what, them] = n === 1 ? ["1 item is", "it"] : [`${n} items are`, "them"];
   throw conflict(
-    `${what} still under way in the factory for ${project.github.serverUrl}. Let the factory finish ${them} first: switch it on if it is off, resume it if it is paused, and settle what waits for you there. If the server is gone for good, leave the factory on for about half an hour, until what it can't reach has failed, then press Stop now. After that, switch to assisted or manual and disconnect again.`,
+    `${what} still under way in the factory for ${project.github.serverUrl}. Let the factory finish ${them} first: switch it on if it is off, resume it if it is paused, and settle what waits for you there. If the server is gone for good, leave the factory on for about half an hour, until what it can't reach has failed, then press Stop now. After that, switch to assisted or manual and try again.`,
     "factory_work_under_way",
   );
 }
 
 /**
- * Whether an item is for an issue of the Gitea server its project was disconnected from. It stays
- * in the queue until the project is connected again: built here, it would be merged on this
- * computer. A project that is moving to GitHub, or was disconnected from it, isn't concerned.
+ * Whether an item is for an issue of the Gitea server its project has left. It stays in the queue
+ * until the project is connected again: elsewhere it would be merged on this computer, or on GitHub,
+ * where its number is another issue's.
  */
 export function isForGitea(ctx: FactoryContext, item: FactoryItem): boolean {
   const url = item.issue?.url;
   if (!url || isLocalWorkUrl(url) || url.startsWith("https://github.com/")) return false;
-  const project = ctx.projects.get(item.projectId);
-  return isLocalGitProject(project) && !(project.kind === "local" && project.pendingGithub);
+  return currentForge(ctx.projects.get(item.projectId)) !== "gitea";
 }

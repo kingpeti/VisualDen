@@ -2,6 +2,7 @@
 // host in the project's settings. Linking a project forgets its local rows, so nothing open may go.
 import { join } from "node:path";
 import {
+  type FactoryItem,
   type GithubIssue,
   githubPrId,
   type Project,
@@ -9,6 +10,7 @@ import {
 } from "@codeden/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { refuseUnderWay } from "../src/services/factory/gitea-items.fork";
+import { itemHeld } from "../src/services/factory/hold";
 import { type KeptHere, setProjectForge } from "../src/services/projects/gitea-projects";
 import { sampleSession } from "./helpers";
 import { factorySteps } from "./support/factory-steps";
@@ -145,20 +147,30 @@ describe("picking a host for a project with local work", () => {
       const before = data.item(first);
       data.updateItem(first, (i) => ({ ...i, ...work }));
       await expect(choose("none", {})).rejects.toMatchObject(refused);
+      await expect(choose("github", { github })).rejects.toMatchObject(refused);
       expect(project().kind).toBe("github");
       data.updateItem(first, (i) => ({ ...i, ...before }));
     }
+    const pr = { number: 9, url: `${SERVER}/acme/app/pulls/9`, title: "Theirs", state: "open" };
+    data.updateItem(first, (i) => ({ ...i, pr }) as typeof i);
     data.updateItem(second, (i) => ({ ...i, dependsOn: [1] }));
     const queue = () => [first, second].map((i) => ({ ...data.item(i), updatedAt: null }));
     const before = queue();
+    // On GitHub their numbers are other issues'.
+    await choose("github", { github });
+    expect(itemHeld(env.factory.ctx, data.item(first) as FactoryItem)).toBe(true);
     await choose("none", {});
-    await enable();
+    // The project's own work starts all the same: an open pull request there takes no room here.
+    const mine = item("Mine");
+    const own = queued(mine, env.work.items.get(id, mine).url);
+    await enable("software_factory", { tuning: { maxOpenPrs: 1 } });
     await tick();
     await tick();
-    expect(env.starts).toEqual([]);
+    expect(env.starts.map((s) => s.issue?.number)).toEqual([mine]);
 
     // Work was kept here meanwhile, so connecting again lets go of its numbers, not the server's.
-    env.work.items.setState(id, item("Mine"), { state: "closed" });
+    data.updateItem(own.id, (i) => ({ ...i, stage: "rejected" }));
+    env.work.items.setState(id, mine, { state: "closed" });
     pushToOrigin();
     await env.factory.setMode(id, { mode: "assisted" });
     await choose("gitea", { gitea });

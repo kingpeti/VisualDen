@@ -340,7 +340,8 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
   `projectRoutes`.
 - Disconnecting: `services/factory/gitea-items.fork.ts`. `refuseUnderWay` is called by both ways to
   a local project, `setProjectForge` and `disconnectGithub` (`project-service.ts`, before its first
-  check and again right before the change); `isForGitea` by `itemHeld` (`factory/hold.ts`).
+  check and again right before the change); `isForGitea` by `itemHeld` (`factory/hold.ts`)
+  and `openWork` (`factory/wip.ts`). `setProjectForge` also refuses Gitea to GitHub.
 - Sandboxes: `giteaCredential()`, `repoCloneUrl()` and `sandboxRefusal()` in
   `services/gitea/broker.ts`. `services/git-broker.ts` keeps the `credentialFor` hook and
   `execution/sandboxes.ts` imports `sandboxRefusal`.
