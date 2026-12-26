@@ -21,7 +21,7 @@ import { LocalRepositoryHint } from "./repository-hint";
 
 const STATES: GithubState[] = ["open", "closed", "all"];
 
-function PrRow({ pr, onOpen }: { pr: GithubPr; onOpen: () => void }) {
+export function PrRow({ pr, onOpen }: { pr: GithubPr; onOpen: () => void }) {
   return (
     <button
       type="button"
@@ -47,7 +47,7 @@ function PrRow({ pr, onOpen }: { pr: GithubPr; onOpen: () => void }) {
   );
 }
 
-function IssueRow({ issue }: { issue: GithubIssue }) {
+export function IssueRow({ issue }: { issue: GithubIssue }) {
   return (
     <div className="flex items-center gap-3 px-3 py-2" data-testid="github-issue-row">
       <CircleDot
@@ -91,7 +91,7 @@ function IssueRow({ issue }: { issue: GithubIssue }) {
   );
 }
 
-function ListBox({ children, empty }: { children: React.ReactNode[]; empty: string }) {
+export function ListBox({ children, empty }: { children: React.ReactNode[]; empty: string }) {
   return (
     <div className={rowList}>
       {children.length > 0 ? (

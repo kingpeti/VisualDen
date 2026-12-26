@@ -236,9 +236,9 @@ export function closingIssueNumbers(body: string): number[] {
   return [...out];
 }
 
-/** Whether two issue or PR addresses are in the same repository. */
+/** Whether two issue or PR addresses are in the same repository, or the same project's local work. */
 export function sameRepo(a: string, b: string): boolean {
-  const repo = (url: string) => url.toLowerCase().replace(/\/(issues|pulls?)\/\d+$/, "");
+  const repo = (url: string) => url.toLowerCase().replace(/(\/(issues|pulls?))?\/\d+$/, "");
   return repo(a) === repo(b);
 }
 

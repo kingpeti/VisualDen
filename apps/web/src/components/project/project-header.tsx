@@ -22,7 +22,7 @@ export type ProjectSection =
 
 /** Where the folder's code lives, and whether it lost its GitHub remote. */
 function Origin({ project }: { project: Project }) {
-  if (project.kind !== "github") return <span className="truncate">Local folder</span>;
+  if (project.kind !== "github") return <span className="truncate">On this computer</span>;
   return (
     <span className="flex min-w-0 items-center gap-1.5" data-testid="project-github-repo">
       <span className="truncate">
@@ -120,7 +120,7 @@ export function ProjectHeader({
           link={{ to: "/projects/$projectId", params, search: { tab: "github" } }}
           active={section === "github"}
         >
-          {project.kind === "github" ? hostName(project) : "Repository"}
+          {project.kind === "github" ? hostName(project) : factory ? "Work" : "Repository"}
         </TabLink>
         <TabLink
           link={{ to: "/projects/$projectId/memory", params }}

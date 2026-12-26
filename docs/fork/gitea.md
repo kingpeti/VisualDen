@@ -44,7 +44,14 @@ new parts exist for GitHub only, and say so instead of trying:
 - **Creating a repository** in the guided setup. Make it on your server, push to it, and pick
   **Gitea / Forgejo** under **Settings → Repository host**. The check that refuses to push files that
   look like secrets is part of that step, so it doesn't run for your own push.
-- **The Den's tutorial**, which builds a small app in a GitHub repository of its own.
+- **The Den's tutorial**, which builds a small app on your computer or in a GitHub repository of its own.
+
+### Work kept on your computer (since v0.16.0)
+
+A git project without a repository host can be a factory too: its issues and pull requests stay in
+CodeDen, in the **Work** tab. That is never the case for a Gitea project, whose work stays on its
+server. When you pick **Gitea / Forgejo** for a project that already keeps work here, its open
+issues and pull requests can't move to Gitea: CodeDen asks you to finish or close them first.
 
 The guided setup's other steps (status, vision, first commit, mode and budget) work, and read your
 sign-in on the project's own server. The first commit of an empty repository stays on your computer:
@@ -70,6 +77,7 @@ gt auth login --host https://<server> --oauth   # or: tea login add
   - **Checks** are the PR head's commit statuses (Gitea Actions report there), as status contexts: `success` and `skipped` pass, `pending` waits, `failure`, `error` and `warning` fail. **Trust fails closed**: write access is the repository's collaborator permission (`write`, `admin`, `owner`, or the repository's owner); any error or other answer is no access.
   - **Evidence and reverts** (added 2026-12-07). Evidence files are attachments of the evidence comment (`POST …/issues/comments/{id}/assets`, `services/gitea/attachments.ts`): images inline, other files linked; a refused file is named with the server's reason and the rest still posts. The automatic revert (`services/gitea/revert.ts`) is one commit through `POST /contents` on a new branch that restores each file the squash merge changed (binary files and deletions included); the new branch's file listing (paths, modes, blob shas) must equal the parent's, since Gitea's API names no tree sha (`commit.tree.sha` is the commit's own sha), or the branch is deleted and an agent writes the revert. Symlinks, executables, submodules and mode-only changes, a moved default branch, a cut-short tree listing or a refused write fall back the same way.
   - **Not on Gitea:** conditional issue reads. Docker sandboxes work for Gitea projects on an https server a container can reach ([Remote runners](#remote-runners-92)); Upstash Box sandboxes stay GitHub-only. Gitea's compare API sends no per-file patches (1.25 ignores `output=diff`), so the review fingerprint (`diffKey`) is unknown there and an approval doesn't carry over to a new head: the reviewer checks it again. Briefs and tool descriptions name the installed Gitea CLI (`gt`, else `tea`) and plain git instead of `gh` for Gitea projects, and the read-only policy gives `gt` and `tea` the same rules as `gh`.
+  - **Not a local project** (added 2026-12-26). A Gitea project is `kind: "github"` in the entity, so `isLocalGitProject` is false for it and `RoutedFactoryPort` and `GithubService` send it to its forge. Only the row says `local` (below), so code that reads the `projects` table itself must look at `github` too. Linking a project that keeps work here calls `LocalMove.leaveForGitea`: refused while anything is open, else the finished items let go of their local numbers.
   - **Older builds.** A Gitea project's row is stored `kind: "local"` with its coordinates in `github`, so a build without Gitea support reads it as a local-only project and never sends it to GitHub. Its events keep `kind: "github"` with `forge: "gitea"`; such a build replays them only to rebuild projections, which it doesn't do on its own. No migration.
 - **Runner placement and execution** (DESIGN.md §5). A Gitea project on an https server a container can reach may select Docker for its agents, as a GitHub project may. Remote GitHub credentials, and a Gitea project's token for its own https server, are brokered per operation.
 - **Tokens in sandboxes** (DESIGN.md §16). The GitHub or Gitea token reaches a container only inside a `workspace.prepare` or `git.push` over the link. A Gitea project's container clones from its own server, and the token of the user's Gitea CLI login for that server goes the same way as GitHub's, scoped to `https://<server>[:port]`, only over https and never to another host.

@@ -47,7 +47,7 @@ export const MODES: {
     label: "Software factory",
     summary:
       "Issues from you and people you trust become reviewed pull requests, with tests and screenshots.",
-    finds: "You and trusted authors, on GitHub or Gitea",
+    finds: "You and trusted authors",
     merges: "You (or CodeDen, with auto-merge)",
     experimental: true,
   },

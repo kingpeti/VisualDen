@@ -125,9 +125,7 @@ export function ProjectSourcePicker({
                 "folder",
                 FolderOpen,
                 "Local folder",
-                hasGitea
-                  ? "Choose or create a folder; GitHub or Gitea features turn on with a remote on them."
-                  : "Choose or create a folder; GitHub features turn on when it has a GitHub remote.",
+                `Choose or create a folder. Its work stays on this computer until it has a GitHub ${hasGitea ? "or Gitea " : ""}remote.`,
               ],
               [
                 "clone",
@@ -248,8 +246,8 @@ function AddProjectBlurb() {
     }).data?.servers.length,
   );
   return hasGitea
-    ? "GitHub and Gitea repos get issues, PRs and evidence. Local folders work too."
-    : "GitHub repos get issues, PRs and evidence. Local folders work too.";
+    ? "A folder on this computer or a repository on GitHub or Gitea. Factories work with all of them."
+    : "A folder on this computer or a repository on GitHub. Factories work with both.";
 }
 
 export function AddProjectDialog() {

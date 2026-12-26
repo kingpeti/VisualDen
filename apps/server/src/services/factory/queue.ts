@@ -133,8 +133,7 @@ export function note(ctx: FactoryContext, item: FactoryItem, text: string): void
 }
 
 /** The note of a ready PR while GitHub works out whether it still merges cleanly. */
-const settlingNote = (project: Project | null) =>
-  `Every check passed; waiting for ${hostOf(project)} to work out the merge`;
+const SETTLING_NOTE = "Every check passed; waiting for the merge to be worked out";
 
 /** Notes the queue writes on a PR it brings up to date (they stand until the new head comes). */
 export const UPDATE_NOTE = /^(Re-testing against|Updating it with) /;
@@ -193,7 +192,7 @@ export async function act(
     return nothing;
   if (pr.mergeable === "conflicting") return { did: "conflict", pr, loop };
   if (pr.mergeable === "unknown") {
-    note(ctx, item, settlingNote(project));
+    note(ctx, item, SETTLING_NOTE);
     return { did: "unsettled", loop };
   }
   if (pr.mergeable !== "mergeable" || !approvalCovers(item, sha)) return nothing;
@@ -218,7 +217,7 @@ function afterMerge(
 ): Step {
   if (!("failed" in res)) return { did: "merged", loop: res };
   if (res.settling) {
-    note(ctx, item, settlingNote(projectOf(ctx, item.projectId)));
+    note(ctx, item, SETTLING_NOTE);
     return { did: "unsettled", loop };
   }
   const next = failed(ctx, loop, item, sha, "Merge failed", res.failed, res.refusal);
@@ -439,7 +438,7 @@ function failed(
     ctx,
     loop,
     leaveQueue(ctx, current),
-    `${doing} ${n} times in a row; ${host} said: ${why}`,
+    `${doing} ${n} times in a row; the answer was: ${why}`,
     `Look at pull request #${head.pr?.number ?? "?"} on ${host} (branch protection, required checks or reviews, merge settings), then merge it yourself or retry the item. The pull requests queued behind it merge meanwhile.`,
   );
 }

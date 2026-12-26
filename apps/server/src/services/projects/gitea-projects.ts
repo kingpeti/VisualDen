@@ -23,6 +23,8 @@ export interface GiteaProjectDeps {
   gitea?: GiteaMatcher;
   /** The installed Gitea CLI, for the commands in messages (`gt` when unknown). */
   giteaCli?: () => Promise<"gt" | "tea" | null>;
+  /** Before a local project goes to Gitea: throws while work is open here (`LocalMove`). */
+  leaveLocalWork?: (projectId: string) => void;
 }
 
 /**
@@ -33,11 +35,14 @@ export function withGiteaPick(
   req: CreateProjectRequest,
   project: Project,
   detected: ProjectDetection,
+  deps: GiteaProjectDeps,
 ): Project {
   if (req.forge !== "gitea" || !detected.gitea || currentForge(project) === "gitea") {
     return project;
   }
-  return applyForgeChoice(project, "gitea", detected, project.updatedAt);
+  const picked = applyForgeChoice(project, "gitea", detected, project.updatedAt);
+  if (project.kind === "local") deps.leaveLocalWork?.(project.id);
+  return picked;
 }
 
 /**
@@ -71,21 +76,35 @@ export function detectFolder(projects: Projects, path: string): Promise<ProjectD
   return projects.detect(folder);
 }
 
+/** What a project keeps on this computer (§9, Local projects), when its host changes. */
+export interface KeptHere {
+  isNeeded: (projectId: string) => boolean;
+  leaveForGitea: (projectId: string) => void;
+  /** Checks the folder again, which starts the move to GitHub. */
+  refresh: (projectId: string) => Promise<{ project: Project }>;
+}
+
 /**
  * The user's pick of repository host from the project's settings (`applyForgeChoice`). Only
- * the UI route calls this; no MCP tool can.
+ * the UI route calls this; no MCP tool can. Work kept on this computer moves to GitHub first, and
+ * must be finished before Gitea: linking the project forgets it.
  */
 export async function setProjectForge(
   projects: Projects,
   store: EventStore,
   id: string,
   choice: ProjectForgeChoice,
+  kept: KeptHere,
 ): Promise<SetProjectForgeResponse> {
   const before = projects.get(id);
   const detected = isDirectory(before.path) ? await projects.detect(before.path) : null;
   // Re-read: another change may have landed while git and tea ran.
   const current = projects.get(id);
   const next = applyForgeChoice(current, choice, detected, new Date().toISOString());
+  if (next !== current && current.kind === "local" && kept.isNeeded(id)) {
+    if (choice === "github") return { project: (await kept.refresh(id)).project, detected };
+    kept.leaveForGitea(id);
+  }
   if (next !== current) {
     store.append([{ type: "project.updated", sessionId: null, payload: { project: next } }]);
   }

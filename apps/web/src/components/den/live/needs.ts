@@ -1,14 +1,13 @@
-import type {
-  ApprovalDecision,
-  DenItem,
-  Id,
-  InboxItem,
-  ItemOf,
-  RuntimeResponse,
-} from "@codeden/contracts";
 import {
+  type ApprovalDecision,
   answerFormatName,
+  type DenItem,
+  type Id,
+  type InboxItem,
+  type ItemOf,
+  isLocalWorkUrl,
   parseNumberAnswer,
+  type RuntimeResponse,
   SPEC_FEEDBACK_MAX,
   UNSEEN,
   withoutBidi,
@@ -268,7 +267,7 @@ export function workNeed(
           ? open(
               "Open the pull request",
               { kind: "url", url: item.pr.url },
-              `On ${hostOfUrl(item.pr.url)}`,
+              isLocalWorkUrl(item.pr.url) ? "In the full app" : `On ${hostOfUrl(item.pr.url)}`,
             )
           : open("Open its page", itemPage)),
       };

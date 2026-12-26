@@ -1,21 +1,30 @@
 import {
   ConflictDecision,
   FACTORY_HOLD_REASON_MAX,
+  localWorkUrl,
   messageFrom,
+  type Project,
   ProviderId,
   ReasoningEffort,
   SessionStatus,
   StartedBy,
   StartSessionRequest,
+  tracksWork,
   WorkKey,
 } from "@codeden/contracts";
 import { z } from "zod";
+import type { AppServices } from "../../../services/container";
 import { defineTool, ToolError } from "../../define";
 import { agentSessionOf, compactSession, compactWork, projectFor } from "../shared/helpers";
 import { describeProviderParam, fallbackProvider } from "../shared/provider-choices";
 import { assertMayStartOnIssues, issuesNamed } from "./issue-trust";
 
 const ENDED = new Set(["completed", "failed", "stopped"]);
+
+const issueUrl = (services: AppServices, project: Project, number: number) =>
+  project.kind === "github"
+    ? services.github.forgeFor(project.github).issueUrl(project.github, number)
+    : localWorkUrl(project.id, number);
 
 /** `list_sessions` (§8.4, always loaded): the project's agent sessions. */
 export const listSessions = defineTool({
@@ -93,13 +102,8 @@ export const startSession = defineTool({
     const provider =
       named ?? (startsNothing ? undefined : await fallbackProvider(services, project));
     const issue =
-      input.issueNumber && project.kind === "github"
-        ? {
-            number: input.issueNumber,
-            url: services.github
-              .forgeFor(project.github)
-              .issueUrl(project.github, input.issueNumber),
-          }
+      input.issueNumber && tracksWork(project)
+        ? { number: input.issueNumber, url: issueUrl(services, project, input.issueNumber) }
         : undefined;
     const req = StartSessionRequest.parse({
       projectId,

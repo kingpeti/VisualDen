@@ -48,7 +48,11 @@ export function applyForgeChoice(
       "factory_mode",
     );
   }
-  const { remoteWarning: _warning, ...rest } = project;
+  const { remoteWarning: _warning, ...current } = project;
+  // A move to GitHub that was waiting is off: this choice is the newer one.
+  const { pendingGithub: _pending, ...rest } = current as typeof current & {
+    pendingGithub?: unknown;
+  };
   const base = { ...rest, updatedAt: now };
   if (choice === "github") {
     if (!detected?.github) {
