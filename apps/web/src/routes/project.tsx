@@ -6,6 +6,8 @@ import { EmptyState, SectionHeading } from "@/components/common/bits";
 import { Segmented } from "@/components/common/segmented";
 import { FactoryPanel, type FactoryPanelView } from "@/components/factory/factory-panel";
 import { ProjectMode } from "@/components/factory/project-mode";
+import { LocalWork } from "@/components/github/local-work";
+import { useShowsLocalWork } from "@/components/github/open-local-work.fork";
 import { ProjectGithub } from "@/components/github/project-github";
 import { ArchivedSessionsList } from "@/components/project/lists";
 import { NextRuns } from "@/components/project/next-runs";
@@ -101,12 +103,27 @@ function Sessions({ project, view }: { project: Project; view: SessionView }) {
   );
 }
 
+/** Its issues and pull requests, where they are: on its repository host or on this computer. */
+function Repository({ project, work }: { project: Project; work?: number }) {
+  const showsWork = useShowsLocalWork(project);
+  return (
+    <Body>
+      {showsWork ? (
+        <LocalWork project={project} openNumber={work} />
+      ) : (
+        <ProjectGithub project={project} />
+      )}
+    </Body>
+  );
+}
+
 /** A project (§8.4, §9, §10.1): its factory, its sessions, GitHub and its settings, one at a time. */
 export function ProjectPage({
   projectId,
   tab,
   sessionView = "active",
   factoryView,
+  work,
 }: {
   projectId: string;
   /** Without one: the factory where the project runs one, else its project manager. */
@@ -114,6 +131,8 @@ export function ProjectPage({
   /** Active sessions, or the archived ones. */
   sessionView?: SessionView;
   factoryView?: FactoryPanelView;
+  /** The local work item or change that is open. */
+  work?: number;
 }) {
   const { data } = useSnapshot();
   if (!data) return null;
@@ -137,9 +156,7 @@ export function ProjectPage({
       {section === "factory" ? (
         <FactoryPanel project={project} view={factoryView} />
       ) : section === "github" ? (
-        <Body>
-          <ProjectGithub project={project} />
-        </Body>
+        <Repository project={project} work={work} />
       ) : section === "settings" ? (
         <Body className="max-w-3xl space-y-8">
           <ProjectMode key={project.id} project={project} />

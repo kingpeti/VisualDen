@@ -58,7 +58,7 @@ const detection = (patch: Partial<ProjectDetection> = {}): ProjectDetection => (
   suggestedSetupCommands: [],
   ...patch,
 });
-const facts = { now, gitDirPresent: true, ownCheckout: true };
+const facts = { now, gitDirPresent: true, ownCheckout: true, hasLocalWork: false };
 
 describe("the forge is the user's choice", () => {
   it("is not a parameter of any MCP tool", () => {

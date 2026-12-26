@@ -1,4 +1,4 @@
-import type { Project } from "@codeden/contracts";
+import { isLocalWorkUrl, type Project } from "@codeden/contracts";
 
 /**
  * A project's repository host for wording and links (§9 Forges): GitHub, or the Gitea server the
@@ -40,8 +40,9 @@ export function hostName(project: Parameters<typeof forgeHost>[0] | null | undef
   return (project && forgeHost(project)?.name) ?? "GitHub";
 }
 
-/** The host of an issue or PR link from the forge: GitHub for github.com, else Gitea. */
-export function hostOfUrl(url: string): "GitHub" | "Gitea" {
+/** The host of an issue or PR link: CodeDen for local work, GitHub for github.com, else Gitea. */
+export function hostOfUrl(url: string): "CodeDen" | "GitHub" | "Gitea" {
+  if (isLocalWorkUrl(url)) return "CodeDen";
   return /^https:\/\/github\.com\//i.test(url) ? "GitHub" : "Gitea";
 }
 

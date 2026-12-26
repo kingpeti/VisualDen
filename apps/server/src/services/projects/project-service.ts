@@ -48,6 +48,8 @@ export interface ProjectServiceDeps extends GiteaProjectDeps {
   cloneDir?: () => string | null;
   /** CodeDen's home: no clone folder may be inside it. */
   dataHome?: string;
+  /** Whether the project keeps work items or changes on this computer (§9, Local projects). */
+  hasLocalWork?: (projectId: string) => boolean;
 }
 
 const CLONE_TIMEOUT_MS = 10 * 60_000;
@@ -142,11 +144,13 @@ export class ProjectService {
     if (existing) {
       // Restored: take what the folder looks like today (it may have gained a GitHub remote).
       const restored = { ...existing, archivedAt: null, updatedAt: now };
-      const project = withGiteaPick(req, this.reconcile(restored, detected, now).project, detected);
+      const found = this.reconcile(restored, detected, now).project;
+      const project = await withGiteaPick(req, found, detected, this.deps);
       this.deps.store.append([{ type: "project.updated", sessionId: null, payload: { project } }]);
       return { project, detected };
     }
-    const project = withGiteaPick(req, this.build(req, path, detected, now), detected);
+    const built = this.build(req, path, detected, now);
+    const project = await withGiteaPick(req, built, detected, this.deps);
     this.deps.store.append([{ type: "project.created", sessionId: null, payload: { project } }]);
     return { project, detected };
   }
@@ -325,6 +329,7 @@ export class ProjectService {
       now,
       gitDirPresent: existsSync(join(project.path, ".git")),
       ownCheckout: !detected.gitRoot || sameRealPath(detected.gitRoot, project.path),
+      hasLocalWork: this.deps.hasLocalWork?.(project.id) ?? false,
     });
   }
 

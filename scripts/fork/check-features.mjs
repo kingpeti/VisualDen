@@ -47,7 +47,22 @@ export const FEATURES = [
       ["apps/server/src/services/factory/setup-state.ts", "connectionFor(projectId)"],
       ["apps/server/src/services/factory/setup-guide.ts", 'hostOf(project) === "Gitea"'],
       ["apps/server/src/services/factory/tutorial/facts.ts", 'hostOf(project) === "Gitea"'],
-      ["apps/web/src/components/den/tutorial/questions.ts", "(this tutorial is GitHub only)"],
+      [
+        "apps/server/src/services/factory/tutorial/on-github.ts",
+        "onGithubItself(github, projectId)",
+      ],
+      ["apps/server/src/services/local-work/move.ts", "leaveForGitea(projectId: string)"],
+      ["apps/server/src/services/projects/gitea-projects.ts", "kept.leaveForGitea(id)"],
+      ["apps/server/src/services/projects/gitea-projects.ts", "await kept.refuseGitea(id,"],
+      ["apps/server/src/services/container.ts", "leaveLocalWork: async (projectId, into) =>"],
+      ["apps/server/src/services/local-work/items.ts", "export function keptIssue("],
+      ["apps/server/src/services/local-work/factory-port.ts", "keptIssue(this.work.rows"],
+      ["apps/web/src/routes/project.tsx", "useShowsLocalWork(project)"],
+      ["apps/web/src/components/project/project-header.tsx", "useShowsLocalWork(project)"],
+      ["apps/web/src/components/den/model/links.ts", "own.origin !== asked.origin"],
+      ["apps/web/src/components/den/live/needs.ts", "hostOfUrl(item.pr.url)"],
+      ["apps/server/src/mcp/tools/pm/sessions.ts", "forgeFor(project.github).issueUrl("],
+      ["apps/web/src/components/inbox/inbox-actions.tsx", "hostOfUrl(item.pr.url)"],
       ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],
       ["apps/web/src/components/workbench/github-panel.tsx", "<LocalRepositoryHint"],
       ["docs/fork/gitea.md", "## Design (§9 Forges)"],
@@ -295,6 +310,13 @@ export const FEATURES = [
     ],
   },
 
+  {
+    name: "Git's messages in English",
+    anchors: [
+      ["apps/server/src/services/exec.ts", 'LC_ALL: undefined, LC_MESSAGES: "C"'],
+      ["changes/807-git-messages-in-english.md", "section: fixed"],
+    ],
+  },
   {
     name: "A project opens on its project manager",
     anchors: [

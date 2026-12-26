@@ -1,5 +1,4 @@
 import type { FactoryItem, GithubIssue, Project } from "@codeden/contracts";
-import { hostOf } from "../github/forge-cli";
 import type { FactoryContext } from "./context";
 import { closeInboxFor } from "./merge";
 import { rebuildOriginal } from "./rebuild";
@@ -62,8 +61,8 @@ function settle(ctx: FactoryContext, project: Project, item: FactoryItem, issue:
       ? ctx.github.mergedPrClosing(project.id, issue.number)
       : null;
   const reason = resolvedBy
-    ? `The issue was closed on ${hostOf(project)}: resolved by #${resolvedBy.number}`
-    : `The issue was closed on ${hostOf(project)}${closedAs}`;
+    ? `The issue was closed: resolved by #${resolvedBy.number}`
+    : `The issue was closed${closedAs}`;
   // The resolving PR isn't the item's own (`pr` stays as it was): it is named in the reason.
   ctx.store.updateItem(item.id, (i) => ({
     ...i,

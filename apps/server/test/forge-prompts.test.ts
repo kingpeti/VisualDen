@@ -20,6 +20,7 @@ const session = {
   worktreePath: "/wt",
   autonomy: "auto" as const,
 };
+const project = { kind: "github", isGitRepo: true, autonomyMode: "assisted" } as const;
 const item = {
   title: "Fix",
   type: "bug",
@@ -61,7 +62,7 @@ afterEach(() => noteGiteaCli("gt"));
 
 describe("briefs on a Gitea project with gt", () => {
   it("name gt's commands and never gh", () => {
-    const prompt = agentPrompt(session as never, { kind: "github", github: { forge: "gitea" } });
+    const prompt = agentPrompt(session as never, { ...project, github: { forge: "gitea" } });
     expect(prompt).toContain("Gitea projects:");
     expect(prompt).toContain("`gt` CLI");
     expect(issue()).toContain("Resolve Gitea issue #3");
@@ -77,7 +78,7 @@ describe("briefs on a Gitea project with gt", () => {
   });
 
   it("keep gh for GitHub projects", () => {
-    expect(agentPrompt(session as never, { kind: "github" })).toContain("use the `gh` CLI");
+    expect(agentPrompt(session as never, project)).toContain("use the `gh` CLI");
     expect(reviewerPrompt(item, "", null, null, true)).toContain("gh pr diff 7");
     expect(prFeedbackFor(failedEvent)[0]?.text).toContain("gh run view");
   });
@@ -86,7 +87,7 @@ describe("briefs on a Gitea project with gt", () => {
 describe("briefs on a Gitea project with only tea", () => {
   it("name tea's commands", () => {
     noteGiteaCli("tea");
-    const prompt = agentPrompt(session as never, { kind: "github", github: { forge: "gitea" } });
+    const prompt = agentPrompt(session as never, { ...project, github: { forge: "gitea" } });
     expect(prompt).toContain("`tea` CLI");
     expect(issue()).toContain("tea issues 3 --comments");
     expect(reviewerPrompt(item, "", null, null, true, undefined, "gitea")).toContain(

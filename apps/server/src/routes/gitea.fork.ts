@@ -34,7 +34,13 @@ export function giteaForkRoutes(s: AppServices) {
       )
       .put("/projects/:id/forge", jsonBody(SetProjectForgeRequest), async (c) => {
         const { forge } = c.req.valid("json");
-        const result = await setProjectForge(s.projects, s.store, c.req.param("id"), forge);
+        const { move } = s.factory.ctx;
+        const result = await setProjectForge(s.projects, s.store, c.req.param("id"), forge, {
+          isNeeded: (id) => move?.isNeeded(id) ?? false,
+          refuseGitea: async (id, into) => move?.refuseGitea(id, into),
+          leaveForGitea: (id) => move?.leaveForGitea(id),
+          refresh: (id) => s.redetector.refresh(id),
+        });
         s.github.sync.soon(result.project.id, { now: true });
         return c.json(result);
       })

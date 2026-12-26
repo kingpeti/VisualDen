@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { TabLink, TabNav } from "@/components/common/tab-nav";
+import { useShowsLocalWork } from "@/components/github/open-local-work.fork";
 import { MobileNavButton } from "@/components/shell/mobile-nav";
 import { ProjectTile } from "@/components/shell/sidebar/project-group";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export type ProjectSection =
 
 /** Where the folder's code lives, and whether it lost its GitHub remote. */
 function Origin({ project }: { project: Project }) {
-  if (project.kind !== "github") return <span className="truncate">Local folder</span>;
+  if (project.kind !== "github") return <span className="truncate">On this computer</span>;
   return (
     <span className="flex min-w-0 items-center gap-1.5" data-testid="project-github-repo">
       <span className="truncate">
@@ -59,6 +60,7 @@ export function ProjectHeader({
 }) {
   const params = { projectId: project.id };
   const factory = isFactoryMode(project.autonomyMode);
+  const showsWork = useShowsLocalWork(project);
   const waiting = useSnapshotData(
     (s) =>
       s.sessions.filter(
@@ -120,7 +122,7 @@ export function ProjectHeader({
           link={{ to: "/projects/$projectId", params, search: { tab: "github" } }}
           active={section === "github"}
         >
-          {project.kind === "github" ? hostName(project) : "Repository"}
+          {project.kind === "github" ? hostName(project) : showsWork ? "Work" : "Repository"}
         </TabLink>
         <TabLink
           link={{ to: "/projects/$projectId/memory", params }}

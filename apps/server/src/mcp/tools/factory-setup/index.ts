@@ -65,9 +65,14 @@ const giteaCommit = (role: string): string =>
     ? "The project has no commits yet, and you have no tool to make one. Ask the user to commit and push it themselves, in a terminal in the project (`git push -u origin HEAD`), or to ask the orchestrator, who has commit_project. Don't offer a factory before it is pushed."
     : "Commit what is there with commit_project. That stays on this computer: CodeDen doesn't push to Gitea. Then ask the user to push it themselves, in a terminal in the project (`git push -u origin HEAD`), and don't offer a factory before they say it is done.";
 
+/** Said until a project without GitHub is a factory: the recommendation, and that it is only one. */
+const CHOICE =
+  "This project isn't on GitHub, which is recommended but not needed. If you haven't asked yet, recommend it once (factory_guide `github`): for GitHub, sign them in and create_github_repository; otherwise go on without it.";
+
 /** What to do now. A repository that is there but empty is finished, and not by everyone. */
-function whatNext({ next, github }: FactorySetupState, role: string): string {
+function whatNext({ next, github, tracker }: FactorySetupState, role: string): string {
   if (!next) return "Everything is in place.";
+  if (next === "mode" && tracker === "local") return `${CHOICE} ${NEXT.mode}`;
   if (next !== "repository" || !github.repository) return NEXT[next];
   const unfinished = `The project's \`origin\` is ${github.repository}, but GitHub has none of its commits yet.`;
   return role === "pm"
@@ -79,7 +84,7 @@ function whatNext({ next, github }: FactorySetupState, role: string): string {
 export const factorySetupStatus = defineTool({
   name: "factory_setup_status",
   description:
-    "Where a project stands on its way to being a factory, read fresh: git and its commits, the GitHub connection and as whom, the repository, the vision, the mode, the budget, how its app is started, and what is missing next with what to do about it. Call it first, and again after each step.",
+    "Where a project stands on its way to being a factory, read fresh: git and its commits, the GitHub connection and as whom, the repository, where its work is kept (`tracker`), what checks its changes, the vision, the mode, the budget, how its app is started, and what is missing next with what to do about it. Call it first, and again after each step.",
   roles: ["orchestrator", "pm"],
   scope: "global",
   alwaysLoad: true,
