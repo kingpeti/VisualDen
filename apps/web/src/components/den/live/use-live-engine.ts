@@ -5,24 +5,22 @@ import {
   type Snapshot,
   stillRunningInboxId,
 } from "@codeden/contracts";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAgentActivity } from "@/components/factory-view/floor/use-activity";
 import { useRoleSession } from "@/components/orchestration/role-chat";
 import { type CodeDenClient, useClient } from "@/lib/api";
 import type { useDen } from "@/lib/den";
-import { platform } from "@/lib/platform";
 import { useEarlierTurns, useSnapshot, useTranscript } from "@/lib/queries";
 import { useConnectionStore } from "@/stores/connection";
 import { actOf } from "./activity";
 import { waitsElsewhere } from "./elsewhere";
 import { LiveEngine } from "./engine";
 import { resumeFactories, stopFactories } from "./kill-switch";
-import type { DenPage, NeedCall } from "./needs";
+import type { DenPage, LiveNeed, SettlingCall } from "./needs";
 import { useOpenRequests, useOpenSpecs } from "./use-open-requests";
 
 /** An answer given in the Den, by the same calls as the cards of the full app. */
-async function settle(client: CodeDenClient, call: Exclude<NeedCall, { do: "open" }>) {
+async function settle(client: CodeDenClient, call: SettlingCall) {
   switch (call.do) {
     case "respond":
       return client.respond(call.sessionId, call.requestId, call.response);
@@ -44,6 +42,14 @@ async function settle(client: CodeDenClient, call: Exclude<NeedCall, { do: "open
         feedback: call.feedback,
         version: call.version,
       });
+      return;
+    case "merge": {
+      const { merged } = await client.github.merge(call.prId, { method: "squash", sha: call.sha });
+      if (!merged) throw new Error("The pull request didn't merge.");
+      return;
+    }
+    case "close_pull_request":
+      await client.github.closePr(call.prId);
   }
 }
 
@@ -94,15 +100,24 @@ export interface LiveDen {
 export function useLiveEngine({
   den,
   scope,
+  newSince,
   show,
+  startNew,
+  leaveNew,
+  open,
 }: {
   den: ReturnType<typeof useDen>;
   /** The one factory to show, by id; null: all of them. */
   scope: string | null;
   show: (projectId: string | null) => void;
+  /** Since when a new project is being set up (`model/scope.ts`), and the ways in and out. */
+  newSince: number | null;
+  startNew: (now: () => number) => void;
+  leaveNew: () => void;
+  /** Shows what an option opens. */
+  open: (page: DenPage, need: LiveNeed, engine: LiveEngine) => void;
 }): LiveDen {
   const client = useClient();
-  const navigate = useNavigate();
   const { data: app } = useSnapshot();
   const snapshot = den.data;
   const refetch = den.refetch;
@@ -137,22 +152,16 @@ export function useLiveEngine({
 
   const actions = {
     send: async (text: string) => {
-      await client.orchestration.send("orchestrator", null, { text }, "queue", scope ?? undefined);
+      const shown = newSince !== null ? { newProject: true } : scope ? { about: scope } : {};
+      await client.orchestration.send("orchestrator", null, { text }, "queue", shown);
     },
-    call: (call: Exclude<NeedCall, { do: "open" }>) => settle(client, call),
+    call: (call: SettlingCall) => settle(client, call),
     stop: (how: "drain" | "now", projectId: string | null) => stopFactories(client, how, projectId),
     resume: (projectId: string | null) => resumeFactories(client, projectId),
     show,
-    open: (page: DenPage) => {
-      if (page.kind === "url") platform.openExternal(page.url);
-      else if (page.kind === "session")
-        void navigate({ to: "/sessions/$sessionId", params: { sessionId: page.sessionId } });
-      else
-        void navigate({
-          to: "/projects/$projectId/factory/$itemId",
-          params: { projectId: page.projectId, itemId: page.itemId },
-        });
-    },
+    startNew: () => startNew(engine.now),
+    leaveNew,
+    open: (page: DenPage, need: LiveNeed) => open(page, need, engine),
     loadEarlier: earlier.load,
     refresh: () => void refetch(),
   };
@@ -178,13 +187,14 @@ export function useLiveEngine({
     if (!ready || !snapshot || engine.destroyed) return;
     const chatOf = { orchestratorId, transcript };
     const said = { elsewhere, isStuck, offline };
-    engine.update({ snapshot, scope, requests, specs, managers, ...said, ...chatOf });
+    engine.update({ snapshot, scope, newSince, requests, specs, managers, ...said, ...chatOf });
     setShown(engine);
   }, [
     engine,
     ready,
     snapshot,
     scope,
+    newSince,
     requests,
     specs,
     managers,
@@ -227,7 +237,9 @@ function newEngine(latest: { actions: ConstructorParameters<typeof LiveEngine>[0
     stop: (how, projectId) => latest.actions.stop(how, projectId),
     resume: (projectId) => latest.actions.resume(projectId),
     show: (projectId) => latest.actions.show(projectId),
-    open: (page) => latest.actions.open(page),
+    startNew: () => latest.actions.startNew(),
+    leaveNew: () => latest.actions.leaveNew(),
+    open: (page, need) => latest.actions.open(page, need),
     loadEarlier: () => latest.actions.loadEarlier(),
     refresh: () => latest.actions.refresh(),
   });

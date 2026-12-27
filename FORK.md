@@ -161,7 +161,23 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #25 | v0.13.4 (rollback tag `fork-pre-sync-0.13.4`) | see `git log --merges --first-parent fork/main` ("Merge pull request #25") |
 | #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | `16557cc8d91c7691de301f025629f87fa401f285` |
 | #41 | v0.15.0 (rollback tag `fork-pre-sync-0.15.0`, at `594fd24e`) | `f8ead8392cec5dec5c597f511a9e49e77c4fb1d5` |
-| #46 | v0.16.0 and v0.17.0 (one rollback tag, `fork-pre-sync-0.16.0`, at `5656d220`) | the PR's merge commit (fill in at the next sync) |
+| #46 | v0.16.0 and v0.17.0 (one rollback tag, `fork-pre-sync-0.16.0`, at `5656d220`) | `8a124f3d8a93a67a0091e48b842e6b26ac332eaa` |
+| #48 (contains #47) | v0.17.1 and v0.17.2 (one rollback tag, `fork-pre-sync-0.17.2`, at `8a124f3d`, before #47) | see `git log --merges --first-parent fork/main` ("Merge pull request #48") |
+
+#### v0.17.1 and v0.17.2 (2026-12-27)
+
+- **What they bring:** everything the Den opens stays in the Den, in a window with a router of its own
+  (#810); a new project gets a clear page there, replies can be read before a question comes back, and
+  other factories no longer interrupt (#811); updates from the Den. **No migration**, nothing in
+  `packages/providers/src` or `apps/runner/src`.
+- **Conflicts: 3 files.** `den/live/engine.ts`: upstream's new `update`, with the stop question closed
+  on every change of what is shown (upstream only does so for a new project's page).
+  `den/live/needs.ts`: upstream's version, because the merge question now opens in the window; the
+  host's name moved with it to `den/window/decision.tsx`. `docs/DESIGN.md`: both sides.
+- **The fork's features in the Den's window** (`useInPageWindow`): Run in terminal is hidden, because
+  the window has no terminal drawer and the command would have run later, when the full app opened. Esc
+  belongs to the window and never stops a turn there, so the Stop button names no keys.
+- `codex-mapper.test.ts` is upstream's version: its old one failed from 2026-12-27 on.
 
 #### v0.17.0 (2026-12-26, same PR)
 
@@ -180,6 +196,10 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 - **After the review of the v0.16.0 part:** open local work can be closed after the factory was
   switched off (`useShowsLocalWork`), Gitea waits for the push of what was merged here
   (`LocalMove.refuseGitea`), and local reads leave out a disconnected server's issues (`keptIssue`).
+- **After the review of the whole sync (#47):** the Den's stop question closes when another factory is
+  shown, and three rare Gitea cases: a project can't be disconnected while its factory has work
+  under way (`refuseUnderWay`) and its queue then waits for the server (`isForGitea`), the switch to Gitea asks `origin` for its default branch (`branchOnOrigin`), and a
+  local change never takes the number of a Gitea pull request from the same branch.
 
 #### v0.16.0 (2026-12-26)
 
@@ -264,6 +284,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Pull requests agents open themselves](#pull-requests-agents-open-themselves) | #799 (issue #798), from `ta1kun:codeden/link-a-session-s-pull-2e28` at `3a1dbafc`; the `gt` and `tea` part is the fork's | fork #42 `708271df`, #44 `9c58a8e4`; its tests in the v0.17.0 sync |
 | [The chat stays in view above a phone's keyboard](#the-chat-stays-in-view-above-a-phones-keyboard) | #804 (issue #803), from `ta1kun:codeden/phone-keyboard-no-empty-gap-3fba` at `a134ab1b` | fork #45 `5656d220` |
 | [Git's messages in English](#gits-messages-in-english) | #808 (issue #807), from `ta1kun:codeden/git-messages-in-english` at `7fab5a06` | fork #46 |
+| [The Den's stop question is about one factory](#the-dens-stop-question-is-about-one-factory) | not sent yet, from `ta1kun:codeden/den-stops-the-factory-you-cbea` at `92446c64` | fork #47 |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -279,8 +300,8 @@ their `changes/` fragments were deleted.
 | Add project dialog on a phone | #739 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 | Photos and Files when attaching on touch | #740 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 
-v0.14.0, v0.14.1, v0.15.0 (2026-12-25), v0.16.0 and v0.17.0 (2026-12-26) shipped none of the carried PRs and
-replaced no fork feature.
+v0.14.0, v0.14.1, v0.15.0 (2026-12-25), v0.16.0, v0.17.0 (2026-12-26), v0.17.1 and v0.17.2 (2026-12-27)
+shipped none of the carried PRs and replaced no fork feature.
 
 Upstream's #728 lacks two checks of the fork's hardening (`86837ab3`), which stay as
 [New folder hardening](#new-folder-hardening).
@@ -295,9 +316,9 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
 
-**Base now: upstream v0.17.0** (2026-12-26). The per-feature tables stay as measured against the
-version they name (v0.13.2 to v0.15.0); the totals against v0.17.0 are in "Footprint audit".
-`git diff --stat v0.17.0 fork/main -- <file>` gives a file's fork lines now.
+**Base now: upstream v0.17.2** (2026-12-27). The per-feature tables stay as measured against the
+version they name (v0.13.2 to v0.15.0); the totals against v0.17.2 are in "Footprint audit".
+`git diff --stat v0.17.2 fork/main -- <file>` gives a file's fork lines now.
 
 ### Gitea and Forgejo forge
 
@@ -312,6 +333,7 @@ the factories and Docker sandboxes, through the user's `gt` (gitea-cli) or `tea`
 | #5 | Host Select in Add project, Gitea wherever a project meets its host (**also carries the upstream v0.7.14 merge**) | `2fbeb0df752c38d1294f813e25f6b9755bdbcf2d` |
 | #6 | Evidence files, automatic revert, host-aware factory notes | `3602fb9970454be2b493c3ea59ac2b21fd9a5d73` |
 | #7 | Docker sandboxes for Gitea projects | `1b5adb07792fe6c4b455ca23e97d2a80f6dcabca` |
+| #47 | Rare cases around local work: disconnecting with work under way, the server's default branch, same-named branches | see `git log --merges --first-parent fork/main` ("Merge pull request #47") |
 
 Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork PR #1, was closed.
 
@@ -332,6 +354,10 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
   /api/gitea/servers`, and a middleware on `POST /api/projects/:id/refresh` that reloads the Gitea
   logins) are in `routes/gitea.fork.ts` (`giteaForkRoutes`), mounted in `routes/api.ts` before
   `projectRoutes`.
+- Disconnecting: `services/factory/gitea-items.fork.ts`. `refuseUnderWay` is called by both ways to
+  a local project, `setProjectForge` and `disconnectGithub` (`project-service.ts`, before its first
+  check and again right before the change); `isForGitea` by `itemHeld` (`factory/hold.ts`)
+  and `openWork` (`factory/wip.ts`). `setProjectForge` also refuses Gitea to GitHub.
 - Sandboxes: `giteaCredential()`, `repoCloneUrl()` and `sandboxRefusal()` in
   `services/gitea/broker.ts`. `services/git-broker.ts` keeps the `credentialFor` hook and
   `execution/sandboxes.ts` imports `sandboxRefusal`.
@@ -552,7 +578,8 @@ mouse wheel scrolls it.
 Shell code blocks in chat (`bash`, `sh`, `shell`, `zsh`, `console`, `terminal`) and code blocks
 with no language at all get a **Run in terminal** button. It types the command into the bottom
 terminal drawer and runs it (a multi-line command asks first). Blocks tagged with any other
-language (`text`, `log`, `ts`…) get no button, and neither do phones or focus mode.
+language (`text`, `log`, `ts`…) get no button, and neither do phones, focus mode or a page in the
+Den's window: none of them shows the drawer.
 
 - **PR:** fork #16, `0db2feec181ff705e1a1be124c5099928e8cc50e`. Untagged blocks: the isolation PR.
 - **Key files:** `shellCommand()`, `runInTerminal()`, `useTerminalRuns()` and `TerminalRunContext`
@@ -890,7 +917,9 @@ dialog, menu, popover, palette or image viewer is open. Ctrl/⌘+. is unchanged.
 listener in `Composer` skips keys already marked handled (Radix layers dismiss in a `document`
 capture listener with `preventDefault`; the composer's suggestions too), auto-repeat and IME input,
 so one press never closes a layer and stops a turn. The factory scene's hover card now takes Esc
-first (on `document`, with `preventDefault`).
+first (on `document`, with `preventDefault`). In the Den's window Esc leaves the text field, then
+closes the window, and never stops a turn; the Stop button's tooltip names no keys there
+(`isInWindow` in `thread-actions.tsx`, the fork's line on top of the PR).
 
 - **Branch:** `codeden/esc-stops-the-running-turn-bdb7` (`e888b536`, updated for v0.14.0),
   upstream PR #779 (issue #777), merged as-is by `codeden/fork-carry-esc-stops-turn`; the only
@@ -1127,6 +1156,21 @@ session on an issue: from its own branch, or naming the issue). Rules:
 - **Check by hand:** let an agent make a branch and run `gh pr create`: within a minute the session
   shows the pull request, and **Ready for review** is in the inbox once its checks pass.
 
+### The Den's stop question is about one factory
+
+An upstream bug fixed here first (rule 5 once it is sent). The Den asked how to stop factory A, and
+after a switch to factory B the answer stopped B. Showing another factory now closes the question.
+v0.17.2 still has the bug: it closes the question only around a new project's page.
+
+- **Branch:** `codeden/den-stops-the-factory-you-cbea` (`92446c64`, on v0.17.0), carried by fork #47
+  and #48; its v0.17.2 resolution is in #48.
+  Not proposed upstream yet. Drop this section, its checker entry and
+  `changes/den-stop-asked-factory.md` once upstream ships it.
+- **Key file:** `update` and `dismissStop` in `apps/web/src/components/den/live/engine.ts`.
+- **Tests:** none, per AGENTS.md (the Den); the anchor check covers it.
+- **Check by hand:** with two factories, type `stop` in the Den, switch to the other factory in the
+  menu: the question is gone, and `now` stops nothing.
+
 ### Git's messages in English
 
 A carried upstream PR (rule 5). The server matches some of git's messages, so `runTool` asks for them
@@ -1158,6 +1202,7 @@ Against upstream v0.13.2 (first three rows), then the version each row names:
 | Against upstream **v0.15.0**: `codeden/sync-upstream-0.15.0` (2026-12-25, with fork #40) | 126 (about +11650) | **204 (+2585/-1138)** |
 | Against upstream **v0.16.0**: #46 (2026-12-26, with fork #42 to #45) | 134 (about +12700) | **209 (about +3020/-1230)** |
 | Against upstream **v0.17.0**: the same PR (2026-12-26, tests cut) | 139 (about +12650) | **210 (about +3010/-1240)** |
+| Against upstream **v0.17.2**: #48 (2026-12-27, with #47) | 144 (about +12950) | **213 (about +3070/-1250)** |
 
 Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
 upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"

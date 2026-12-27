@@ -24,10 +24,12 @@ export interface GiteaProjectDeps {
   /** The installed Gitea CLI, for the commands in messages (`gt` when unknown). */
   giteaCli?: () => Promise<"gt" | "tea" | null>;
   /**
-   * Before a local project goes to Gitea, whose default branch is `into`: throws while work is
-   * open here or isn't pushed there (`LocalMove`).
+   * Before a local project goes to Gitea: throws while work is open here or isn't pushed there
+   * (`LocalMove`).
    */
-  leaveLocalWork?: (projectId: string, into: string) => Promise<void>;
+  leaveLocalWork?: (projectId: string) => Promise<void>;
+  /** Before a Gitea project becomes a local one: throws while its factory has work under way. */
+  refuseUnderWay?: (projectId: string) => void;
 }
 
 /**
@@ -44,9 +46,7 @@ export async function withGiteaPick(
     return project;
   }
   const picked = applyForgeChoice(project, "gitea", detected, project.updatedAt);
-  if (project.kind === "local") {
-    await deps.leaveLocalWork?.(project.id, detected.gitea.defaultBranch);
-  }
+  if (project.kind === "local") await deps.leaveLocalWork?.(project.id);
   return picked;
 }
 
@@ -84,8 +84,9 @@ export function detectFolder(projects: Projects, path: string): Promise<ProjectD
 /** What a project keeps on this computer (§9, Local projects), when its host changes. */
 export interface KeptHere {
   isNeeded: (projectId: string) => boolean;
-  refuseGitea: (projectId: string, into: string) => Promise<void>;
+  refuseGitea: (projectId: string) => Promise<void>;
   leaveForGitea: (projectId: string) => void;
+  refuseUnderWay: (projectId: string) => void;
   /** Checks the folder again, which starts the move to GitHub. */
   refresh: (projectId: string) => Promise<{ project: Project }>;
 }
@@ -103,14 +104,18 @@ export async function setProjectForge(
   kept: KeptHere,
 ): Promise<SetProjectForgeResponse> {
   const before = projects.get(id);
-  const detected = isDirectory(before.path) ? await projects.detect(before.path) : null;
+  // The clone may not know the server's default branch, which pull requests go into from now on.
+  const opts = { askOrigin: choice === "gitea" };
+  const detected = isDirectory(before.path) ? await projects.detect(before.path, opts) : null;
   if (choice === "gitea" && before.kind === "local" && detected?.gitea) {
     // First what refuses the choice itself.
     applyForgeChoice(before, choice, detected, new Date().toISOString());
-    await kept.refuseGitea(id, detected.gitea.defaultBranch);
+    await kept.refuseGitea(id);
   }
   // Re-read: another change may have landed while git and tea ran.
   const current = projects.get(id);
+  // Nothing waits from here to the change. Said before the mode, which that work still needs.
+  if (choice !== "gitea") kept.refuseUnderWay(id);
   const next = applyForgeChoice(current, choice, detected, new Date().toISOString());
   if (next !== current && current.kind === "local" && kept.isNeeded(id)) {
     if (choice === "github") return { project: (await kept.refresh(id)).project, detected };

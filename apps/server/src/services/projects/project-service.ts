@@ -289,6 +289,7 @@ export class ProjectService {
     if (project.kind !== "github") {
       throw conflict(`${project.name} is not connected to GitHub`, "not_a_github_project");
     }
+    this.deps.refuseUnderWay?.(id);
     if (isFactoryMode(project.autonomyMode)) {
       throw conflict(
         "Switch the autonomy mode to assisted or manual before disconnecting GitHub",
@@ -305,6 +306,7 @@ export class ProjectService {
     }
     const current = this.get(id);
     if (current.kind !== "github") return { project: current };
+    this.deps.refuseUnderWay?.(id);
     const { github: _github, remoteWarning: _warning, ...rest } = current;
     // Docker sandboxes clone from GitHub: a local project's sessions run locally again.
     const next: Project = {

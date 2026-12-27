@@ -5,6 +5,7 @@ import {
 } from "@codeden/contracts";
 import { Hono } from "hono";
 import type { AppServices } from "../services/container";
+import { refuseUnderWay } from "../services/factory/gitea-items.fork";
 import {
   detectFolder,
   projectForgeInfo,
@@ -37,8 +38,9 @@ export function giteaForkRoutes(s: AppServices) {
         const { move } = s.factory.ctx;
         const result = await setProjectForge(s.projects, s.store, c.req.param("id"), forge, {
           isNeeded: (id) => move?.isNeeded(id) ?? false,
-          refuseGitea: async (id, into) => move?.refuseGitea(id, into),
+          refuseGitea: async (id) => move?.refuseGitea(id),
           leaveForGitea: (id) => move?.leaveForGitea(id),
+          refuseUnderWay: (id) => refuseUnderWay(s.factory.ctx, id),
           refresh: (id) => s.redetector.refresh(id),
         });
         s.github.sync.soon(result.project.id, { now: true });

@@ -13,6 +13,7 @@ import {
 } from "@codeden/contracts";
 import { conflict, errorMessage, notFound } from "../errors";
 import type { FactoryContext } from "./context";
+import { isForGitea } from "./gitea-items.fork";
 import { ACTIVE_STAGES, WAITING_STAGES } from "./store";
 
 /**
@@ -37,6 +38,7 @@ export function issueHeld(
  */
 export function itemHeld(ctx: FactoryContext, item: FactoryItem): boolean {
   if (!item.issue || item.source === "revert") return false;
+  if (isForGitea(ctx, item)) return true;
   return issueHeld(ctx.github.issue(item.projectId, item.issue.number));
 }
 
