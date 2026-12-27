@@ -70,7 +70,7 @@ export const FEATURES = [
       ["apps/web/src/routes/project.tsx", "useShowsLocalWork(project)"],
       ["apps/web/src/components/project/project-header.tsx", "useShowsLocalWork(project)"],
       ["apps/web/src/components/den/model/links.ts", "own.origin !== asked.origin"],
-      ["apps/web/src/components/den/live/needs.ts", "hostOfUrl(item.pr.url)"],
+      ["apps/web/src/components/den/window/decision.tsx", "On {hostOfUrl(pr.url)}"],
       ["apps/server/src/mcp/tools/pm/sessions.ts", "forgeFor(project.github).issueUrl("],
       ["apps/web/src/components/inbox/inbox-actions.tsx", "hostOfUrl(item.pr.url)"],
       ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],
@@ -117,7 +117,7 @@ export const FEATURES = [
     name: "Run in terminal",
     anchors: [
       ["apps/web/src/lib/terminal-run.ts", "export const TerminalRunContext"],
-      ["apps/web/src/components/shell/app-shell.fork.tsx", "<TerminalRunContext"],
+      ["apps/web/src/components/shell/app-shell.fork.tsx", "!focused && !isInWindow}"],
       ["apps/web/src/router.tsx", '"@/components/shell/app-shell.fork"'],
       ["apps/web/src/components/thread/shell-code-block.tsx", "export function ShellCodeBlock("],
       ["apps/web/src/components/thread/markdown-renderer.tsx", "renderers: shellRenderers"],
@@ -325,7 +325,7 @@ export const FEATURES = [
     anchors: [
       [
         "apps/web/src/components/den/live/engine.ts",
-        "// An answer to it would stop the factory that is shown now, not the one it asked about.\n      this.dismissStop();",
+        "// An answer to it would stop the factory that is shown now, not the one it asked about.\n      if (moved) this.dismissStop();",
       ],
       ["changes/den-stop-asked-factory.md", "section: fixed"],
     ],

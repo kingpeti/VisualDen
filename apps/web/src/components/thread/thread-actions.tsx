@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { IconAction } from "@/components/common/icon-action";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
+import { useInPageWindow } from "@/lib/page-window";
 import { hasRightPanel } from "@/lib/session-workspace";
 import { formatCombo, shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,9 @@ export function ThreadActions({ session, running }: { session: Session; running:
   const client = useClient();
   const layout = useLayoutStore();
   const { sheetPanels, phone } = useViewport();
-  const panelOpen = sheetPanels ? layout.rightSheetOpen : !layout.focusMode && layout.rightOpen;
+  const isInWindow = useInPageWindow();
+  const panelOpen =
+    sheetPanels || isInWindow ? layout.rightSheetOpen : !layout.focusMode && layout.rightOpen;
   const drawerOpen = !layout.focusMode && layout.drawerOpen;
   const stop = useMutation({
     mutationFn: () => client.interrupt(session.id),
@@ -33,13 +36,18 @@ export function ThreadActions({ session, running }: { session: Session; running:
           onClick={() => stop.mutate()}
           disabled={stop.isPending}
           aria-label="Stop turn"
-          title={`Stop the turn (${formatCombo(shortcut("stop").combo)} or ${formatCombo(shortcut("stopEsc").combo)})`}
+          // In the Den's window Esc closes the window, and the app's shortcuts aren't there.
+          title={
+            isInWindow
+              ? "Stop the turn"
+              : `Stop the turn (${formatCombo(shortcut("stop").combo)} or ${formatCombo(shortcut("stopEsc").combo)})`
+          }
         >
           <Square className="size-2.5! fill-current" /> Stop
         </Button>
       )}
-      {/* Phones use the panel's Terminal tab instead of the bottom drawer. */}
-      {!phone && (
+      {/* Phones and the Den's window use the panel's Terminal tab instead of the bottom drawer. */}
+      {!phone && !isInWindow && (
         <IconAction
           label="Toggle terminal"
           hint={`Terminal (${formatCombo(shortcut("terminal").combo)})`}
