@@ -2,4 +2,4 @@
 section: fixed
 ---
 
-- **The Den never stops another factory than the one it asked about.** If you pressed **Stop**, switched to another factory and only then chose how to stop, that other factory stopped and the first one kept working. Switching now closes the question, so you press **Stop** again for the factory you want.
+- **"Stop everything" is forgotten when you don't answer it.** If you typed it in the Den and then went on with something else, the stop button of a factory that was finishing its work stopped all your factories. It now stops only that one.
