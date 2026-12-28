@@ -321,11 +321,11 @@ export const FEATURES = [
   },
 
   {
-    name: "The Den's stop question is about one factory",
+    name: "The Den forgets an unanswered stop everything",
     anchors: [
       [
-        "apps/web/src/components/den/live/engine.ts",
-        "// An answer to it would stop the factory that is shown now, not the one it asked about.\n      if (moved) this.dismissStop();",
+        "apps/web/src/components/den/live/stopping.ts",
+        "would stop all of them.\n    this.isAboutAll = false;",
       ],
       ["changes/den-stop-asked-factory.md", "section: fixed"],
     ],

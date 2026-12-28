@@ -162,7 +162,22 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | `16557cc8d91c7691de301f025629f87fa401f285` |
 | #41 | v0.15.0 (rollback tag `fork-pre-sync-0.15.0`, at `594fd24e`) | `f8ead8392cec5dec5c597f511a9e49e77c4fb1d5` |
 | #46 | v0.16.0 and v0.17.0 (one rollback tag, `fork-pre-sync-0.16.0`, at `5656d220`) | `8a124f3d8a93a67a0091e48b842e6b26ac332eaa` |
-| #48 (contains #47) | v0.17.1 and v0.17.2 (one rollback tag, `fork-pre-sync-0.17.2`, at `8a124f3d`, before #47) | see `git log --merges --first-parent fork/main` ("Merge pull request #48") |
+| #48 (contains #47) | v0.17.1 and v0.17.2 (one rollback tag, `fork-pre-sync-0.17.2`, at `8a124f3d`, before #47) | `1e040ca96209b2b53a3f16e880ec31e42749de91` |
+| the v0.18.0 sync | v0.18.0 (rollback tag `fork-pre-sync-0.18.0`, at `1e040ca9`) | see `git log --merges --first-parent fork/main` ("fork-sync-0.18.0") |
+
+#### v0.18.0 (2026-12-29)
+
+- **What it brings:** one feature (#814): the Den has a room for each project, where one talks to its
+  project manager, a new project is made and set up there (`POST /api/den/projects`,
+  `settings.den.settingUp`), and labels follow what agents do (`watch_activity`). **No migration**,
+  nothing in `packages/providers` or `apps/runner`.
+- **Conflicts: 3 files.** `den/live/engine.ts`: upstream's version, whole; its rooms replace the
+  fork's stop fix. `mcp/tools/factory-setup/index.ts`: both, the fork's `host` and Gitea steps with
+  upstream's `canPush`. `docs/DESIGN.md`: upstream's text of the block that conflicted.
+- **Changed by hand beyond the conflicts:** `giteaCommit` goes by `canPush` instead of the role, because
+  the manager of a project set up in the Den has `commit_project` now; and one line in
+  `den/live/stopping.ts`
+  ([The Den forgets an unanswered stop everything](#the-den-forgets-an-unanswered-stop-everything)).
 
 #### v0.17.1 and v0.17.2 (2026-12-27)
 
@@ -284,7 +299,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Pull requests agents open themselves](#pull-requests-agents-open-themselves) | #799 (issue #798), from `ta1kun:codeden/link-a-session-s-pull-2e28` at `3a1dbafc`; the `gt` and `tea` part is the fork's | fork #42 `708271df`, #44 `9c58a8e4`; its tests in the v0.17.0 sync |
 | [The chat stays in view above a phone's keyboard](#the-chat-stays-in-view-above-a-phones-keyboard) | #804 (issue #803), from `ta1kun:codeden/phone-keyboard-no-empty-gap-3fba` at `a134ab1b` | fork #45 `5656d220` |
 | [Git's messages in English](#gits-messages-in-english) | #808 (issue #807), from `ta1kun:codeden/git-messages-in-english` at `7fab5a06` | fork #46 |
-| [The Den's stop question is about one factory](#the-dens-stop-question-is-about-one-factory) | not sent yet, from `ta1kun:codeden/den-stops-the-factory-you-cbea` at `92446c64` | fork #47 |
+| [The Den forgets an unanswered stop everything](#the-den-forgets-an-unanswered-stop-everything) | not sent yet; the branch `den-stops-the-factory-you-cbea` is obsolete since v0.18.0 | fork #47, its remaining line in the v0.18.0 sync |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -301,7 +316,8 @@ their `changes/` fragments were deleted.
 | Photos and Files when attaching on touch | #740 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 
 v0.14.0, v0.14.1, v0.15.0 (2026-12-25), v0.16.0, v0.17.0 (2026-12-26), v0.17.1 and v0.17.2 (2026-12-27)
-shipped none of the carried PRs and replaced no fork feature.
+shipped none of the carried PRs and replaced no fork feature. v0.18.0 (2026-12-28) shipped none
+either, but its rooms replaced most of the Den's stop fix.
 
 Upstream's #728 lacks two checks of the fork's hardening (`86837ab3`), which stay as
 [New folder hardening](#new-folder-hardening).
@@ -316,9 +332,9 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
 
-**Base now: upstream v0.17.2** (2026-12-27). The per-feature tables stay as measured against the
-version they name (v0.13.2 to v0.15.0); the totals against v0.17.2 are in "Footprint audit".
-`git diff --stat v0.17.2 fork/main -- <file>` gives a file's fork lines now.
+**Base now: upstream v0.18.0** (2026-12-28). The per-feature tables stay as measured against the
+version they name (v0.13.2 to v0.15.0); the totals against v0.18.0 are in "Footprint audit".
+`git diff --stat v0.18.0 fork/main -- <file>` gives a file's fork lines now.
 
 ### Gitea and Forgejo forge
 
@@ -1156,20 +1172,22 @@ session on an issue: from its own branch, or naming the issue). Rules:
 - **Check by hand:** let an agent make a branch and run `gh pr create`: within a minute the session
   shows the pull request, and **Ready for review** is in the inbox once its checks pass.
 
-### The Den's stop question is about one factory
+### The Den forgets an unanswered stop everything
 
-An upstream bug fixed here first (rule 5 once it is sent). The Den asked how to stop factory A, and
-after a switch to factory B the answer stopped B. Showing another factory now closes the question.
-v0.17.2 still has the bug: it closes the question only around a new project's page.
+What is left of the fork's fix for the Den's stop question (fork #47, #48). Upstream v0.18.0 fixed
+the rest with a room for each project (#814): leaving a room closes its question, and an answer is
+always about that room's factory. But "stop everything" left without an answer was still remembered,
+and the stop button of a factory that finishes its work asks nothing: it then stopped all factories.
+`dismiss` now forgets it.
 
-- **Branch:** `codeden/den-stops-the-factory-you-cbea` (`92446c64`, on v0.17.0), carried by fork #47
-  and #48; its v0.17.2 resolution is in #48.
+- **Fork's part:** `this.isAboutAll = false` in `Stopping.dismiss`,
+  `apps/web/src/components/den/live/stopping.ts` (+2).
   Not proposed upstream yet. Drop this section, its checker entry and
   `changes/den-stop-asked-factory.md` once upstream ships it.
-- **Key file:** `update` and `dismissStop` in `apps/web/src/components/den/live/engine.ts`.
 - **Tests:** none, per AGENTS.md (the Den); the anchor check covers it.
-- **Check by hand:** with two factories, type `stop` in the Den, switch to the other factory in the
-  menu: the question is gone, and `now` stops nothing.
+- **Check by hand:** with two factories, answer `stop` in one with **Finish, then stop**. While it
+  finishes, type `stop everything` there, go to the other project and back, and press the stop
+  button: only the factory on screen stops.
 
 ### Git's messages in English
 
@@ -1203,6 +1221,7 @@ Against upstream v0.13.2 (first three rows), then the version each row names:
 | Against upstream **v0.16.0**: #46 (2026-12-26, with fork #42 to #45) | 134 (about +12700) | **209 (about +3020/-1230)** |
 | Against upstream **v0.17.0**: the same PR (2026-12-26, tests cut) | 139 (about +12650) | **210 (about +3010/-1240)** |
 | Against upstream **v0.17.2**: #48 (2026-12-27, with #47) | 144 (about +12950) | **213 (about +3070/-1250)** |
+| Against upstream **v0.18.0**: `codeden/fork-sync-0.18.0` (2026-12-29) | 144 (about +12950) | **213 (about +3060/-1250)** |
 
 Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
 upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"
