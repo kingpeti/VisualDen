@@ -1,0 +1,7 @@
+[
+  {
+    "file": "packages/providers/test/risk-start-and-pops.test.ts",
+    "name": "a pop that doesn't change directory (#550) > keeps the pushed location after popd -n, popd with an argument or an empty stack",
+    "reason": "Expects the wording the classifier gives on Linux. On Windows the verdict is the same (it asks, outside the worktree), but the reason names the folder instead of the delete."
+  }
+]

@@ -359,6 +359,17 @@ export const FEATURES = [
       ["packages/providers/src/policy/pull-request-commands.ts", "asGhArgs(bin, words)"],
     ],
   },
+  {
+    name: "Checks on Windows and macOS",
+    anchors: [
+      [".github/workflows/fork-ci.yml", "runs-on: windows-latest"],
+      [".github/workflows/fork-ci.yml", "node scripts/fork/run-tests.mjs"],
+      [".github/workflows/fork-ci.yml", "node scripts/fork/smoke-package.mjs"],
+      ["scripts/fork/run-tests.mjs", "windows-known-failures.json"],
+      ["scripts/fork/smoke-package.mjs", "/api/health"],
+      ["scripts/fork/windows-known-failures.json", "["],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */

@@ -1203,6 +1203,40 @@ in English (`LC_MESSAGES=C`) and keeps the person's character set.
 - **Check by hand:** on such a computer, merge a local change while the same file has uncommitted
   edits: the error names the file and says what to do.
 
+### Checks on Windows and macOS
+
+Upstream's CI (`ci.yml`) runs on Linux only and stays as it is. The fork's own workflow runs
+typecheck, the build, the tests and the packed program on Windows for every pull request and every
+push to `main`, and on macOS for pushes to `main` and runs by hand. The end-to-end tests are not
+part of it. Lint and upstream's `doctor` and SDK checks of the package run on Linux only.
+
+- **When Windows is skipped:** a pull request that changes only documents (`*.md`, `docs/`,
+  `changes/`) or `apps/web/`. A small first job lists the changed files; when it can't, Windows
+  runs. The condition is on the job and never a `paths` filter, because GitHub counts a skipped job
+  as passed, while a required check that never starts blocks the pull request.
+- **Known failures:** some of upstream's tests assume Linux. `scripts/fork/windows-known-failures.json`
+  lists them by file, test name and reason. A listed failure passes; any other failure, an error
+  outside a test and a run that breaks off fail the job. The job prints the list's length and names
+  listed tests that pass again: take those off the list. Upstream's tests and `vitest.config.ts` are
+  not edited for this. Every test gets 120 s, the limit of the heaviest suites, because starting
+  programs is slower there.
+- **A run by hand** tests a branch's newest commit, but GitHub doesn't show it on the pull request or
+  count it for a required check.
+- **The packed program:** `scripts/fork/smoke-package.mjs` packs `apps/cli`, installs it into a temp
+  folder, starts it with a temp home on a free port, waits until `/api/health` answers and the runner
+  is up, stops it and checks that no process is left. It takes the package's and the command's name from the package.
+- **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
+  read-only and the checkout keeps no credentials.
+- **Branch:** `ci/fork-checks` (issue #1).
+- **Key files:** `.github/workflows/fork-ci.yml`; `run-tests.mjs` (the test run and its reporter),
+  `windows-known-failures.json` and `smoke-package.mjs` in `scripts/fork/`.
+- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure).
+- **Check by hand:** `pnpm build && node scripts/fork/smoke-package.mjs`, and
+  `node scripts/fork/run-tests.mjs` on Windows.
+
+**Footprint:** no upstream-owned file. The jobs use upstream's setup action
+(`.github/actions/setup`), so they follow its changes.
+
 ## Footprint audit
 
 Against upstream v0.13.2 (first three rows), then the version each row names:
