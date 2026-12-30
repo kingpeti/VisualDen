@@ -58,11 +58,11 @@ function ownProcesses() {
   return result.stdout.split(/\r?\n/).filter((line) => line.includes(basename(temp)));
 }
 
-/** Asks the server or its runner, which both listen on this computer only. */
-async function healthy(port, path, headers = {}) {
-  const signal = AbortSignal.timeout(2_000);
-  const answer = await fetch(`http://127.0.0.1:${port}${path}`, { headers, signal });
-  return (await answer.json()).ok === true;
+/** Asks the server or its runner: always this computer, whatever their files say. */
+function ask(port, path) {
+  const url = new URL(path, "http://127.0.0.1");
+  url.port = port;
+  return fetch(url, { signal: AbortSignal.timeout(2_000) });
 }
 
 let server;
@@ -109,19 +109,20 @@ try {
     try {
       // /api/health is ok without a runner, and "stop" misses one that is still starting.
       runner = lock("runner", "runner.json");
-      up =
-        (await healthy(lock("server.json").port, "/api/health")) &&
-        (await healthy(runner.port, "/health", { authorization: `Bearer ${runner.token}` }));
+      const health = await ask(lock("server.json").port, "/api/health");
+      // Without its token the runner refuses to say more, but only a working one answers at all.
+      await ask(runner.port, "/health");
+      up = (await health.json()).ok === true;
     } catch {
       // Not up yet: a file is missing, or nothing answers on its port.
     }
   }
   console.log("the server answers /api/health, and its runner /health");
 
-  // After a crash "stop" names another runner, which the server has started since, or none.
+  // After a crash "stop" names no server, or no runner, or one that the server has started since.
   const stopped = run(process.execPath, [program, "stop", "--home", home]);
-  if (!stopped.includes(`Stopped runner (pid ${runner.pid})`))
-    throw new Error(`the runner did not stay up:\n${stopped}`);
+  for (const line of [`Stopped server (pid ${server.pid})`, `Stopped runner (pid ${runner.pid})`])
+    if (!stopped.includes(line)) throw new Error(`"stop" did not say "${line}":\n${stopped}`);
   let left = ownProcesses();
   for (let attempt = 0; left.length && attempt < 10; attempt++) {
     await sleep(1_000);
@@ -138,14 +139,18 @@ try {
     console.error(`\nOutput of the runner:\n${readFileSync(runnerLog, "utf8")}`);
   process.exitCode = 1;
 } finally {
-  // Only processes that name this run's own temp folder.
-  if (process.exitCode)
-    for (const line of ownProcesses())
-      try {
-        process.kill(Number.parseInt(line, 10));
-      } catch {
-        // It has ended by itself.
-      }
-  // Windows keeps files of a program that has just ended locked for a moment.
-  rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  try {
+    server?.kill();
+    // Only processes that name this run's own temp folder.
+    if (process.exitCode)
+      for (const line of ownProcesses())
+        try {
+          process.kill(Number.parseInt(line, 10));
+        } catch {
+          // It has ended by itself.
+        }
+  } finally {
+    // Windows keeps files of a program that has just ended locked for a moment.
+    rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  }
 }

@@ -92,6 +92,8 @@ function main() {
       return 1;
     }
     const { problems, passAgain } = judge(report, known);
+    // Errors while Vitest shuts down show only in its exit code, which a listed failure sets too.
+    // They need a global setup to come from, which this repository doesn't have.
     if (!report.passed.length && !report.failed.length) problems.push("no test ran");
     if (run.status !== 0 && !problems.length && !report.failed.length)
       problems.push(`pnpm test ended with exit code ${run.status} although no test failed`);

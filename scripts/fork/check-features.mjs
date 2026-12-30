@@ -363,6 +363,7 @@ export const FEATURES = [
     name: "Checks on Windows and macOS",
     anchors: [
       [".github/workflows/fork-ci.yml", "runs-on: windows-latest"],
+      [".github/workflows/fork-ci.yml", "runs-on: macos-latest"],
       [".github/workflows/fork-ci.yml", "node scripts/fork/run-tests.mjs"],
       [".github/workflows/fork-ci.yml", "node scripts/fork/smoke-package.mjs"],
       ["scripts/fork/run-tests.mjs", "windows-known-failures.json"],
