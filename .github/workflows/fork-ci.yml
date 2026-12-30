@@ -1,0 +1,78 @@
+name: Fork CI
+
+# VisualDen's own checks, beside upstream's CI (ci.yml, Linux), which stays as it is: typecheck,
+# build, tests and the packed program on Windows for every pull request, and on macOS for pushes to
+# main and runs by hand.
+# FORK.md, "Checks on Windows and macOS".
+#
+# A run by hand (or by another workflow) tests the branch's newest commit, but GitHub doesn't show
+# it on the pull request or count it for a required check: only runs started by push, pull_request
+# and a few other events count.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Can this pull request behave differently on Windows? Documents and the web app can't.
+  changes:
+    name: Changed files
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      windows: ${{ steps.diff.outputs.windows }}
+    steps:
+      # A pull request is checked out as its merge commit, whose first parent is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          windows=true
+          # --no-renames: a source file moved into docs/ still counts as a changed source file.
+          if [ "$EVENT" = pull_request ] && files=$(git diff --no-renames --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
+            echo "$files"
+            if ! grep -qvE '\.md$|^(docs|changes|apps/web)/' <<< "$files"; then
+              windows=false
+            fi
+          fi
+          echo "windows=$windows" | tee -a "$GITHUB_OUTPUT"
+
+  # The condition is in the job and not in a `paths` filter: GitHub counts a skipped job as passed,
+  # while a required check whose workflow never starts waits for ever. Only a clear "false" skips
+  # it, so it also runs when the list of files could not be made.
+  windows:
+    name: Windows
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.windows != 'false' }}
+    timeout-minutes: 20
+    runs-on: windows-latest
+    steps: &steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+      # Before the tests: the self-update suite skips itself without a built program.
+      - run: pnpm build
+      - run: node scripts/fork/run-tests.mjs
+      - run: node scripts/fork/smoke-package.mjs
+
+  macos:
+    name: macOS
+    if: ${{ github.event_name != 'pull_request' }}
+    timeout-minutes: 20
+    runs-on: macos-latest
+    steps: *steps
