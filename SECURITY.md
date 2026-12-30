@@ -1,15 +1,17 @@
 # Security policy
 
-CodeDen runs coding agents on your machine with access to your repositories and your existing CLI logins, so security reports are taken seriously.
+VisualDen is a fork of CodeDen. It runs coding agents on your machine with access to your repositories and your existing CLI logins, so security reports are taken seriously.
 
 ## Reporting a vulnerability
 
 **Please don't open a public issue.** Report it privately instead:
 
-1. Go to the repository's **Security** tab on GitHub and choose **Report a vulnerability** (GitHub private vulnerability reporting): <https://github.com/leonvanzyl/codeden/security/advisories/new>.
-2. Include what you found, the CodeDen version (`codeden --version`), your OS, and steps to reproduce. A proof of concept helps, but please keep it minimal.
+1. Go to the repository's **Security** tab on GitHub and choose **Report a vulnerability** (GitHub private vulnerability reporting): <https://github.com/kingpeti/VisualDen/security/advisories/new>.
+2. Include what you found, the commit you run (`git rev-parse HEAD`), your OS, and steps to reproduce. A proof of concept helps, but please keep it minimal.
 
 You should get an acknowledgement within a few days. Once the issue is confirmed, a fix is prepared privately, released, and the advisory is published with credit to you unless you'd rather stay anonymous.
+
+If the problem is in the official CodeDen as well, please [report it there too](https://github.com/leonvanzyl/codeden/security/advisories/new).
 
 ## Scope
 
@@ -25,4 +27,4 @@ Out of scope: what an agent does with the permissions you gave it (for example u
 
 ## Supported versions
 
-Security fixes go into the latest release. Update with `npx codeden@latest`.
+VisualDen has no release yet. Security fixes go into `main`: update as [README.md](README.md#run-it) says, including the `stop` command, because the part that runs the agents otherwise keeps the old code.

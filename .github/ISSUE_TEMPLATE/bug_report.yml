@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for reporting! The more detail you provide, the faster it can be fixed.
 
-        **Found a security problem?** Please don't file it here. Issues are public. Report it privately as [SECURITY.md](https://github.com/leonvanzyl/codeden/blob/main/SECURITY.md) describes: <https://github.com/leonvanzyl/codeden/security/advisories/new>.
+        **Found a security problem?** Please don't file it here. Issues are public. Report it privately as [SECURITY.md](https://github.com/kingpeti/VisualDen/blob/main/SECURITY.md) describes: <https://github.com/kingpeti/VisualDen/security/advisories/new>.
 
   - type: textarea
     id: description
@@ -101,7 +101,7 @@ body:
     attributes:
       label: "`codeden doctor` output"
       description: |
-        Run `npx codeden doctor` and paste what it prints. It shows the CodeDen, Node and git versions and the state of each agent provider.
+        Run `node apps/cli/dist/cli.js doctor --home <your data folder>` and paste what it prints. It shows the CodeDen, Node and git versions and the state of each agent provider.
         In the desktop app, give the version from **Settings > About** instead.
       render: shell
     validations:

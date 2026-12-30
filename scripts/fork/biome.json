@@ -1,0 +1,5 @@
+{
+  "root": false,
+  "extends": "//",
+  "overrides": [{ "includes": ["**/footprint.json"], "formatter": { "enabled": false } }]
+}
