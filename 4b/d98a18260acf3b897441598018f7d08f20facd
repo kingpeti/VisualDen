@@ -1,0 +1,28 @@
+apps/server/test/factory-setup-keys.fork.test.ts
+  s_0203e75f5d36a4::t_92cf25ebd886b1 1-43
+  s_0203e75f5d36a4::t_205b098eaf8712 44
+FORK.md
+  s_0203e75f5d36a4::t_bb8d1ae5a71415 215-227
+apps/server/src/services/factory/setup-secrets.ts
+  s_0203e75f5d36a4::t_ae5079df4598b7 98-103,122,158-159
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_245e1d0b16e9d9 45-53
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_4e30b1992811fc 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4bd98a18260acf3b897441598018f7d08f20facd",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
