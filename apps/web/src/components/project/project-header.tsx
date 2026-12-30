@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { hostName } from "@/lib/forge-host";
 import { useSnapshotData } from "@/lib/queries";
 import { ProjectModeMenu } from "./mode-menu";
+import { ForkTabs } from "./project-tabs.fork";
 
 /** The sections of a project, in the order of its tabs. */
 export type ProjectSection =
@@ -19,6 +20,7 @@ export type ProjectSection =
   | "automations"
   | "github"
   | "instructions"
+  | "fork"
   | "settings";
 
 /** Where the folder's code lives, and whether it lost its GitHub remote. */
@@ -130,6 +132,7 @@ export function ProjectHeader({
         >
           Instructions
         </TabLink>
+        <ForkTabs project={project} />
         <TabLink
           link={{ to: "/projects/$projectId", params, search: { tab: "settings" } }}
           active={section === "settings"}

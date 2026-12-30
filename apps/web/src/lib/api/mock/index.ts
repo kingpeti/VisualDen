@@ -19,6 +19,7 @@ import { startFactoryDemo } from "./factory-demo";
 import { mockFeatureApis } from "./feature-apis";
 import { makeSession } from "./fixtures/helpers";
 import { setupChecks } from "./fixtures/ops";
+import { mockForkApi } from "./fork-api.fork";
 import { mockGiteaApi } from "./gitea.fork";
 import { mockInboxBulkApi } from "./inbox-bulk";
 import { type Script, scriptedTurn, uid } from "./live";
@@ -473,6 +474,7 @@ export function createMockClient(opts: MockClientOptions = {}): CodeDenClient {
     ...mockInboxBulkApi(world),
     ...mockProjectApi(world),
     ...mockGiteaApi(world),
+    fork: mockForkApi(world),
     automations: mockAutomationsApi(world),
     factory,
     ...mockDenApi(world, factory),

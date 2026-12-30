@@ -94,6 +94,7 @@ import type {
   SecretsApi,
   VoiceApi,
 } from "./feature-apis";
+import type { ForkClientApi } from "./fork-api.fork";
 import type { GiteaClientApi } from "./gitea-api.fork";
 import type { AuthApi, NetworkApi } from "./network-api";
 import type { QueueApi } from "./queue-api";
@@ -136,6 +137,7 @@ export interface InboxResolution {
  * events). Screens only ever talk to this interface.
  */
 export interface CodeDenClient extends GiteaClientApi {
+  readonly fork: ForkClientApi;
   readonly kind: "http" | "mock";
 
   // Realtime (§6): snapshot, then subscribe from its seq.

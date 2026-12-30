@@ -227,6 +227,76 @@ hands to git as `LC_CTYPE=C`.
 
 **Footprint:** `setup-secrets.ts`, a few lines.
 
+### Shared hook points
+
+VisualDen's features plug into upstream's busiest files through lists that the fork keeps. Each of
+these files has its call once; a new feature adds an entry to a list and edits none of them.
+
+| List | An entry is | The call stands in |
+|---|---|---|
+| `FORK_SERVICES` in `apps/server/src/services/container.fork.ts` | a service | `services/container.ts`, `server.ts` |
+| `FORK_ROUTES` in `apps/server/src/routes/api.fork.ts` | routes below `/api` | `routes/api.ts` |
+| `packages/contracts/src/index.fork.ts` | a file of schemas | `index.ts` |
+| `ForkSettings` in `packages/contracts/src/settings.fork.ts` | a part of the settings, under the key `fork` | `settings.ts` |
+| `framedPages`, `windowPages` in `apps/web/src/router.fork.tsx` | a page inside the app's frame, or one that fills the window | `router.tsx` |
+| `FORK_ROWS` in the same file | a page's row above Inbox | `sidebar.tsx`, `sidebar-rail.tsx` |
+| `FORK_TABS` in `apps/web/src/components/project/project-header.fork.tsx` | a project's tab before Settings; its page is in `framedPages` | `project-header.tsx` |
+| `FORK_CARDS` in `apps/web/src/routes/settings.fork.tsx` | a card at the end of a settings section | `routes/settings.tsx` |
+| `ForkClientApi` in `apps/web/src/lib/api/fork-api.fork.ts`, and `mock/fork-api.fork.ts` | a feature's server calls, `client.fork.<name>` | `client.ts`, `http-client.ts`, `mock/index.ts` |
+
+These lists come with their first entry:
+
+| List | Upstream files with the call | Built by |
+|---|---|---|
+| Checks before a session starts | `sessions/launcher.ts`, `sessions/session-service.ts` | a later issue |
+| Extra text in the reviewer's brief, and in any other prompt | `factory/prompts.ts` | a later issue |
+| Extra merge checks | `factory-api.ts` (contracts), `factory/checks.ts`, `components/factory/meta.ts` | #65 |
+| Choice of provider and model | `factory/agent-choice.ts` | #101 |
+| Shape of a finding | none, `findings.fork.ts` in the contracts | #79 |
+| Terminal commands | `apps/cli/src/commands.ts` | #5 |
+
+- **A new list,** for another busy file: one call there, and beside it a file `<name>.fork.ts` that
+  holds only entries. The function behind the call takes the list as an argument, with the real one as
+  the default. It gets an anchor that names the list, a line in `BUSY` and a row above.
+- **A second edit** in one of these files needs a reason in the ledger that says why an entry can't do
+  it. "One line in `container.ts`" in an issue means one entry.
+- **An entry that fails** is named in the log, its feature shows "not available" and everything else
+  goes on. In the web app the log is the browser's console, and a sidebar row comes back after a
+  reload. A server started by the `codeden` command shows its log only with `CODEDEN_DEBUG=1`. A check
+  that protects something is the exception: when it fails, it holds the work.
+- **Services** start after upstream's and stop before them, in reverse, with the database open. One
+  that uses another stands after it. The routes of one that couldn't be made or started answer 503
+  with its name. What a running service does by itself (a timer, a listener) has to catch its own
+  errors, and closing the server waits for `stop` without a limit. An upstream service that asks the
+  fork gets `fork: () => services.fork` in `createServices`, one line for each.
+- **Routes** stand before upstream's. A test refuses an address that upstream uses, whatever its
+  parameters are called. When upstream takes one at a sync, rename the fork's.
+- **Settings:** every field has a default, and a value that was once saved stays valid, because one
+  bad value makes upstream reset the whole `settings.json`. `settings.fork.ts` imports nothing from
+  `settings.ts`.
+- **Pages** are loaded with `lazyPage` and have `...namedPage("<name>")`. The lists are part of the
+  app's first download, so they import nothing heavy. On a phone the menu's button is in upstream's
+  `PageHeader` and `ProjectHeader`: a page needs one of them.
+- **Links are type checked:** `router.tsx` calls `_addFileChildren`, because with upstream's
+  `addChildren` a link to any address passes. An upstream release can therefore bring a wrong link that
+  only fails here: correct it in the sync.
+- **At a sync:** put the calls back, then run `pnpm typecheck` and the tests below.
+- **Branch:** `feat/hook-points` (issue #3).
+- **Key files,** besides the lists: `services/fork-services.fork.ts` and `routes/fork-routes.fork.ts` in
+  `apps/server/src/`; `components/common/fork-entry.fork.tsx`,
+  `components/shell/sidebar/sidebar-rows.fork.tsx`, `components/project/project-tabs.fork.tsx` and
+  `routes/settings-cards.fork.tsx` in `apps/web/src/`.
+- **Tests:** `fork-services.fork.test.ts`, `fork-addresses.fork.test.ts` and
+  `settings-fork-key.fork.test.ts` in `apps/server/test/`; `settings-fork-key.fork.test.ts` in
+  `packages/contracts/test/`; `hook-points.fork.test.tsx` and `hook-calls.fork.test.tsx` in
+  `apps/web/test/`.
+- **Check by hand:** put an entry whose `create` throws into `container.fork.ts` and run `pnpm dev`: the
+  log names it and the app works.
+
+**Footprint:** four lines in `container.ts`, two in `server.ts`, `api.ts` and the contracts'
+`settings.ts`, one in their `index.ts`. In the web app five lines in `router.tsx`, two of them in place
+of upstream's, three in `project-header.tsx` and two in each of the other six files.
+
 ---
 
 **ta1kun's part.** Everything below is the FORK.md of ta1kun's fork, word for word. Don't edit it: it

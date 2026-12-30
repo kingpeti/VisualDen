@@ -6,14 +6,28 @@
 //
 // One entry per feature section of FORK.md, same name. Each anchor is a file and a string that
 // must be in it: the feature's own module, and the hook that wires it into an upstream file
-// (the part a sync loses first). Prints OK/MISSING per feature; exits 1 if any is missing.
+// (the part a sync loses first). The call of a list also names the list's file. Prints OK/MISSING
+// per feature; exits 1 if any is missing.
 // When a sync moves a file, update the anchor and FORK.md in the same pull request.
 
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** @type {{ name: string, anchors: [file: string, text: string][] }[]} */
+/** The lists behind the shared hook points. */
+const LISTS = {
+  services: "apps/server/src/services/container.fork.ts",
+  routes: "apps/server/src/routes/api.fork.ts",
+  schemas: "packages/contracts/src/index.fork.ts",
+  settings: "packages/contracts/src/settings.fork.ts",
+  pages: "apps/web/src/router.fork.tsx",
+  tabs: "apps/web/src/components/project/project-header.fork.tsx",
+  cards: "apps/web/src/routes/settings.fork.tsx",
+  client: "apps/web/src/lib/api/fork-api.fork.ts",
+  mock: "apps/web/src/lib/api/mock/fork-api.fork.ts",
+};
+
+/** @type {{ name: string, anchors: [file: string, text: string, list?: string][] }[]} */
 export const FEATURES = [
   // VisualDen's own features. Those of ta1kun's fork follow.
   {
@@ -49,6 +63,39 @@ export const FEATURES = [
       ["apps/server/src/services/factory/setup-secrets.ts", "...BYTES,"],
       ["apps/server/src/services/factory/setup-secrets.ts", "commit], BYTES)"],
       ["apps/server/src/services/factory/setup-secrets.ts", "messages, BYTES)"],
+    ],
+  },
+  {
+    name: "Shared hook points",
+    anchors: [
+      ["apps/server/src/services/container.ts", "fork: new ForkServices(opts.log)", LISTS.services],
+      ["apps/server/src/services/container.ts", "services.fork.create(services)", LISTS.services],
+      ["apps/server/src/server.ts", "services.fork.start(hub)", LISTS.services],
+      ["apps/server/src/server.ts", "await services.fork.stop()", LISTS.services],
+      ["apps/server/src/routes/api.ts", "forkRoutes(s, ctx.log)", LISTS.routes],
+      ["packages/contracts/src/index.ts", 'export * from "./index.fork"', LISTS.schemas],
+      ["packages/contracts/src/settings.ts", "fork: ForkSettings.prefault({})", LISTS.settings],
+      ["apps/web/src/router.tsx", "rootRoute._addFileChildren([", LISTS.pages],
+      ["apps/web/src/router.tsx", "...windowPages(rootRoute)", LISTS.pages],
+      ["apps/web/src/router.tsx", "shell._addFileChildren([", LISTS.pages],
+      ["apps/web/src/router.tsx", "...framedPages(shell)", LISTS.pages],
+      ["apps/web/src/components/shell/sidebar/sidebar.tsx", "<ForkRows />", LISTS.pages],
+      ["apps/web/src/components/shell/sidebar/sidebar-rail.tsx", "<ForkRailRows ", LISTS.pages],
+      ["apps/web/src/components/project/project-header.tsx", '| "fork"', LISTS.tabs],
+      ["apps/web/src/components/project/project-header.tsx", "<ForkTabs ", LISTS.tabs],
+      ["apps/web/src/routes/settings.tsx", "<ForkCards ", LISTS.cards],
+      ["apps/web/src/lib/api/client.ts", "readonly fork: ForkClientApi", LISTS.client],
+      ["apps/web/src/lib/api/http-client.ts", "fork: httpForkApi(http)", LISTS.client],
+      ["apps/web/src/lib/api/mock/index.ts", "fork: mockForkApi(world)", LISTS.mock],
+      [LISTS.services, "export const FORK_SERVICES"],
+      [LISTS.routes, "export const FORK_ROUTES"],
+      [LISTS.schemas, 'export * from "./settings.fork"'],
+      [LISTS.settings, "export const ForkSettings"],
+      [LISTS.pages, "export const FORK_ROWS"],
+      [LISTS.tabs, "export const FORK_TABS"],
+      [LISTS.cards, "export const FORK_CARDS"],
+      [LISTS.client, "export function httpForkApi"],
+      [LISTS.mock, "export function mockForkApi"],
     ],
   },
   // From ta1kun's fork.
@@ -402,7 +449,7 @@ export const FEATURES = [
 export function checkFeatures(root) {
   return FEATURES.map(({ name, anchors }) => {
     const missing = [];
-    for (const [file, text] of anchors) {
+    for (const [file, text, list] of anchors) {
       let source;
       try {
         source = readFileSync(join(root, file), "utf8");
@@ -410,7 +457,8 @@ export function checkFeatures(root) {
         missing.push(`${file}: file missing`);
         continue;
       }
-      if (!source.includes(text)) missing.push(`${file}: no ${JSON.stringify(text)}`);
+      const hint = list ? ` (the call of ${list})` : "";
+      if (!source.includes(text)) missing.push(`${file}: no ${JSON.stringify(text)}${hint}`);
     }
     return { name, missing };
   });

@@ -24,6 +24,7 @@ import { useIsActive } from "./nav-row";
 import { NewSessionAction } from "./new-session-action";
 import { ProjectTile } from "./project-group";
 import { ConnectionStatus } from "./sidebar-footer";
+import { ForkRailRows } from "./sidebar-rows.fork";
 
 function RailItem({
   label,
@@ -93,6 +94,7 @@ export function SidebarRail({ onExpand }: { onExpand?: () => void } = {}) {
             <House className="size-4" />
           </Link>
         </RailItem>
+        <ForkRailRows RailItem={RailItem} />
         <RailItem
           label={inboxCount > 0 ? `Inbox, ${inboxCount} waiting` : "Inbox"}
           active={inboxActive}
