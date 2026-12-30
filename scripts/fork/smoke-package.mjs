@@ -6,12 +6,13 @@
 //
 // It never touches a real installation: the home is a temp folder and the port a free one.
 
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const windows = process.platform === "win32";
 const cli = fileURLToPath(new URL("../../apps/cli", import.meta.url));
@@ -120,7 +121,13 @@ try {
   const runner = JSON.parse(readFileSync(join(home, "runner", "runner.json"), "utf8"));
 
   // After a crash "stop" names no server, or no runner, or one that the server has started since.
-  const stopped = run(process.execPath, [program, "stop", "--home", home]);
+  // Not with `run`, which blocks this script: outside Windows a server that has ended counts as
+  // running until its parent, this script, takes note.
+  const { stdout: stopped } = await promisify(execFile)(
+    process.execPath,
+    [program, "stop", "--home", home],
+    { cwd: project, env, timeout: 300_000 },
+  );
   for (const line of [`Stopped server (pid ${server.pid})`, `Stopped runner (pid ${runner.pid})`])
     if (!stopped.includes(line)) throw new Error(`"stop" did not say "${line}":\n${stopped}`);
   let left = ownProcesses();
