@@ -79,9 +79,9 @@ git switch -c sync/v$V origin/main
 # Fetches the release and lists the files it conflicts in; through ta1kun usually fewer.
 node scripts/fork/footprint.mjs --next v$V
 git tag fork-pre-sync-$V origin/main && git push origin fork-pre-sync-$V
-# Does the release change the database? With any output, back up the data folder before the first
-# start: stop VisualDen with `node apps/cli/dist/cli.js stop --home <folder>`, then copy the folder.
-# ta1kun's part says what is in it. Its `codeden stop` stops the official CodeDen instead.
+# Does the release change the database? With any output, back up the data folder and the projects'
+# repositories before the first start, as "Before a sync" in ta1kun's part says. Only stop VisualDen
+# with `node apps/cli/dist/cli.js stop --home <folder>`: `codeden stop` stops the official CodeDen.
 git diff --name-only origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
 ```
 
