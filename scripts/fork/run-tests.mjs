@@ -2,18 +2,19 @@
 // Runs `pnpm test` for the fork's CI. On Windows it accepts the failures listed, each with its
 // reason, in windows-known-failures.json; every other failure fails the run.
 //
-//   node scripts/fork/run-tests.mjs [vitest arguments]
+//   node scripts/fork/run-tests.mjs
 //
 // It is also the Vitest reporter that records the run. Vitest's own JSON report leaves out errors
 // thrown outside a test, and such an error must not pass as a known failure.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
+/** Where the reporter leaves the run's result; git ignores the folder. */
+const REPORT = new URL("../../node_modules/.fork-tests.json", import.meta.url);
 
 /** @typedef {{ file: string, name: string }} TestId */
 /** @typedef {{ reason: string, errors: string[], failed: TestId[], passed: TestId[] }} Report */
@@ -37,7 +38,7 @@ export function judge(
   };
 }
 
-/** The Vitest reporter: writes the run's outcome to the file named in FORK_TEST_REPORT. */
+/** The Vitest reporter: writes the run's outcome to REPORT. */
 export default class ForkReporter {
   onTestRunEnd(testModules, unhandledErrors, reason) {
     /** @type {Report} */
@@ -57,7 +58,7 @@ export default class ForkReporter {
           report[state].push({ file, name: test.fullName });
       }
     }
-    writeFileSync(process.env.FORK_TEST_REPORT, JSON.stringify(report));
+    writeFileSync(REPORT, JSON.stringify(report));
   }
 }
 
@@ -66,8 +67,7 @@ function main() {
     process.platform === "win32"
       ? JSON.parse(readFileSync(new URL("./windows-known-failures.json", import.meta.url), "utf8"))
       : [];
-  const folder = mkdtempSync(join(tmpdir(), "fork-tests-"));
-  const file = join(folder, "report.json");
+  rmSync(REPORT, { force: true });
   try {
     const args = [
       "--reporter=default",
@@ -76,19 +76,17 @@ function main() {
       // takes several times longer on Windows, so all get the limit of the heaviest suites.
       "--testTimeout=120000",
       "--hookTimeout=120000",
-      ...process.argv.slice(2).map((argument) => `"${argument}"`),
     ];
     // pnpm is a .cmd file on Windows, which only a shell can start.
     const run = spawnSync(["pnpm test", ...args].join(" "), {
       cwd: root,
       shell: true,
       stdio: "inherit",
-      env: { ...process.env, FORK_TEST_REPORT: file },
     });
     /** @type {Report} */
     let report;
     try {
-      report = JSON.parse(readFileSync(file, "utf8"));
+      report = JSON.parse(readFileSync(REPORT, "utf8"));
     } catch {
       console.error(`\nThe test run ended without a report (exit code ${run.status}).`);
       return 1;
@@ -103,7 +101,7 @@ function main() {
     for (const problem of problems) console.error(problem);
     return problems.length ? 1 : 0;
   } finally {
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(REPORT, { force: true });
   }
 }
 

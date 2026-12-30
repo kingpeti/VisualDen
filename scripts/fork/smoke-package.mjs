@@ -58,6 +58,13 @@ function ownProcesses() {
   return result.stdout.split(/\r?\n/).filter((line) => line.includes(basename(temp)));
 }
 
+/** Asks the server or its runner, which both listen on this computer only. */
+async function healthy(port, path, headers = {}) {
+  const signal = AbortSignal.timeout(2_000);
+  const answer = await fetch(`http://127.0.0.1:${port}${path}`, { headers, signal });
+  return (await answer.json()).ok === true;
+}
+
 let server;
 let log = "";
 try {
@@ -90,34 +97,30 @@ try {
       log += chunk;
     });
 
-  let health;
+  const lock = (...path) => JSON.parse(readFileSync(join(home, ...path), "utf8"));
   let runner;
+  let up = false;
   const deadline = Date.now() + 90_000;
-  while (!health?.ok) {
+  while (!up) {
     if (server.exitCode !== null) throw new Error(`the server ended with code ${server.exitCode}`);
     if (Date.now() > deadline)
-      throw new Error(
-        "the server did not answer /api/health, or its runner did not start, in 90 s",
-      );
+      throw new Error("the server did not answer /api/health, or its runner /health, in 90 s");
     await sleep(500);
     try {
-      const { port } = JSON.parse(readFileSync(join(home, "server.json"), "utf8"));
-      const answer = await fetch(`http://127.0.0.1:${port}/api/health`, {
-        signal: AbortSignal.timeout(2_000),
-      });
-      // Written once the runner listens. /api/health is ok without it, and "stop" misses a runner
-      // that is still starting.
-      runner = JSON.parse(readFileSync(join(home, "runner", "runner.json"), "utf8")).pid;
-      health = await answer.json();
+      // /api/health is ok without a runner, and "stop" misses one that is still starting.
+      runner = lock("runner", "runner.json");
+      up =
+        (await healthy(lock("server.json").port, "/api/health")) &&
+        (await healthy(runner.port, "/health", { authorization: `Bearer ${runner.token}` }));
     } catch {
-      // Not up yet: no server.json, nothing answers on its port, or the runner is still starting.
+      // Not up yet: a file is missing, or nothing answers on its port.
     }
   }
-  console.log("the server answers /api/health, and its runner is up");
+  console.log("the server answers /api/health, and its runner /health");
 
   // After a crash "stop" names another runner, which the server has started since, or none.
   const stopped = run(process.execPath, [program, "stop", "--home", home]);
-  if (!stopped.includes(`Stopped runner (pid ${runner})`))
+  if (!stopped.includes(`Stopped runner (pid ${runner.pid})`))
     throw new Error(`the runner did not stay up:\n${stopped}`);
   let left = ownProcesses();
   for (let attempt = 0; left.length && attempt < 10; attempt++) {
