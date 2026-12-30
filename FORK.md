@@ -1,3 +1,218 @@
+# FORK.md: what VisualDen carries
+
+VisualDen (`kingpeti/VisualDen`) is an independent fork of CodeDen by leonvanzyl
+(`leonvanzyl/codeden`, MIT licence). It started on 2026-12-29 from ta1kun's fork
+(`ta1kun/codeden`, commit `dd5ff50f`: upstream v0.18.0 plus the features ta1kun describes below)
+and stays easy to sync with both. That counts more than having every feature at once.
+
+This part is VisualDen's; issue numbers in it are VisualDen's too. ta1kun's own FORK.md follows
+after the line "ta1kun's part", word for word. Where the two differ, this part wins.
+
+What notices a problem:
+
+| Check | Fails when | Runs in |
+|---|---|---|
+| `scripts/fork/check-features.mjs` | a sync dropped a feature or the hook that wires it in | `pnpm test` |
+| `scripts/fork/footprint.mjs` | the fork changes more of upstream's files than the ledger allows, or adds a database migration | the job "Footprint" |
+| `scripts/fork/fork-imports.test.mjs` | code reaches into a fork feature's folder past its entry file | `pnpm test` |
+
+## VisualDen's rules
+
+Rules 1, 2 and 4 to 6 are ta1kun's and hold here too; the reasons stand in ta1kun's part. Rule 3 is
+different here.
+
+1. A feature lives in files of its own (`*.fork.ts`, `*.fork.tsx` or a folder) and hooks into
+   upstream's files with the smallest edit: an import plus one call, prop or wrapper.
+2. Every feature has at least one test. It works with the Fake provider and is tested with it.
+3. What lands on `main` is signed. A pull request of VisualDen's own is squashed
+   (`gh pr merge <n> -R kingpeti/VisualDen --squash`): GitHub signs that one commit, and
+   `git revert <commit>` takes the feature out again. Never merge by rebase, because GitHub doesn't
+   sign those commits. Only a sync gets a merge commit (`--merge`), which GitHub signs too. Squashed,
+   it would lose the tie to upstream's history, and every later sync would bring the same conflicts
+   again. The commits inside a sync keep their authors' signatures, or have none.
+4. No migration of the fork's own in `apps/server/drizzle/`. What the fork has to remember goes into
+   its own store (#6).
+5. An upstream pull request that the fork carries stays identical to it.
+6. FORK.md and `check-features.mjs` change in the pull request of the feature: one `###` section
+   under "VisualDen's features" and one entry above ta1kun's, under the same name.
+7. Long functions of upstream are not split up. If it can't be avoided, the reason in the ledger says
+   where each part went.
+8. One issue per pull request. Nothing in commits, pull requests, issues or comments says that an AI
+   wrote it.
+9. Code taken from another fork gets credit in the feature's section and in the table below.
+10. No test and no trial run touches a real data folder (`~/.codeden`) or its port (4317): use a temp
+    folder with `--home` and `--port 0`.
+11. Never push a tag that starts with `v` and has two dots, such as `v0.19.0`: upstream's
+    `release.yml` starts on it. Fetch upstream's releases into `refs/fork/upstream/`, not as tags.
+
+`AGENTS.md` and `CONTRIBUTING.md` are upstream's. They differ in two points: they ask for no tests
+with new features, and for no mention of other projects. Here rules 2 and 9 hold.
+
+## Syncing VisualDen
+
+By hand, until #7 automates it. `origin` is VisualDen, `upstream` is `leonvanzyl/codeden`, `ta1kun` is
+`ta1kun/codeden`, and `V` is the upstream version that comes in.
+
+Once per clone:
+
+```sh
+git remote add upstream https://github.com/leonvanzyl/codeden.git
+git remote add ta1kun https://github.com/ta1kun/codeden.git
+git config remote.upstream.tagOpt --no-tags && git config remote.ta1kun.tagOpt --no-tags
+git config rerere.enabled true && git config rerere.autoupdate true
+```
+
+git then replays a conflict's solution when the same conflict comes back. ta1kun's part explains
+what it can't do.
+
+Which source: ta1kun first, when ta1kun's `main` contains the release, because it brings the
+solutions for ta1kun's own features. Take a commit or release that is at least 48 hours old. When
+ta1kun hasn't merged a release after 4 days, merge upstream's release itself.
+
+Before a sync (a second one with the same version gets a suffix: `fork-pre-sync-$V-2`,
+`sync/v$V-2`):
+
+```sh
+V=0.19.0
+git fetch origin && git fetch ta1kun
+git switch -c sync/v$V origin/main
+# Fetches the release and lists the files it conflicts in; through ta1kun usually fewer.
+node scripts/fork/footprint.mjs --next v$V
+git tag fork-pre-sync-$V origin/main && git push origin fork-pre-sync-$V
+# Does the release change the database? With any output, back up the data folder and the projects'
+# repositories before the first start, as "Before a sync" in ta1kun's part says. Only stop VisualDen
+# with `node apps/cli/dist/cli.js stop --home <folder>`: `codeden stop` stops the official CodeDen.
+git diff --name-only origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
+```
+
+The sync:
+
+```sh
+git log --first-parent --format='%h %cI %s' -5 ta1kun/main
+# <commit> is ta1kun's newest that is at least 48 hours old and contains the release (the next
+# command then exits with 0), or refs/fork/upstream/v$V.
+git merge-base --is-ancestor refs/fork/upstream/v$V <commit>
+git merge --no-ff <commit>
+# Solve conflicts and keep both sides' behaviour. README.md, SECURITY.md: VisualDen's side.
+node scripts/fork/check-features.mjs
+# The figures against the new release. Then give new files and grown busy files a reason.
+node scripts/fork/footprint.mjs --write
+git diff scripts/fork/footprint.json
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+Then open the pull request, add a row to the table below and merge with `--merge` (rule 3). When upstream has merged a pull request
+that the fork carries, drop its entry in the checker and its `changes/` fragment, and its section if
+it stands in this part. ta1kun's part changes only through a sync.
+
+To restore one lost feature, take its commit again on a new branch, then run the checks above:
+`git cherry-pick <commit>`, or `git cherry-pick -m 1 <merge>` for one that came with a merge commit
+(ta1kun's, and pull request 248). To undo a whole sync: `git revert -m 1 <merge of the sync>` on a new
+branch and compare with the tag (`git diff fork-pre-sync-$V HEAD --stat`). If the release had a
+migration, put the backup of the data folder back before the older build starts. When the footprint
+job names a busy file after the revert, its figure went back up: add "revert of #<n>" to its reason.
+Never reset or force-push `main`.
+
+Before the same or any later version is merged, also through ta1kun, revert the revert first. git
+otherwise leaves out what the undone release changed, without a conflict.
+
+| Pull request | Brings | Merge commit on `main` |
+|---|---|---|
+| the start, 2026-12-29 | ta1kun's `main` at `dd5ff50f`, upstream v0.18.0 | none |
+
+## Credits
+
+| Source | Licence | What VisualDen has from it |
+|---|---|---|
+| leonvanzyl/codeden | MIT | the app |
+| ta1kun/codeden | MIT | every feature in ta1kun's part, most of the rules, the sync steps, the feature checker and the way to measure the footprint |
+| kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`) |
+
+Other forks get a row with the first feature that takes code from them.
+
+## VisualDen's features
+
+### Footprint ledger and import test
+
+Every line the fork changes in an upstream file can conflict at the next release. The ledger
+`scripts/fork/footprint.json` allows a number of added and removed lines for each of these files and
+says why, one line per file. A pull request that needs more is red until it changes the ledger too, so
+the growth is seen in the review.
+
+- **What is measured:** the checkout against the upstream release it is based on (`SOURCE_VERSION` in
+  `packages/contracts/src/version.ts`), for files that the release has. The release is fetched from
+  upstream into `refs/fork/upstream/`. Binary files need a reason but have no
+  lines; a text file in the ledger that git suddenly takes for binary fails.
+- **More lines:** `node scripts/fork/footprint.mjs --write` puts today's figures in and leaves the
+  reasons alone. A file that is new to the ledger gets an empty reason, which stays red until
+  somebody writes one. Fewer lines only print a hint.
+- **Busy files:** the list `BUSY` in the script holds the files that most features want, such as
+  `services/container.ts`. When their figure goes up, the reason must change as well and say why a
+  file of the fork's own can't do it. For this the script compares the ledger with the one of the pull
+  request's base.
+- **Reasons:** "from ta1kun" stands for ta1kun's part of this file. Where a carried upstream pull
+  request touches the file, the reason names it.
+- **Migrations:** one that upstream's release doesn't have fails, whatever the ledger says.
+- **Next release:** `node scripts/fork/footprint.mjs --next v<version>` lists the files it would
+  conflict in. It needs a full clone.
+- **Import test:** code outside a fork feature's folder may import its index or a `*.fork.ts` file in
+  it. Tests may reach inside. A new folder gets a line in `scripts/fork/fork-imports.test.mjs`.
+  ta1kun's `services/gitea/` stays as it came, with the files listed that were imported when it did.
+- **When two pull requests** raise the same file's figure, each is green alone and `main` can be red
+  after both: run `--write` again.
+- **Branch:** `docs/fork-guard` (issue #2).
+- **Key files:** `footprint.mjs`, `footprint.json` and `biome.json` (which keeps the formatter away from
+  the ledger) in `scripts/fork/`; the job `footprint` in `.github/workflows/fork-ci.yml`.
+- **Tests:** `scripts/fork/footprint.test.mjs`, `scripts/fork/fork-imports.test.mjs`.
+- **Check by hand:** add a line to `apps/server/src/services/container.ts` and run
+  `node scripts/fork/footprint.mjs`: it names the file and exits with 1.
+
+**Footprint:** one line each in `AGENTS.md` and `CONTRIBUTING.md`, and the text of `README.md`,
+`SECURITY.md`, `config.yml` and `bug_report.yml` in `.github/ISSUE_TEMPLATE/`, which now speak for
+VisualDen.
+
+### Checks on Windows and macOS
+
+Upstream's CI (`ci.yml`) runs on Linux only and stays as it is. The fork's own workflow runs
+typecheck, the build, the tests and the packed program on Windows for every pull request and every
+push to `main`, and on macOS for pushes to `main` and runs by hand. The end-to-end tests are not
+part of it. Lint and upstream's `doctor` and SDK checks of the package run on Linux only.
+
+- **When Windows is skipped:** a pull request that changes only documents (`*.md`, `docs/`,
+  `changes/`) or `apps/web/`. A small first job lists the changed files; when it can't, Windows
+  runs. The condition is on the job and never a `paths` filter, because GitHub counts a skipped job
+  as passed, while a required check that never starts blocks the pull request.
+- **Known failures:** some of upstream's tests assume Linux. `scripts/fork/windows-known-failures.json`
+  lists them by file, test name and reason. A listed failure passes; any other failure, an error
+  outside a test and a run that breaks off fail the job. The job prints the list's length and names
+  listed tests that pass again: take those off the list. Upstream's tests and `vitest.config.ts` are
+  not edited for this. Every test gets 120 s, the limit of the heaviest suites, because starting
+  programs is slower there.
+- **A run by hand** tests a branch's newest commit, but GitHub doesn't show it on the pull request or
+  count it for a required check.
+- **The packed program:** `scripts/fork/smoke-package.mjs` packs `apps/cli`, installs it into a temp
+  folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
+  is connected to its runner, stops it and checks that no process is left. It takes the package's
+  and the command's name from the package.
+- **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
+  read-only and the checkout keeps no credentials.
+- **Branch:** `ci/fork-checks` (issue #1).
+- **Key files:** `.github/workflows/fork-ci.yml`; `run-tests.mjs` (the test run and its reporter),
+  `windows-known-failures.json` and `smoke-package.mjs` in `scripts/fork/`.
+- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure).
+- **Check by hand:** `pnpm build && node scripts/fork/smoke-package.mjs`, and
+  `node scripts/fork/run-tests.mjs` on Windows.
+
+**Footprint:** no upstream-owned file. The jobs use upstream's setup action
+(`.github/actions/setup`), so they follow its changes.
+
+---
+
+**ta1kun's part.** Everything below is the FORK.md of ta1kun's fork, word for word. Don't edit it: it
+changes there at every sync, and an edit here would conflict each time. In it, `origin` is upstream,
+`fork` is ta1kun's repository and issue numbers are upstream's or ta1kun's. Where it differs from the
+part above, the part above wins.
+
 # FORK.md: what this fork carries on top of upstream
 
 `ta1kun/codeden` is upstream `leonvanzyl/codeden` plus the features below. Upstream releases are
@@ -1202,41 +1417,6 @@ in English (`LC_MESSAGES=C`) and keeps the person's character set.
   computer whose git isn't English.
 - **Check by hand:** on such a computer, merge a local change while the same file has uncommitted
   edits: the error names the file and says what to do.
-
-### Checks on Windows and macOS
-
-Upstream's CI (`ci.yml`) runs on Linux only and stays as it is. The fork's own workflow runs
-typecheck, the build, the tests and the packed program on Windows for every pull request and every
-push to `main`, and on macOS for pushes to `main` and runs by hand. The end-to-end tests are not
-part of it. Lint and upstream's `doctor` and SDK checks of the package run on Linux only.
-
-- **When Windows is skipped:** a pull request that changes only documents (`*.md`, `docs/`,
-  `changes/`) or `apps/web/`. A small first job lists the changed files; when it can't, Windows
-  runs. The condition is on the job and never a `paths` filter, because GitHub counts a skipped job
-  as passed, while a required check that never starts blocks the pull request.
-- **Known failures:** some of upstream's tests assume Linux. `scripts/fork/windows-known-failures.json`
-  lists them by file, test name and reason. A listed failure passes; any other failure, an error
-  outside a test and a run that breaks off fail the job. The job prints the list's length and names
-  listed tests that pass again: take those off the list. Upstream's tests and `vitest.config.ts` are
-  not edited for this. Every test gets 120 s, the limit of the heaviest suites, because starting
-  programs is slower there.
-- **A run by hand** tests a branch's newest commit, but GitHub doesn't show it on the pull request or
-  count it for a required check.
-- **The packed program:** `scripts/fork/smoke-package.mjs` packs `apps/cli`, installs it into a temp
-  folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
-  is connected to its runner, stops it and checks that no process is left. It takes the package's
-  and the command's name from the package.
-- **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
-  read-only and the checkout keeps no credentials.
-- **Branch:** `ci/fork-checks` (issue #1).
-- **Key files:** `.github/workflows/fork-ci.yml`; `run-tests.mjs` (the test run and its reporter),
-  `windows-known-failures.json` and `smoke-package.mjs` in `scripts/fork/`.
-- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure).
-- **Check by hand:** `pnpm build && node scripts/fork/smoke-package.mjs`, and
-  `node scripts/fork/run-tests.mjs` on Windows.
-
-**Footprint:** no upstream-owned file. The jobs use upstream's setup action
-(`.github/actions/setup`), so they follow its changes.
 
 ## Footprint audit
 

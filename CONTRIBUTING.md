@@ -1,5 +1,7 @@
 # Contributing to CodeDen
 
+**This repository is VisualDen, a fork: the rules at the top of [FORK.md](FORK.md) come first. Clone `https://github.com/kingpeti/VisualDen.git` instead of the address below (the folder is then `VisualDen`), and send pull requests to `kingpeti/VisualDen`.** The rest of this guide is CodeDen's.
+
 Thanks for helping. CodeDen is plain TypeScript in a pnpm workspace, and most of it is written with coding agents, so the conventions below favour mainstream patterns that any agent (or person) can follow.
 
 **Before changing behaviour, read the relevant sections of [docs/DESIGN.md](docs/DESIGN.md).** It is the locked design and the source of truth; anything in its "Locked decisions" table needs a design discussion (open an issue) first. [AGENTS.md](AGENTS.md) is the short version for coding agents.

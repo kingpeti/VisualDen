@@ -1,5 +1,7 @@
 # CodeDen: agent guide
 
+**This repository is VisualDen, a fork. Read the first part of `FORK.md` before this file; its rules win where the two differ:** every feature has a test, and source forks get credit.
+
 CodeDen is a local-first harness for coding agents. **`docs/DESIGN.md` is the locked design and the source of truth.** Read the relevant sections before changing behaviour; anything in its "Locked decisions" table needs a design discussion first.
 
 ## Layout

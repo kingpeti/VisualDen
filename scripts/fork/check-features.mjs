@@ -15,6 +15,33 @@ import { fileURLToPath } from "node:url";
 
 /** @type {{ name: string, anchors: [file: string, text: string][] }[]} */
 export const FEATURES = [
+  // VisualDen's own features. Those of ta1kun's fork follow.
+  {
+    name: "Footprint ledger and import test",
+    anchors: [
+      [".github/workflows/fork-ci.yml", "node scripts/fork/footprint.mjs"],
+      ["scripts/fork/footprint.mjs", "export const BUSY"],
+      ["scripts/fork/footprint.json", "apps/server/src/services/container.ts"],
+      ["scripts/fork/fork-imports.test.mjs", "const FOLDERS"],
+      ["AGENTS.md", "This repository is VisualDen"],
+      ["CONTRIBUTING.md", "This repository is VisualDen"],
+      ["README.md", "# VisualDen"],
+      ["SECURITY.md", "kingpeti/VisualDen/security"],
+    ],
+  },
+  {
+    name: "Checks on Windows and macOS",
+    anchors: [
+      [".github/workflows/fork-ci.yml", "runs-on: windows-latest"],
+      [".github/workflows/fork-ci.yml", "runs-on: macos-latest"],
+      [".github/workflows/fork-ci.yml", "node scripts/fork/run-tests.mjs"],
+      [".github/workflows/fork-ci.yml", "node scripts/fork/smoke-package.mjs"],
+      ["scripts/fork/run-tests.mjs", "windows-known-failures.json"],
+      ["scripts/fork/smoke-package.mjs", "/api/health"],
+      ["scripts/fork/windows-known-failures.json", "["],
+    ],
+  },
+  // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
     anchors: [
@@ -357,18 +384,6 @@ export const FEATURES = [
       ["apps/server/src/services/orchestration/github-notices.ts", "linkedLate(events"],
       ["apps/server/src/services/inbox-service.ts", "opts.quiet || existing"],
       ["packages/providers/src/policy/pull-request-commands.ts", "asGhArgs(bin, words)"],
-    ],
-  },
-  {
-    name: "Checks on Windows and macOS",
-    anchors: [
-      [".github/workflows/fork-ci.yml", "runs-on: windows-latest"],
-      [".github/workflows/fork-ci.yml", "runs-on: macos-latest"],
-      [".github/workflows/fork-ci.yml", "node scripts/fork/run-tests.mjs"],
-      [".github/workflows/fork-ci.yml", "node scripts/fork/smoke-package.mjs"],
-      ["scripts/fork/run-tests.mjs", "windows-known-failures.json"],
-      ["scripts/fork/smoke-package.mjs", "/api/health"],
-      ["scripts/fork/windows-known-failures.json", "["],
     ],
   },
 ];
