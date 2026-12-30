@@ -3,8 +3,8 @@ import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// A fork feature in a folder of its own is used from outside through its entry file (index) or
-// through a *.fork.ts file, so that a sync touches one line and the feature can change inside.
+// Code outside a fork feature's folder uses the feature through its entry file (index) or a *.fork.ts
+// file in the folder, so that a sync touches one line and the feature can change inside.
 
 /**
  * The folders of fork features. A new one has `[]`: only its index. ta1kun's Gitea folder stays as
@@ -16,22 +16,26 @@ const FOLDERS = {
 
 const IMPORT = /(?:\bfrom|\bimport|\bimport\()\s*"([^"]+)"/g;
 
+/** The path an import names, from the repository's root. */
+const resolveImport = (file, name) =>
+  name.startsWith("@/")
+    ? posix.join("apps/web/src", name.slice(2))
+    : posix.join(posix.dirname(file), name);
+
+/** Whether `target` is a file in `folder` that only the folder itself may import. */
+function isPrivate(target, folder, entries) {
+  if (!target.startsWith(`${folder}/`)) return false;
+  const inner = target.slice(folder.length + 1).replace(/\.[jt]sx?$/, "");
+  return !inner.endsWith(".fork") && !["index", ...entries].includes(inner);
+}
+
 /** Imports that reach into a fork folder past its entry, as `file -> imported file`. */
 function strayImports(file, source, folders) {
-  if (/\.fork\.tsx?$/.test(file)) return [];
-  const stray = [];
-  for (const [, name] of source.matchAll(IMPORT)) {
-    const target = name.startsWith("@/")
-      ? posix.join("apps/web/src", name.slice(2))
-      : posix.join(posix.dirname(file), name);
-    for (const [folder, entries] of Object.entries(folders)) {
-      if (file.startsWith(`${folder}/`) || !target.startsWith(`${folder}/`)) continue;
-      const inner = target.slice(folder.length + 1).replace(/\.[jt]sx?$/, "");
-      if (inner !== "index" && !inner.endsWith(".fork") && !entries.includes(inner))
-        stray.push(`${file} -> ${target}`);
-    }
-  }
-  return stray;
+  const others = Object.entries(folders).filter(([folder]) => !file.startsWith(`${folder}/`));
+  return [...source.matchAll(IMPORT)]
+    .map(([, name]) => resolveImport(file, name))
+    .filter((target) => others.some(([folder, entries]) => isPrivate(target, folder, entries)))
+    .map((target) => `${file} -> ${target}`);
 }
 
 describe("imports of fork features", () => {
@@ -49,7 +53,6 @@ describe("imports of fork features", () => {
     ])
       expect(stray(server, `import { a } from "${name}";`)).toEqual([]);
     expect(stray("apps/server/src/shop/a.ts", 'import { b } from "./b";')).toEqual([]);
-    expect(stray("apps/server/src/a.fork.ts", 'import { b } from "./shop/b";')).toEqual([]);
     expect(stray("apps/web/src/router.tsx", 'import { a } from "@/shop/till";')).toEqual([]);
 
     const inside = [`${server} -> apps/server/src/shop/cart`];
@@ -57,6 +60,7 @@ describe("imports of fork features", () => {
     expect(stray(server, 'const cart = await import("../shop/cart");')).toEqual(inside);
     expect(stray(server, 'import "../shop/cart";')).toEqual(inside);
     expect(stray("apps/web/src/router.tsx", 'import { a } from "@/shop/cart";')).toHaveLength(1);
+    expect(stray("apps/server/src/till.fork.ts", 'import { b } from "./shop/b";')).toHaveLength(1);
   });
 
   it("finds none in this checkout", () => {

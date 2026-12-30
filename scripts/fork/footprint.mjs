@@ -11,12 +11,12 @@
 // modules and no Node 24 features: CI runs it without an install.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-/** @typedef {{ added: number, removed: number }} Figure */
+/** @typedef {{ added: number, removed: number, binary?: boolean }} Figure */
 /** @typedef {Record<string, Figure & { reason: string }>} Ledger */
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -56,6 +56,28 @@ const show = (/** @type {Figure} */ { added, removed }) => `+${added}/-${removed
 const exceeds = (/** @type {Figure} */ one, /** @type {Figure} */ other) =>
   !(one.added <= other.added && one.removed <= other.removed);
 
+/** A higher figure than before, under the reason that was there before. */
+const grewSilently = (
+  /** @type {Ledger[string]} */ allowed,
+  /** @type {Ledger[string] | undefined} */ old,
+) => old !== undefined && exceeds(allowed, old) && allowed.reason === old.reason;
+
+/** What is wrong with one changed file, if anything. */
+function problemOf(
+  /** @type {string} */ file,
+  /** @type {Figure} */ figure,
+  /** @type {Ledger[string] | undefined} */ allowed,
+  /** @type {Ledger[string] | undefined} */ old,
+) {
+  if (!allowed) return `${show(figure)}, and the ledger doesn't have it`;
+  if (figure.binary && show(allowed) !== show(figure))
+    return `git sees it as binary now, so its lines can't be counted; the ledger has ${show(allowed)}`;
+  if (exceeds(figure, allowed)) return `${show(figure)}, the ledger allows ${show(allowed)}`;
+  if (!allowed.reason?.trim()) return `${show(figure)} without a reason`;
+  if (BUSY.has(file) && grewSilently(allowed, old))
+    return `${show(allowed)} after ${show(old)} with the old reason. Many features want this file: say why a file of the fork's own can't do it`;
+}
+
 /** What is wrong with today's figures, and what the ledger could give back. */
 export function check(
   /** @type {Record<string, Figure>} */ today,
@@ -66,15 +88,8 @@ export function check(
   const hints = [];
   for (const [file, figure] of Object.entries(today)) {
     const allowed = ledger[file];
-    const old = before[file];
-    if (!allowed) problems.push(`${file}: ${show(figure)}, and the ledger doesn't have it`);
-    else if (exceeds(figure, allowed))
-      problems.push(`${file}: ${show(figure)}, the ledger allows ${show(allowed)}`);
-    else if (!allowed.reason.trim()) problems.push(`${file}: ${show(figure)} without a reason`);
-    else if (BUSY.has(file) && old && exceeds(allowed, old) && allowed.reason === old.reason)
-      problems.push(
-        `${file}: ${show(allowed)} after ${show(old)} with the old reason. Many features want this file: say why a file of the fork's own can't do it`,
-      );
+    const problem = problemOf(file, figure, allowed, before[file]);
+    if (problem) problems.push(`${file}: ${problem}`);
     else if (exceeds(allowed, figure))
       hints.push(`${file}: only ${show(figure)}, the ledger allows ${show(allowed)}`);
   }
@@ -83,17 +98,23 @@ export function check(
   return { problems, hints };
 }
 
-/** The ledger with today's figures. Reasons stay; a file that is new to it gets `reason`. */
+/**
+ * The ledger with today's figures. Reasons stay; a file that is new to it gets `reason`. A binary
+ * file keeps its entry, so that a text file which git suddenly takes for binary stays a problem.
+ */
 export function update(
   /** @type {Record<string, Figure>} */ today,
   /** @type {Ledger} */ ledger,
   reason = "",
 ) {
-  return Object.fromEntries(
-    Object.keys(today)
-      .sort()
-      .map((file) => [file, { ...today[file], reason: ledger[file]?.reason ?? reason }]),
-  );
+  /** @type {Ledger} */
+  const updated = {};
+  for (const file of Object.keys(today).sort()) {
+    const { added, removed, binary } = today[file];
+    const entry = ledger[file];
+    updated[file] = binary && entry ? entry : { added, removed, reason: entry?.reason ?? reason };
+  }
+  return updated;
 }
 
 /** One line per file, so that two pull requests seldom change the same one. */
@@ -114,10 +135,7 @@ function git(/** @type {string[]} */ ...args) {
   });
 }
 
-const list = (/** @type {string[]} */ ...args) =>
-  git(...args)
-    .split("\0")
-    .filter(Boolean);
+const parts = (/** @type {string} */ output) => output.split("\0").filter(Boolean);
 
 function has(/** @type {string} */ ref) {
   try {
@@ -149,25 +167,68 @@ function baseVersion() {
   return version;
 }
 
+/** The changed files of upstream with their added and removed lines. */
+function measure(/** @type {string} */ base, /** @type {Set<string>} */ upstream) {
+  const options = ["--no-ext-diff", "--no-renames", "--diff-algorithm=myers", "--numstat", "-z"];
+  /** @type {Record<string, Figure>} */
+  const today = {};
+  for (const line of parts(git("diff", ...options, base))) {
+    const [added, removed, file] = line.split("\t");
+    if (!upstream.has(file)) continue;
+    // git counts no lines in a binary file and prints "-".
+    const binary = added === "-";
+    today[file] = binary
+      ? { added: 0, removed: 0, binary }
+      : { added: Number(added), removed: Number(removed) };
+  }
+  return today;
+}
+
+/** @returns {Ledger | undefined} */
+function readLedger() {
+  try {
+    return JSON.parse(readFileSync(join(root, LEDGER), "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+/** The ledger where this branch left `ref`. @returns {Ledger} */
+function ledgerBefore(/** @type {string} */ ref) {
+  const start = git("merge-base", "HEAD", ref).trim();
+  const found = git("ls-tree", "--name-only", "--full-tree", start, LEDGER);
+  return found ? JSON.parse(git("show", `${start}:${LEDGER}`)) : {};
+}
+
+/** Busy files that upstream moved away, and migrations that upstream doesn't have. */
+function strays(/** @type {Set<string>} */ upstream, /** @type {string} */ version) {
+  const gone = [...BUSY].filter((file) => !upstream.has(file));
+  const migrations = parts(git("ls-files", "-z", "-c", "-o", "--exclude-standard", MIGRATIONS))
+    .filter((file) => !upstream.has(file))
+    .map((file) => MIGRATIONS + file.slice(MIGRATIONS.length).split("/")[0]);
+  return [
+    ...gone.map((file) => `${file}: in the list BUSY, but upstream v${version} has no such file`),
+    ...[...new Set(migrations)].map(
+      (name) => `${name}: upstream v${version} has no such migration, and the fork adds none`,
+    ),
+  ];
+}
+
 function printNext(/** @type {string} */ version) {
   if (isShallow()) throw new Error('--next needs the whole history: run "git fetch --unshallow"');
+  const options = ["--write-tree", "--name-only", "--no-messages", "-z"];
+  const ref = release(version);
   let output;
   try {
-    output = list(
-      "merge-tree",
-      "--write-tree",
-      "--name-only",
-      "--no-messages",
-      "-z",
-      "HEAD",
-      release(version),
-    );
+    output = git("merge-tree", ...options, "HEAD", ref);
   } catch (error) {
-    // 1 means conflicts; the files follow the tree's id.
+    // 1 means conflicts.
     if (error.status !== 1) throw error;
-    output = error.stdout.split("\0").filter(Boolean);
+    output = error.stdout;
   }
-  const files = output.slice(1);
+  // The first part is the id of the merged tree.
+  const files = parts(output).slice(1);
   if (!files.length) console.log(`v${version} merges without a conflict.`);
   else console.log(`v${version} conflicts in ${files.length} files:\n${files.join("\n")}`);
 }
@@ -187,72 +248,35 @@ function main() {
 
   const version = baseVersion();
   const base = release(version);
-  const upstream = new Set(list("ls-tree", "-r", "--name-only", "-z", base));
-  /** @type {Record<string, Figure>} */
-  const today = {};
-  const binary = new Set();
-  for (const line of list(
-    "diff",
-    "--no-ext-diff",
-    "--no-renames",
-    "--diff-algorithm=myers",
-    "--numstat",
-    "-z",
-    base,
-  )) {
-    const [added, removed, file] = line.split("\t");
-    // git counts no lines in a binary file and prints "-".
-    if (added === "-") binary.add(file);
-    if (upstream.has(file))
-      today[file] = { added: Number(added) || 0, removed: Number(removed) || 0 };
-  }
-
-  const path = join(root, LEDGER);
-  /** @type {Ledger | undefined} */
-  const ledger = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+  const upstream = new Set(parts(git("ls-tree", "-r", "--name-only", "-z", base)));
+  const today = measure(base, upstream);
+  const ledger = readLedger();
   if (values.write) {
-    writeFileSync(path, format(update(today, ledger ?? {}, ledger ? "" : "from ta1kun")));
+    const updated = update(today, ledger ?? {}, ledger ? "" : "from ta1kun");
+    writeFileSync(join(root, LEDGER), format(updated));
     console.log(`Wrote ${LEDGER}. Now check its reasons.`);
     return 0;
   }
 
-  let against = values.against ?? "origin/main";
-  /** @type {Ledger} */
-  let before = {};
-  if (values.against || has(against)) {
-    against = git("merge-base", "HEAD", against).trim();
-    if (list("ls-tree", "--name-only", "-z", "--full-tree", against, LEDGER).length)
-      before = JSON.parse(git("show", `${against}:${LEDGER}`));
-  } else console.log(`${against} is not here: the reasons of busy files were not compared.`);
+  const against = values.against ?? "origin/main";
+  const compare = values.against !== undefined || has(against);
+  if (!compare) console.log(`${against} is not here: the reasons of busy files were not compared.`);
+  const { problems, hints } = check(today, ledger ?? {}, compare ? ledgerBefore(against) : {});
+  problems.push(...strays(upstream, version));
 
-  const { problems, hints } = check(today, ledger ?? {}, before);
-  for (const [file, { added, removed }] of Object.entries(ledger ?? {}))
-    if (binary.has(file) && (added || removed))
-      problems.push(`${file}: git sees it as binary now, so its lines can't be counted`);
-  for (const file of BUSY)
-    if (!upstream.has(file))
-      problems.push(`${file}: in the list BUSY, but upstream v${version} has no such file`);
-  const migrations = list("ls-files", "-z", "-c", "-o", "--exclude-standard", MIGRATIONS)
-    .filter((file) => !upstream.has(file))
-    .map((file) => MIGRATIONS + file.slice(MIGRATIONS.length).split("/")[0]);
-  for (const migration of new Set(migrations))
-    problems.push(
-      `${migration}: upstream v${version} has no such migration, and the fork adds none`,
-    );
-
-  const sum = (/** @type {"added" | "removed"} */ side) =>
-    Object.values(today).reduce((total, figure) => total + figure[side], 0);
-  const total = show({ added: sum("added"), removed: sum("removed") });
-  console.log(
-    `${Object.keys(today).length} files of upstream v${version} changed, ${total} lines.`,
-  );
+  const total = { added: 0, removed: 0 };
+  for (const { added, removed } of Object.values(today)) {
+    total.added += added;
+    total.removed += removed;
+  }
+  const count = Object.keys(today).length;
+  console.log(`${count} files of upstream v${version} changed, ${show(total)} lines.`);
   for (const hint of hints) console.log(`hint: ${hint}`);
-  for (const problem of problems) console.error(problem);
-  if (problems.length)
-    console.error(
-      `\nKeep the change in a file of the fork's own, or run "node scripts/fork/footprint.mjs --write" and\ngive the reason in ${LEDGER}. See FORK.md, "Footprint ledger and import test".`,
-    );
-  return problems.length ? 1 : 0;
+  if (!problems.length) return 0;
+  console.error(
+    `${problems.join("\n")}\n\nKeep the change in a file of the fork's own, or run "node scripts/fork/footprint.mjs --write" and\ngive the reason in ${LEDGER}. See FORK.md, "Footprint ledger and import test".`,
+  );
+  return 1;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

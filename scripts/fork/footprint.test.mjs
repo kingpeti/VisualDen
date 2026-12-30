@@ -31,6 +31,14 @@ describe("fork footprint", () => {
     expect(problems(today, raised, before)).toEqual([]);
   });
 
+  it("doesn't let a text file that git takes for binary lose its count, not even by --write", () => {
+    const today = { [plain]: { added: 0, removed: 0, binary: true } };
+    const ledger = { [plain]: entry(5, 3) };
+    expect(problems(today, ledger)).toEqual([expect.stringContaining("binary")]);
+    expect(update(today, ledger)).toEqual(ledger);
+    expect(problems(today, update(today, {}, "a new picture"))).toEqual([]);
+  });
+
   it("only hints at fewer lines", () => {
     const ledger = { [plain]: entry(5, 3), "docs/github.md": entry(1, 0) };
     const result = check({ [plain]: { added: 1, removed: 3 } }, ledger, ledger);
