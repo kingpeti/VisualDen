@@ -233,6 +233,28 @@ function printNext(/** @type {string} */ version) {
   else console.log(`v${version} conflicts in ${files.length} files:\n${files.join("\n")}`);
 }
 
+/** Prints the result and returns the exit code. */
+function report(
+  /** @type {string} */ version,
+  /** @type {Record<string, Figure>} */ today,
+  /** @type {string[]} */ problems,
+  /** @type {string[]} */ hints,
+) {
+  const total = { added: 0, removed: 0 };
+  for (const { added, removed } of Object.values(today)) {
+    total.added += added;
+    total.removed += removed;
+  }
+  const count = Object.keys(today).length;
+  console.log(`${count} files of upstream v${version} changed, ${show(total)} lines.`);
+  for (const hint of hints) console.log(`hint: ${hint}`);
+  if (!problems.length) return 0;
+  console.error(
+    `${problems.join("\n")}\n\nKeep the change in a file of the fork's own, or run "node scripts/fork/footprint.mjs --write" and\ngive the reason in ${LEDGER}. See FORK.md, "Footprint ledger and import test".`,
+  );
+  return 1;
+}
+
 function main() {
   const { values } = parseArgs({
     options: {
@@ -264,19 +286,7 @@ function main() {
   const { problems, hints } = check(today, ledger ?? {}, compare ? ledgerBefore(against) : {});
   problems.push(...strays(upstream, version));
 
-  const total = { added: 0, removed: 0 };
-  for (const { added, removed } of Object.values(today)) {
-    total.added += added;
-    total.removed += removed;
-  }
-  const count = Object.keys(today).length;
-  console.log(`${count} files of upstream v${version} changed, ${show(total)} lines.`);
-  for (const hint of hints) console.log(`hint: ${hint}`);
-  if (!problems.length) return 0;
-  console.error(
-    `${problems.join("\n")}\n\nKeep the change in a file of the fork's own, or run "node scripts/fork/footprint.mjs --write" and\ngive the reason in ${LEDGER}. See FORK.md, "Footprint ledger and import test".`,
-  );
-  return 1;
+  return report(version, today, problems, hints);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

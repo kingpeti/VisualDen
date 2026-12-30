@@ -79,7 +79,9 @@ git switch -c sync/v$V origin/main
 # Fetches the release and lists the files it conflicts in; through ta1kun usually fewer.
 node scripts/fork/footprint.mjs --next v$V
 git tag fork-pre-sync-$V origin/main && git push origin fork-pre-sync-$V
-# Does the release change the database? Any output: back up the data folder first (ta1kun's part).
+# Does the release change the database? With any output, back up the data folder before the first
+# start: stop VisualDen with `node apps/cli/dist/cli.js stop --home <folder>`, then copy the folder.
+# ta1kun's part says what is in it. Its `codeden stop` stops the official CodeDen instead.
 git diff --name-only origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
 ```
 
@@ -140,7 +142,7 @@ the growth is seen in the review.
 - **What is measured:** the checkout against the upstream release it is based on (`SOURCE_VERSION` in
   `packages/contracts/src/version.ts`), for files that the release has. The release is fetched from
   upstream into `refs/fork/upstream/`. Binary files need a reason but have no
-  lines; a text file that git suddenly takes for binary fails.
+  lines; a text file in the ledger that git suddenly takes for binary fails.
 - **More lines:** `node scripts/fork/footprint.mjs --write` puts today's figures in and leaves the
   reasons alone. A file that is new to the ledger gets an empty reason, which stays red until
   somebody writes one. Fewer lines only print a hint.
@@ -154,8 +156,8 @@ the growth is seen in the review.
 - **Next release:** `node scripts/fork/footprint.mjs --next v<version>` lists the files it would
   conflict in. It needs a full clone.
 - **Import test:** code outside a fork feature's folder may import its index or a `*.fork.ts` file in
-  it. A new folder gets a line in `scripts/fork/fork-imports.test.mjs`. ta1kun's `services/gitea/`
-  stays as it came, with the files listed that were imported when it did.
+  it. Tests may reach inside. A new folder gets a line in `scripts/fork/fork-imports.test.mjs`.
+  ta1kun's `services/gitea/` stays as it came, with the files listed that were imported when it did.
 - **When two pull requests** raise the same file's figure, each is green alone and `main` can be red
   after both: run `--write` again.
 - **Branch:** `docs/fork-guard` (issue #2).

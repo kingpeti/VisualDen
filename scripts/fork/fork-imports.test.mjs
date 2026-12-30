@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // Code outside a fork feature's folder uses the feature through its entry file (index) or a *.fork.ts
-// file in the folder, so that a sync touches one line and the feature can change inside.
+// file in the folder, so that a sync touches one line and the feature can change inside. Tests, which
+// stand outside src, may reach inside.
 
 /**
  * The folders of fork features. A new one has `[]`: only its index. ta1kun's Gitea folder stays as
@@ -14,7 +15,8 @@ const FOLDERS = {
   "apps/server/src/services/gitea": ["broker", "cli", "forges", "gt", "remote", "tea", "wiring"],
 };
 
-const IMPORT = /(?:\bfrom|\bimport|\bimport\()\s*"([^"]+)"/g;
+// A block comment may stand before the name, as Vite's "ignore" mark in a dynamic import.
+const IMPORT = /(?:\bfrom|\bimport|\bimport\()\s*(?:\/\*.*?\*\/\s*)?"([^"]+)"/g;
 
 /** The path an import names, from the repository's root. */
 const resolveImport = (file, name) =>
@@ -58,6 +60,7 @@ describe("imports of fork features", () => {
     const inside = [`${server} -> apps/server/src/shop/cart`];
     expect(stray(server, 'import {\n  a,\n  b,\n} from "../shop/cart";')).toEqual(inside);
     expect(stray(server, 'const cart = await import("../shop/cart");')).toEqual(inside);
+    expect(stray(server, 'await import(/* @vite-ignore */ "../shop/cart");')).toEqual(inside);
     expect(stray(server, 'import "../shop/cart";')).toEqual(inside);
     expect(stray("apps/web/src/router.tsx", 'import { a } from "@/shop/cart";')).toHaveLength(1);
     expect(stray("apps/server/src/till.fork.ts", 'import { b } from "./shop/b";')).toHaveLength(1);
