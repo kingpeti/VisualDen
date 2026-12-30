@@ -43,6 +43,7 @@
   "apps/server/src/services/factory/sessions.ts": { "added": 16, "removed": 1, "reason": "from ta1kun" },
   "apps/server/src/services/factory/setup-guide.ts": { "added": 11, "removed": 2, "reason": "from ta1kun" },
   "apps/server/src/services/factory/setup-mode.ts": { "added": 2, "removed": 1, "reason": "from ta1kun" },
+  "apps/server/src/services/factory/setup-secrets.ts": { "added": 9, "removed": 2, "reason": "searches for keys byte by byte, see FORK.md; drop it when upstream does so itself" },
   "apps/server/src/services/factory/setup-state.ts": { "added": 14, "removed": 5, "reason": "from ta1kun" },
   "apps/server/src/services/factory/tutorial/facts.ts": { "added": 3, "removed": 1, "reason": "from ta1kun" },
   "apps/server/src/services/factory/tutorial/on-github.ts": { "added": 16, "removed": 4, "reason": "from ta1kun" },
