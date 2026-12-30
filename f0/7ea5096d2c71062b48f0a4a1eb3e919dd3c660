@@ -1,0 +1,25 @@
+scripts/fork/footprint.mjs
+  s_0203e75f5d36a4::t_292982c7f61f32 14,19,59-80,91-92,101-104,110-117,138,170-217,220-221,224,226,228,230-231,251-253,255-256,261-265,267-273,275-279
+scripts/fork/footprint.test.mjs
+  s_0203e75f5d36a4::t_b8bfc460fd406f 34-41
+scripts/fork/fork-imports.test.mjs
+  s_0203e75f5d36a4::t_4299e539c22139 6-7
+  s_0203e75f5d36a4::t_953a43718b1e9a 63
+  s_0203e75f5d36a4::t_d858102db868b8 19-31,34-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f07ea5096d2c71062b48f0a4a1eb3e919dd3c660",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
