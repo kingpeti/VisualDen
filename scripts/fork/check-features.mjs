@@ -36,6 +36,7 @@ export const FEATURES = [
       [".github/workflows/fork-ci.yml", "runs-on: macos-latest"],
       [".github/workflows/fork-ci.yml", "node scripts/fork/run-tests.mjs"],
       [".github/workflows/fork-ci.yml", "node scripts/fork/smoke-package.mjs"],
+      [".github/workflows/macos-retry.yml", "gh run rerun --job"],
       ["scripts/fork/run-tests.mjs", "windows-known-failures.json"],
       ["scripts/fork/smoke-package.mjs", "/api/health"],
       ["scripts/fork/windows-known-failures.json", "["],
