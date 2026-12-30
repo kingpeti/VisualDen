@@ -182,6 +182,10 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
   `changes/`) or `apps/web/`. A small first job lists the changed files; when it can't, Windows
   runs. The condition is on the job and never a `paths` filter, because GitHub counts a skipped job
   as passed, while a required check that never starts blocks the pull request.
+- **When macOS waits:** GitHub drops a job that gets no macOS machine within about 15 minutes, and
+  that limit can't be changed. `macos-retry.yml` then puts the job into the queue again, up to 11
+  times in about 5 hours, as long as no newer commit is on `main`. It leaves a job alone that ran and
+  failed, and runs by hand.
 - **Known failures:** some of upstream's tests assume Linux. `scripts/fork/windows-known-failures.json`
   lists them by file, test name and reason. A listed failure passes; any other failure, an error
   outside a test and a run that breaks off fail the job. The job prints the list's length and names
@@ -197,9 +201,11 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
 - **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
   read-only and the checkout keeps no credentials.
 - **Branch:** `ci/fork-checks` (issue #1).
-- **Key files:** `.github/workflows/fork-ci.yml`; `run-tests.mjs` (the test run and its reporter),
-  `windows-known-failures.json` and `smoke-package.mjs` in `scripts/fork/`.
-- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure).
+- **Key files:** `fork-ci.yml` and `macos-retry.yml` in `.github/workflows/`; `run-tests.mjs` (the
+  test run and its reporter), `windows-known-failures.json` and `smoke-package.mjs` in
+  `scripts/fork/`.
+- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure) and
+  `scripts/fork/macos-retry.test.mjs` (when it asks for a machine again; not run on Windows).
 - **Check by hand:** `pnpm build && node scripts/fork/smoke-package.mjs`, and
   `node scripts/fork/run-tests.mjs` on Windows.
 
