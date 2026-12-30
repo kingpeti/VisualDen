@@ -91,6 +91,7 @@ try {
     });
 
   let health;
+  let runner;
   const deadline = Date.now() + 90_000;
   while (!health?.ok) {
     if (server.exitCode !== null) throw new Error(`the server ended with code ${server.exitCode}`);
@@ -106,7 +107,7 @@ try {
       });
       // Written once the runner listens. /api/health is ok without it, and "stop" misses a runner
       // that is still starting.
-      readFileSync(join(home, "runner", "runner.json"));
+      runner = JSON.parse(readFileSync(join(home, "runner", "runner.json"), "utf8")).pid;
       health = await answer.json();
     } catch {
       // Not up yet: no server.json, nothing answers on its port, or the runner is still starting.
@@ -114,7 +115,10 @@ try {
   }
   console.log("the server answers /api/health, and its runner is up");
 
-  run(process.execPath, [program, "stop", "--home", home]);
+  // After a crash "stop" names another runner, which the server has started since, or none.
+  const stopped = run(process.execPath, [program, "stop", "--home", home]);
+  if (!stopped.includes(`Stopped runner (pid ${runner})`))
+    throw new Error(`the runner did not stay up:\n${stopped}`);
   let left = ownProcesses();
   for (let attempt = 0; left.length && attempt < 10; attempt++) {
     await sleep(1_000);
@@ -124,7 +128,8 @@ try {
   console.log("stopped, and no process is left");
 } catch (error) {
   console.error(error);
-  if (log) console.error(`\nOutput of the server:\n${log}`);
+  // The server prints its address with the installation token, which belongs in no log.
+  if (log) console.error(`\nOutput of the server:\n${log.replace(/token=[^\s&]+/g, "token=***")}`);
   const runnerLog = join(home, "logs", "runner.log");
   if (existsSync(runnerLog))
     console.error(`\nOutput of the runner:\n${readFileSync(runnerLog, "utf8")}`);
