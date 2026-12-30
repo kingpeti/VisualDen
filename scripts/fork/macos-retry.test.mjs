@@ -25,14 +25,11 @@ const LOST = "The job was not acquired by Runner of type hosted even after multi
 
 /** Runs the script for run 1 as GitHub does, with a stand-in for gh. */
 function retry({ job = "77", note = LOST, newest = "1" }) {
-  const { status, stdout } = spawnSync(
-    "bash",
-    ["--noprofile", "--norc", "-eo", "pipefail", "-c", STAND_IN + script],
-    {
-      encoding: "utf8",
-      env: { ...process.env, RUN: "1", GH_REPO: "o/r", JOB: job, NOTE: note, NEWEST: newest },
-    },
-  );
+  const { status, stdout } = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-s"], {
+    input: STAND_IN + script,
+    encoding: "utf8",
+    env: { ...process.env, RUN: "1", GH_REPO: "o/r", JOB: job, NOTE: note, NEWEST: newest },
+  });
   return { status, asked: stdout.includes("ASKED") };
 }
 
