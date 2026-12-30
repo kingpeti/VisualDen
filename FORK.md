@@ -1223,8 +1223,8 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
 - **A run by hand** tests a branch's newest commit, but GitHub doesn't show it on the pull request or
   count it for a required check.
 - **The packed program:** `scripts/fork/smoke-package.mjs` packs `apps/cli`, installs it into a temp
-  folder, starts it with a temp home on a free port, waits until the server's `/api/health` and the
-  runner's `/health` answer, stops it and checks that no process is left. It takes the package's
+  folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
+  is connected to its runner, stops it and checks that no process is left. It takes the package's
   and the command's name from the package.
 - **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
   read-only and the checkout keeps no credentials.

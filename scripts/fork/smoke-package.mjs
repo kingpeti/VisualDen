@@ -58,13 +58,6 @@ function ownProcesses() {
   return result.stdout.split(/\r?\n/).filter((line) => line.includes(basename(temp)));
 }
 
-/** Asks the server or its runner: always this computer, whatever their files say. */
-function ask(port, path) {
-  const url = new URL(path, "http://127.0.0.1");
-  url.port = port;
-  return fetch(url, { signal: AbortSignal.timeout(2_000) });
-}
-
 let server;
 let log = "";
 try {
@@ -97,27 +90,34 @@ try {
       log += chunk;
     });
 
-  const lock = (...path) => JSON.parse(readFileSync(join(home, ...path), "utf8"));
-  let runner;
+  // Asks the server at the address, and with the token, that it printed.
+  const ask = async (path) => {
+    const { origin, searchParams } = new URL(log.match(/^Open: (\S+)/m)[1]);
+    const headers = { authorization: `Bearer ${searchParams.get("token")}` };
+    const signal = AbortSignal.timeout(2_000);
+    return (await fetch(`${origin}${path}`, { headers, signal })).json();
+  };
   let up = false;
+  let cause;
   const deadline = Date.now() + 90_000;
   while (!up) {
     if (server.exitCode !== null) throw new Error(`the server ended with code ${server.exitCode}`);
     if (Date.now() > deadline)
-      throw new Error("the server did not answer /api/health, or its runner /health, in 90 s");
+      throw new Error("the server did not answer, or did not reach its runner, in 90 s", { cause });
     await sleep(500);
     try {
-      // /api/health is ok without a runner, and "stop" misses one that is still starting.
-      runner = lock("runner", "runner.json");
-      const health = await ask(lock("server.json").port, "/api/health");
-      // Without its token the runner refuses to say more, but only a working one answers at all.
-      await ask(runner.port, "/health");
-      up = (await health.json()).ok === true;
-    } catch {
-      // Not up yet: a file is missing, or nothing answers on its port.
+      // /api/health is ok without a runner; the snapshot says whether the server reached it.
+      const health = await ask("/api/health");
+      const { runner } = await ask("/api/snapshot");
+      up = health.ok === true && runner.state === "connected";
+      cause = `runner ${runner.state}, last error: ${runner.lastError}`;
+    } catch (error) {
+      // Not up yet: no address printed, or no answer.
+      cause = error;
     }
   }
-  console.log("the server answers /api/health, and its runner /health");
+  console.log("the server answers /api/health and is connected to its runner");
+  const runner = JSON.parse(readFileSync(join(home, "runner", "runner.json"), "utf8"));
 
   // After a crash "stop" names no server, or no runner, or one that the server has started since.
   const stopped = run(process.execPath, [program, "stop", "--home", home]);
