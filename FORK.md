@@ -204,7 +204,8 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
 - **Key files:** `fork-ci.yml` and `macos-retry.yml` in `.github/workflows/`; `run-tests.mjs` (the
   test run and its reporter), `windows-known-failures.json` and `smoke-package.mjs` in
   `scripts/fork/`.
-- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure).
+- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure) and
+  `scripts/fork/macos-retry.test.mjs` (when it asks for a machine again; not run on Windows).
 - **Check by hand:** `pnpm build && node scripts/fork/smoke-package.mjs`, and
   `node scripts/fork/run-tests.mjs` on Windows.
 
