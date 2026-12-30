@@ -212,6 +212,21 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
 **Footprint:** no upstream-owned file. The jobs use upstream's setup action
 (`.github/actions/setup`), so they follow its changes.
 
+### Key search byte by byte
+
+Before the guided setup commits or pushes, git looks for keys in the project's files, history and
+commit messages. It did so in the computer's character set, where a byte that is no UTF-8 can hide a
+key on the same line, mostly on macOS. The three searches now ask for `LC_ALL=C`, which `exec.ts`
+hands to git as `LC_CTYPE=C`.
+
+- **Key files:** `BYTES` in `apps/server/src/services/factory/setup-secrets.ts`.
+- **Tests:** `apps/server/test/factory-setup-keys.fork.test.ts`; on macOS upstream's
+  `factory-setup-files.test.ts` needs it too.
+- **At a sync:** when upstream searches byte by byte itself, take its side and drop this section, its
+  checker entry and `changes/setup-keys-other-encodings.md`.
+
+**Footprint:** `setup-secrets.ts`, a few lines.
+
 ---
 
 **ta1kun's part.** Everything below is the FORK.md of ta1kun's fork, word for word. Don't edit it: it

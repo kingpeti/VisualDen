@@ -42,6 +42,15 @@ export const FEATURES = [
       ["scripts/fork/windows-known-failures.json", "["],
     ],
   },
+  {
+    name: "Key search byte by byte",
+    anchors: [
+      ["apps/server/src/services/factory/setup-secrets.ts", '{ env: { LC_ALL: "C" } }'],
+      ["apps/server/src/services/factory/setup-secrets.ts", "...BYTES,"],
+      ["apps/server/src/services/factory/setup-secrets.ts", "commit], BYTES)"],
+      ["apps/server/src/services/factory/setup-secrets.ts", "messages, BYTES)"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
