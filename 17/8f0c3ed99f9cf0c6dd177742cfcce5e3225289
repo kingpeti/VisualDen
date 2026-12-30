@@ -1,0 +1,34 @@
+scripts/fork/run-tests.test.mjs
+  s_0203e75f5d36a4::t_d645e2ad77af1c 1-27
+scripts/fork/smoke-package.mjs
+  s_0203e75f5d36a4::t_67d94ad322026f 1-132
+  s_0203e75f5d36a4::t_368cc8ee5b7a20 133-141
+scripts/fork/run-tests.mjs
+  s_0203e75f5d36a4::t_3530f174bd10ce 1-101
+  s_0203e75f5d36a4::t_f5a4bd4191746b 102-110
+.github/workflows/fork-ci.yml
+  s_0203e75f5d36a4::t_e3be385f48f7ec 1-74
+  s_0203e75f5d36a4::t_90dd0f4c25e093 75-78
+FORK.md
+  s_0203e75f5d36a4::t_b36b88817702cd 1206-1239
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_5376dccd8422b0 362-372
+scripts/fork/windows-known-failures.json
+  s_0203e75f5d36a4::t_896dc2b9d6f1fe 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "178f0c3ed99f9cf0c6dd177742cfcce5e3225289",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <peti@msoft.hu>"
+    }
+  }
+}
