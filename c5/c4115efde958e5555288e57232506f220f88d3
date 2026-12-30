@@ -1,0 +1,21 @@
+scripts/fork/macos-retry.test.mjs
+  s_0203e75f5d36a4::t_ddf2ae824618da 1-54
+FORK.md
+  s_0203e75f5d36a4::t_5222d9d52c912d 207-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c5c4115efde958e5555288e57232506f220f88d3",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
