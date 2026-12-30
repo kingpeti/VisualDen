@@ -26,6 +26,9 @@ describe("fork feature check", () => {
       const { anchors } = FEATURES.find(({ name }) => name === "Shared hook points");
       const calls = anchors.filter(([, , list]) => list);
       expect(calls.length).toBeGreaterThan(0);
+      const withoutFiles = checkFeatures(copy).flatMap(({ missing }) => missing);
+      for (const [file, , list] of calls)
+        expect(withoutFiles).toContain(`${file}: file missing (the call of ${list})`);
       for (const [file, text, list] of calls) {
         const source = readFileSync(join(root, file), "utf8");
         mkdirSync(dirname(join(copy, file)), { recursive: true });

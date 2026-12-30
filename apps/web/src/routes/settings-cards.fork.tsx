@@ -28,7 +28,8 @@ export function ForkCards({
     .filter((card) => card.section === section)
     .map(({ name, Card }) => (
       <ForkEntry
-        key={name}
+        // With the section, so that a card that failed doesn't hide one of the same name in the next.
+        key={`${section} ${name}`}
         name={name}
         fallback={
           <SettingsSection title={name}>

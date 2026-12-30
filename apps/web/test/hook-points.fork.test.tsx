@@ -47,6 +47,11 @@ const cards: ForkCard[] = [
   { name: "Elsewhere", section: "general", Card: () => <p>Something else</p> },
 ];
 
+const sameName: ForkCard[] = [
+  { name: "Backup", section: "storage", Card: broken },
+  { name: "Backup", section: "general", Card: () => <p>Back up settings</p> },
+];
+
 const [project, nextProject] = projects;
 if (!project || !nextProject) throw new Error("the mock has fewer than two projects");
 
@@ -149,6 +154,18 @@ describe("tabs of a project", () => {
   });
 });
 
+const TwoSections = ({ cards: list }: { cards: readonly ForkCard[] }) => {
+  const [section, setSection] = useState("storage");
+  return (
+    <>
+      <button type="button" onClick={() => setSection("general")}>
+        Next section
+      </button>
+      <ForkCards section={section} cards={list} />
+    </>
+  );
+};
+
 describe("cards in the settings", () => {
   it("shows the cards of the open section and survives a broken one", () => {
     renderWithClient(<ForkCards section="storage" cards={cards} />);
@@ -156,6 +173,13 @@ describe("cards in the settings", () => {
     expect(screen.queryByText("Something else")).toBeNull();
     expect(screen.getByText("Bad card: not available")).toBeTruthy();
     expect(named()).toEqual(["VisualDen: Bad card: not available."]);
+  });
+
+  it("tries a card again in the next section, also when both have the same name", () => {
+    renderWithClient(<TwoSections cards={sameName} />);
+    expect(screen.getByText("Backup: not available")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next section" }));
+    expect(screen.getByText("Back up settings")).toBeTruthy();
   });
 
   it("names only sections that upstream has", async () => {
@@ -178,6 +202,9 @@ describe("pages", () => {
       return router.matchRoutes(address, {}).at(-1)?.routeId !== id;
     });
     expect(taken.map((route) => route.fullPath)).toEqual([]);
+    // `x` stands for an id. The names of the settings' sections are words, so they stay upstream's.
+    const words = pages.filter(({ fullPath }) => /^\/settings\/[^/$]+\/?$/i.test(fullPath));
+    expect(words.map((route) => route.fullPath)).toEqual([]);
   });
 
   it("of the fork have a name for the log", () => {

@@ -20,7 +20,7 @@ export interface ForkRoutesEntry {
 /**
  * The fork's own routes in one router, mounted under `/api` by `createApi` before upstream's.
  * That order lets `/projects/handoffs` win over upstream's `/projects/:id`, and it is why
- * `fork-addresses.fork.test.ts` refuses an address that upstream uses.
+ * `fork-addresses.fork.test.ts` refuses an address that upstream or another entry uses.
  */
 export function forkRoutes(
   services: AppServices,

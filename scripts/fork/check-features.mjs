@@ -450,14 +450,14 @@ export function checkFeatures(root) {
   return FEATURES.map(({ name, anchors }) => {
     const missing = [];
     for (const [file, text, list] of anchors) {
+      const hint = list ? ` (the call of ${list})` : "";
       let source;
       try {
         source = readFileSync(join(root, file), "utf8");
       } catch {
-        missing.push(`${file}: file missing`);
+        missing.push(`${file}: file missing${hint}`);
         continue;
       }
-      const hint = list ? ` (the call of ${list})` : "";
       if (!source.includes(text)) missing.push(`${file}: no ${JSON.stringify(text)}${hint}`);
     }
     return { name, missing };

@@ -3,7 +3,7 @@ import { AlertTriangle, type LucideIcon } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { ForkEntry, notAvailable } from "@/components/common/fork-entry.fork";
 import { FORK_ROWS } from "@/router.fork";
-import { NavRow, rowBase, useIsActive } from "./nav-row";
+import { NavRow, useIsActive } from "./nav-row";
 
 /** Fork: a page's row above Inbox. The list is `FORK_ROWS` in `router.fork.tsx`. */
 export interface ForkRow {
@@ -68,9 +68,10 @@ export function ForkRows({ rows = FORK_ROWS }: { rows?: readonly ForkRow[] }): R
       key={row.name}
       name={row.name}
       fallback={
-        <div className={rowBase}>
-          <AlertTriangle className="size-4 text-muted-foreground" />
-          <span className="flex-1 truncate text-muted-foreground">{notAvailable(row.name)}</span>
+        // The size of `rowBase`, without the hover and focus of a link.
+        <div className="flex min-h-[var(--nav-row)] w-full min-w-0 items-center gap-2.5 px-2.5 py-1 text-[13px] text-muted-foreground pointer-coarse:min-h-11">
+          <AlertTriangle className="size-4" />
+          <span className="flex-1 truncate">{notAvailable(row.name)}</span>
         </div>
       }
     >
