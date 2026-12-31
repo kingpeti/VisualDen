@@ -57,14 +57,14 @@ afterAll(async () => {
 interface Address {
   method: string;
   path: string;
-  /** What `overlap` compares: `path` with `{}` for each pattern, as `:id{}` for `:id{[0-9]+}`. */
+  /** What `overlap` compares: `path` up to its first pattern, as `:id{}` for `:id{[0-9]+}/runs`. */
   segments: string[];
 }
 
 const address = ({ method, path }: RouterRoute, compared = path): Address => ({
   method,
   path,
-  segments: compared.replaceAll(/\{.+?\}(?=[/?]|$)/g, "{}").split("/"),
+  segments: compared.replace(/\{.*/, "{}").split("/"),
 });
 
 /** Upstream makes these ids itself, so no word of the fork can be one. */
@@ -76,9 +76,10 @@ const upstreamAddress = (route: RouterRoute): Address =>
 const addressesOf = (entries: readonly ForkRoutesEntry[]): Address[] =>
   forkRoutes(server.services, undefined, entries).routes.map((route) => address(route));
 
-// A parameter with a pattern counts as taking everything, because `{.+}` takes a slash too.
+// A pattern counts as taking whatever comes, or nothing: `{.+}` takes a slash too, and reading one
+// is Hono's business.
 const takesMore = (segment: string) => segment === "*" || segment.includes("{");
-const mayBeMissing = (segment: string) => segment === "*" || segment.endsWith("?");
+const mayBeMissing = (segment: string) => takesMore(segment) || segment.endsWith("?");
 const takesAnyWord = (segment: string) => segment.startsWith(":") || takesMore(segment);
 
 type Pair = [readonly string[], readonly string[]];
@@ -150,6 +151,8 @@ describe("the addresses of the fork's routes", () => {
     expect(shared([files, deep])).toEqual([
       "GET /fork-test/:path{.+}/a takes GET /fork-test/b/c/:rest",
     ]);
+    const nested = entry(new Hono().get("/fork-test/:path{[a-z]{2}/.+}", answer));
+    expect(shared([nested, entry(new Hono().get("/fork-test/en/x", answer))])).toHaveLength(1);
   });
 
   it("can be made while no service of the fork is available", () => {
