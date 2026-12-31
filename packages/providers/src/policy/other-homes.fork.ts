@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { DATA_FOLDER, UPSTREAM_DATA_FOLDER } from "@codeden/contracts/identity";
 import { type PathContext, pathApi, samePath } from "./paths";
+import { braceAlternatives } from "./secrets";
 
 /**
  * VisualDen and the official CodeDen keep their data in two folders, and an agent of one must not
@@ -60,8 +61,10 @@ export function reachesOtherHome<Walk extends { roots: string[] }>(
   ctx: PathContext,
   reaches: (walk: Walk, ctx: PathContext) => string | undefined,
 ): string | undefined {
-  const roots = walk.roots.map((path) => withOwnHome(path, ctx.codedenHome ?? ""));
-  return otherHomes(ctx)
-    .map((other) => reaches({ ...walk, roots }, other))
-    .find((found) => found !== undefined);
+  const others = otherHomes(ctx);
+  return walk.roots.find((root) => {
+    // `{$CODEDEN_HOME/../x,y}`: the variable stands at the start of a path only once they are apart.
+    const roots = braceAlternatives(root).map((path) => withOwnHome(path, ctx.codedenHome ?? ""));
+    return others.some((other) => reaches({ ...walk, roots }, other) !== undefined);
+  });
 }

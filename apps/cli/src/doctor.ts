@@ -160,7 +160,7 @@ function versionRows(home: string, launch?: LaunchInfo): Array<[string, string, 
           .map((v) => `${v.version}${v.current ? " (current)" : ""}${v.valid ? "" : " (broken)"}`)
           .join(", "),
   ]);
-  const pointer = startsNext(readPointer(home), launch);
+  const pointer = startsNext(home, readPointer(home), launch);
   if (pointer) {
     const problem = installProblem(packageRoot(home, pointer.version), pointer.version);
     rows.push(

@@ -64,7 +64,7 @@ let server;
 let log = "";
 try {
   mkdirSync(project);
-  const [{ name, version, filename }] = JSON.parse(run(process.execPath, [packCli, temp]));
+  const [{ name, version, filename }] = JSON.parse(run(process.execPath, [packCli], { cwd: temp }));
   run("npm", ["init", "-y"], { shell: true });
   run("npm", ["install", "--no-audit", "--no-fund", `"${join(temp, filename)}"`], { shell: true });
 

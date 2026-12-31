@@ -15,7 +15,7 @@ export function homeHint(
   exists: (path: string) => boolean = existsSync,
 ): string | null {
   const home = homeFromArgs(args, env);
-  if (homeFromArgs(args, {}) !== home) {
+  if (env.CODEDEN_HOME && !args.some((arg) => /^--home(?:=.|$)/.test(arg))) {
     return `${PRODUCT_NAME} uses the folder in CODEDEN_HOME, ${home}. CodeDen reads this variable too, and the two must not share a folder: give one of them --home.`;
   }
   const old = join(homedir(), UPSTREAM_DATA_FOLDER);

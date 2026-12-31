@@ -92,7 +92,7 @@ describe("launcher (§16)", () => {
     expect(installKind(managedEntry(home, "0.3.0"), home)).toBe("managed");
     const npx = packagedCopy(join(base, "_npx", "abc123", "node_modules", "codeden"), "0.2.0");
     expect(installKind(npx, home)).toBe("npx");
-    expect(restartCommandFor("npx", npx)).toBe("visualden");
+    expect(restartCommandFor("npx", npx)).toBe(`node ${npx}`);
     expect(restartCommandFor("npm", selfEntry)).toBe("visualden");
   });
 
@@ -114,7 +114,7 @@ describe("launcher (§16)", () => {
     expect(parseLaunchedBy(raw, "/h")).toMatchObject({
       binVersion: "0.1.0",
       source: "packaged",
-      restartCommand: "visualden",
+      restartCommand: "node /g/codeden/dist/cli.js",
     });
     expect(
       parseLaunchedBy(JSON.stringify({ binEntry: "x", binVersion: "1", kind: "source" }), "/h"),

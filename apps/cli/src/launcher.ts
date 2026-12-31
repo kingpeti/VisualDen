@@ -13,7 +13,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { DATA_FOLDER, SLUG } from "@codeden/contracts/identity";
-import { staysHere } from "./launcher.fork";
+import { nodeCommand, staysHere } from "./launcher.fork";
 
 /** How the running CLI was launched; set on `globalThis` for the rest of the bundle. */
 export interface LaunchInfo {
@@ -157,7 +157,7 @@ export function parseLaunchedBy(raw: string | undefined, home: string): LaunchIn
 
 /** The command that starts this copy again. */
 export function restartCommandFor(kind: LaunchInfo["kind"], entry: string): string {
-  if (kind === "source") return `node ${entry}`;
+  if (kind === "source" || kind === "npx") return nodeCommand(entry);
   return SLUG;
 }
 

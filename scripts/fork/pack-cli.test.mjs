@@ -12,6 +12,9 @@ describe("the packed command line program", () => {
     const own = ownPackageJson(upstream);
     expect(own).toMatchObject({ name: "visualden", version, dependencies, files });
     expect(own.bin).toEqual({ visualden: "./dist/cli.js" });
+    expect(own.repository.url).toBe("git+https://github.com/kingpeti/VisualDen.git");
+    expect(own.homepage).toBe("https://github.com/kingpeti/VisualDen");
+    expect(own.bugs.url).toBe("https://github.com/kingpeti/VisualDen/issues");
     expect(JSON.stringify(own)).not.toMatch(/codeden/i);
   });
 
@@ -26,6 +29,9 @@ describe("the packed command line program", () => {
     );
     expect(readme).toBe(
       "[FORK](https://github.com/kingpeti/VisualDen/blob/main/FORK.md) of [CodeDen](https://github.com/leonvanzyl/codeden)",
+    );
+    expect(ownReadme("![](https://raw.githubusercontent.com/leonvanzyl/codeden/main/a.png)")).toBe(
+      "![](https://raw.githubusercontent.com/kingpeti/VisualDen/main/a.png)",
     );
   });
 });

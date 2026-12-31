@@ -33,6 +33,12 @@ export const UPSTREAM_DATA_FOLDER = ".codeden";
 /** Shown where upstream's updater would offer CodeDen's releases. Goes away with #8. */
 export const NO_RELEASES = `${PRODUCT_NAME} has no releases yet: a newer version comes only with a new build from its source`;
 
+/**
+ * A registry on this computer, as upstream's tests set it in `CODEDEN_UPDATE_REGISTRY`. Only with one
+ * its updater may run: with a real registry it would install the official CodeDen.
+ */
+export const TEST_REGISTRY = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:\/|$)/;
+
 /** The mark in a box of 32 units: a V that holds a dot, an eye that looks out of the den. */
 export const MARK_PATH =
   "M4.2 7L9.8 7L16 19.4L22.2 7L27.8 7L18.6 25.4L13.4 25.4ZM13.4 9.3A2.6 2.6 0 1 1 18.6 9.3A2.6 2.6 0 1 1 13.4 9.3Z";

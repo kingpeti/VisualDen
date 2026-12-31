@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { NPM_PACKAGE, PRODUCT_NAME } from "@codeden/contracts/identity";
-import { isSourceCheckout, type LaunchDecision, type LaunchInfo } from "./launcher";
+import { isSourceCheckout, type LaunchDecision, type LaunchInfo, managedEntry } from "./launcher";
 
 /** `name` in the package.json of the copy whose `dist/cli.js` is `entry`. */
 function packageName(entry: string): unknown {
@@ -28,16 +28,32 @@ export function staysHere(
 ): LaunchDecision | null {
   const source = isSourceCheckout(selfEntry);
   const own = source ? NPM_PACKAGE : packageName(selfEntry);
-  const name = packageName(entry);
-  if (name === undefined || name === own) return source ? { kind: "self", warning: null } : null;
+  // `entry` is `<home>/app/<version>/node_modules/<package>/dist/cli.js`.
+  if (basename(dirname(dirname(entry))) === own)
+    return source ? { kind: "self", warning: null } : null;
   return {
     kind: "self",
     warning: `this data folder was last set up by CodeDen ${pinned}, which is newer than ${PRODUCT_NAME} ${selfVersion} and may have changed the database. ${PRODUCT_NAME} doesn't start CodeDen from it. To be safe, use a folder of its own.`,
   };
 }
 
-/** `pointer` to the version that starts next time, or null when the launcher won't start it. */
-export const startsNext = <Pointer>(
+/** `pointer`, or null when the launcher won't start the version that it names. */
+export const startsNext = <Pointer extends { version: string }>(
+  home: string,
   pointer: Pointer | null,
   launch: LaunchInfo | undefined,
-): Pointer | null => (launch?.warning ? null : pointer);
+): Pointer | null =>
+  pointer &&
+  launch &&
+  staysHere(
+    managedEntry(home, pointer.version),
+    launch.binEntry,
+    pointer.version,
+    launch.binVersion,
+  )
+    ? null
+    : pointer;
+
+/** A command that runs `entry`, to type into a terminal. */
+export const nodeCommand = (entry: string): string =>
+  `node ${/\s/.test(entry) ? `"${entry}"` : entry}`;

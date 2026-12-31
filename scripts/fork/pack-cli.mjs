@@ -3,7 +3,7 @@
 // name, because it stands next to the version that every release changes. So this packs a copy with
 // VisualDen's name, command and addresses. Run `pnpm build` first.
 //
-//   node scripts/fork/pack-cli.mjs [folder]    (where the .tgz goes; the current folder by default)
+//   node scripts/fork/pack-cli.mjs    (the .tgz goes into the current folder)
 //
 // Prints npm's JSON about the package. It is installed from the file: nothing is published, and
 // the name isn't registered on npm.
@@ -62,7 +62,7 @@ function run(command, args, options = {}) {
   return result.stdout;
 }
 
-function pack(folder) {
+function pack() {
   if (!existsSync(join(cli, "dist", "cli.js"))) throw new Error("run `pnpm build` first");
   const copy = mkdtempSync(join(tmpdir(), "visualden-pack-"));
   try {
@@ -73,14 +73,16 @@ function pack(folder) {
     const pkg = JSON.parse(readFileSync(join(cli, "package.json"), "utf8"));
     writeFileSync(join(copy, "package.json"), `${JSON.stringify(ownPackageJson(pkg), null, 2)}\n`);
     // Packed into the copy and then copied: the folder's name never goes through a shell.
-    const printed = run("npm", ["pack", "--json"], { cwd: copy, shell: true });
-    const [{ filename }] = JSON.parse(printed);
-    cpSync(join(copy, filename), join(folder, filename));
-    return printed;
+    // npm 12 prints an object with the package's name as the key, older ones a list.
+    const packed = Object.values(
+      JSON.parse(run("npm", ["pack", "--json"], { cwd: copy, shell: true })),
+    );
+    cpSync(join(copy, packed[0].filename), packed[0].filename);
+    return JSON.stringify(packed);
   } finally {
     rmSync(copy, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
-  process.stdout.write(pack(process.argv[2] ?? "."));
+  process.stdout.write(pack());

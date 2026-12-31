@@ -26,66 +26,66 @@ const UPSTREAM = {
   command: /npx codeden|\bcodeden (?:doctor|network|password|serve|status|stop|update|--port)\b/,
 };
 
-/** Where a value may stand, and why. An entry that is no longer needed fails too. */
+/** Where a value may stand, in how many lines, and why. Any other number of lines fails too. */
 const ALLOWED = {
   "apps/cli/scripts/copy-readme.mjs": {
-    values: ["repository"],
+    values: { repository: 2 },
     why: "pack-cli.mjs swaps the addresses in its copy",
   },
   "apps/cli/src/args.ts": {
-    values: ["data folder", "command"],
+    values: { "data folder": 1, command: 8 },
     why: "upstream's help text; ownHelp swaps the names",
   },
   "apps/cli/src/doctor.ts": {
-    values: ["command"],
+    values: { command: 1 },
     why: "only for a broken official version in CodeDen's own folder",
   },
   "apps/cli/src/launcher.ts": {
-    values: ["command"],
+    values: { command: 1 },
     why: "only for a broken official version in CodeDen's own folder",
   },
   "apps/cli/src/update-command.ts": {
-    values: ["command"],
+    values: { command: 1 },
     why: "not reached before VisualDen has releases (#8)",
   },
   "apps/desktop/electron-builder.config.mjs": {
-    values: ["app id", "link scheme"],
+    values: { "app id": 1, "link scheme": 1 },
     why: "electron-builder.fork.mjs wins; the desktop app's test checks the result",
   },
   "apps/server/scripts/tutorial-rehearsal/main.ts": {
-    values: ["clone folder"],
+    values: { "clone folder": 1 },
     why: "a folder in the script's own temp folder",
   },
   "apps/server/src/execution/upstash.ts": {
-    values: ["npm package"],
+    values: { "npm package": 2 },
     why: "a cloud box installs the official runner (#8)",
   },
   "apps/server/src/services/updates/desktop.ts": {
-    values: ["repository"],
+    values: { repository: 1 },
     why: "not shown before VisualDen has releases (#8)",
   },
   "apps/server/src/services/updates/registry.ts": {
-    values: ["repository"],
-    why: "ownUpdates keeps it from being asked (#8)",
+    values: { repository: 3 },
+    why: "ownUpdates asks it for nothing but the notes of CodeDen's version (#8)",
   },
   "apps/server/src/services/updates/service.ts": {
-    values: ["npm package"],
+    values: { "npm package": 1 },
     why: "ownUpdates replaces the command (#8)",
   },
   "apps/web/src/components/settings/phone-notifications.tsx": {
-    values: ["port"],
+    values: { port: 1 },
     why: "an example in upstream's pull request 782, which stays identical",
   },
   "apps/web/src/lib/api/network-api.ts": {
-    values: ["port"],
+    values: { port: 4 },
     why: "made-up data of the demo mode",
   },
   "apps/web/src/lib/api/updates-api.ts": {
-    values: ["repository"],
+    values: { repository: 1 },
     why: "made-up data of the demo mode",
   },
   "apps/web/src/lib/factory-guide.ts": {
-    values: ["repository"],
+    values: { repository: 1 },
     why: "the guide is upstream's document, and so are the ones it links to",
   },
 };
@@ -120,9 +120,14 @@ const NAMED = [
 const COMMENT = /^\s*(?:\/\/|\/?\*|<!--)/;
 const codeOf = (text) => text.split("\n").filter((line) => !COMMENT.test(line));
 
-/** The names of upstream's values that stand in the code of `text`. */
-const upstreamValues = (text) =>
-  Object.keys(UPSTREAM).filter((value) => codeOf(text).some((line) => UPSTREAM[value].test(line)));
+/** Upstream's values in the code of `text`, each with the number of lines it stands in. */
+const upstreamValues = (text) => {
+  const found = Object.entries(UPSTREAM).map(([value, pattern]) => [
+    value,
+    codeOf(text).filter((line) => pattern.test(line)).length,
+  ]);
+  return Object.fromEntries(found.filter(([, lines]) => lines > 0));
+};
 
 /** The code that ships: no tests, no made-up data of the web app's demo mode. */
 const SHIPPED =
@@ -140,7 +145,7 @@ describe("VisualDen's identity in the code", () => {
   it("has none of upstream's values, except where the list says why", () => {
     const found = shipped()
       .map((file) => [file, upstreamValues(read(file))])
-      .filter(([, values]) => values.length > 0);
+      .filter(([, values]) => Object.keys(values).length > 0);
     const allowed = Object.entries(ALLOWED).map(([file, { values }]) => [file, values]);
     expect(Object.fromEntries(found)).toEqual(Object.fromEntries(allowed));
   });
@@ -167,7 +172,8 @@ describe("VisualDen's identity in the code", () => {
       command: 'console.error("Run: codeden password");',
     };
     expect(Object.keys(back)).toEqual(Object.keys(UPSTREAM));
-    for (const [value, line] of Object.entries(back)) expect(upstreamValues(line)).toEqual([value]);
+    for (const [value, line] of Object.entries(back))
+      expect(upstreamValues(line)).toEqual({ [value]: 1 });
     // What stays as upstream has it.
     for (const line of [
       'join(projectPath, ".codeden", "project.json")',
@@ -175,7 +181,7 @@ describe("VisualDen's identity in the code", () => {
       'const branch = "codeden/evidence";',
       "// The default was 4317.",
     ])
-      expect(upstreamValues(line)).toEqual([]);
+      expect(upstreamValues(line)).toEqual({});
   });
 });
 

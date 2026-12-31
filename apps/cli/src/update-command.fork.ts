@@ -1,4 +1,4 @@
-import { NO_RELEASES, PRODUCT_NAME } from "@codeden/contracts/identity";
+import { NO_RELEASES, PRODUCT_NAME, TEST_REGISTRY } from "@codeden/contracts/identity";
 import type { LaunchInfo } from "./launcher";
 
 /**
@@ -8,5 +8,5 @@ import type { LaunchInfo } from "./launcher";
 export function updateRefusal(source: LaunchInfo["source"]): string | null {
   if (source === "source")
     return `You're running ${PRODUCT_NAME} from source: update with \`git pull\`, \`pnpm install\` and \`pnpm build\`.`;
-  return process.env.CODEDEN_UPDATE_REGISTRY ? null : NO_RELEASES;
+  return TEST_REGISTRY.test(process.env.CODEDEN_UPDATE_REGISTRY ?? "") ? null : NO_RELEASES;
 }

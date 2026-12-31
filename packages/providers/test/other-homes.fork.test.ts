@@ -76,6 +76,13 @@ it("takes only the session's own variable for its folder", () => {
   expect(classifyCommand(command, session("/data/own"))).toMatchObject(asks);
 });
 
+it("finds a way out of the session's folder behind a brace", () => {
+  // Outside the data folder, where upstream's rule for the session's own folder says nothing.
+  const ctx = { ...session("/data/own"), cwd: "/home/me/project" };
+  for (const root of ["$CODEDEN_HOME/../../home/me", "{$CODEDEN_HOME/../../home/me,./src}"])
+    expect(classifyCommand(`rg --hidden token ${root}`, ctx), root).toMatchObject(asks);
+});
+
 it("stays off without a home, as upstream's rule does (a cloud sandbox)", () => {
   const ctx = { ...linux, cwd: "/workspace/repo" };
   expect(classifyCommand("cat ~/.codeden/settings.json", ctx)).toEqual({ risky: false });

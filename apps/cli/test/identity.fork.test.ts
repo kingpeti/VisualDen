@@ -5,7 +5,8 @@ import { NO_RELEASES } from "@codeden/contracts/identity";
 import { writePointer } from "@codeden/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HELP } from "../src/args";
-import { decideLaunch, type LaunchInfo } from "../src/launcher";
+import { decideLaunch, type LaunchInfo, restartCommandFor } from "../src/launcher";
+import { startsNext } from "../src/launcher.fork";
 import { homeHint } from "../src/old-home.fork";
 import { updateCommand } from "../src/update-command";
 
@@ -45,8 +46,20 @@ describe("the launcher", () => {
       env: {},
     });
     expect(source).toEqual(launch("visualden"));
+    // `doctor` doesn't promise a version that never starts.
+    const next = (name: string, folder = join(base, name)) => {
+      const binEntry = join(folder, "dist", "cli.js");
+      const launched = { binEntry, binVersion: "0.18.0" } as LaunchInfo;
+      return startsNext(home, { version: "0.19.0" }, launched);
+    };
+    expect(next("visualden")).toBeNull();
+    expect(next("codeden", checkout)).toBeNull();
     // Upstream's own copy still switches, so its update tests hold.
     expect(launch("codeden").kind).toBe("switch");
+    expect(next("codeden")).toEqual({ version: "0.19.0" });
+    // A package.json that can't be read doesn't make the official program ours.
+    writeFileSync(join(home, "app", "0.19.0", "node_modules", "codeden", "package.json"), "{");
+    expect(launch("visualden").kind).toBe("self");
   });
 
   it("loads nothing big before it has decided", () => {
@@ -68,10 +81,15 @@ describe("visualden update", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([false, true])(
-    "asks npm for nothing while there are no releases (rollback: %s)",
-    async (rollback) => {
-      vi.stubEnv("CODEDEN_UPDATE_REGISTRY", undefined);
+  it.each([
+    [false, undefined],
+    [true, undefined],
+    // One set for the whole computer must not bring the official app in.
+    [false, "https://registry.npmjs.org"],
+  ])(
+    "asks npm for nothing while there are no releases (rollback: %s, registry: %s)",
+    async (rollback, registry) => {
+      vi.stubEnv("CODEDEN_UPDATE_REGISTRY", registry);
       const fetched = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network here"));
       const said = vi.spyOn(console, "error").mockImplementation(() => {});
       const home = join(mkdtempSync(join(tmpdir(), "fork-update-")), "home");
@@ -93,10 +111,17 @@ describe("visualden update", () => {
 });
 
 describe("the terminal's texts", () => {
+  it("give a command that runs, also from npx' cache and in a folder with spaces", () => {
+    expect(restartCommandFor("npm", "/x/cli.js")).toBe("visualden");
+    expect(restartCommandFor("npx", "/x/_npx/a/cli.js")).toBe("node /x/_npx/a/cli.js");
+    expect(restartCommandFor("source", "/my code/cli.js")).toBe('node "/my code/cli.js"');
+  });
+
   it("name VisualDen, its command, folder and port in the help", () => {
     expect(HELP).toContain("visualden doctor");
     expect(HELP).toContain("(default 4417)");
     expect(HELP).toContain("~/.visualden, or CODEDEN_HOME");
+    expect(HELP).toMatch(/visualden update +Say how to update/);
     expect(HELP).not.toMatch(/codeden/);
     expect(HELP).not.toMatch(/CodeDen/);
   });
@@ -120,6 +145,11 @@ describe("the terminal's texts", () => {
   it("say that the folder comes from the variable both apps read", () => {
     const env = { CODEDEN_HOME: join(tmpdir(), "shared") };
     expect(homeHint([], env, () => true)).toContain("CODEDEN_HOME");
+    // Also when it names VisualDen's own folder: CodeDen would use that one then.
+    const own = { CODEDEN_HOME: join(homedir(), ".visualden") };
+    expect(homeHint([], own, () => true)).toContain("CODEDEN_HOME");
+    expect(homeHint(["--home="], own, () => true)).toContain("CODEDEN_HOME");
     expect(homeHint(["--home", "mine"], env, () => true)).toBeNull();
+    expect(homeHint(["--home=mine"], env, () => true)).toBeNull();
   });
 });

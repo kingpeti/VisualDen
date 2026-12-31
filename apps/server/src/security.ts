@@ -285,4 +285,4 @@ async function remoteGate(
 const UNAUTHORIZED_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>${PRODUCT_NAME}</title>
 <style>body{font-family:system-ui,sans-serif;background:#0b0d10;color:#e6e8eb;display:grid;place-items:center;height:100vh;margin:0}
 main{max-width:28rem;text-align:center}code{background:#1b1f24;padding:.15rem .4rem;border-radius:.3rem}</style></head>
-<body><main><h1>${PRODUCT_NAME} is locked</h1><p>Start ${PRODUCT_NAME} again the way you started it to get an authenticated link.</p></main></body></html>`;
+<body><main><h1>${PRODUCT_NAME} is locked</h1><p>Start ${PRODUCT_NAME} again in the terminal to get an authenticated link.</p></main></body></html>`;

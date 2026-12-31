@@ -318,18 +318,21 @@ store or register has a name of its own, and all names come from one file.
 | App id | `com.kingpeti.visualden` | `dev.codeden.app` |
 | Keychain service, Docker names | `visualden` | `codeden` |
 
-In ta1kun's part `~/.codeden`, `codeden stop` and the port 4317 therefore mean VisualDen's.
+Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.visualden`,
+`visualden stop` and 4417.
 
 - **Kept as upstream has them,** so that projects and sessions stay compatible: `.codeden/` in a
   repository, `codeden/...` branches, `CODEDEN_*` variables, the MCP server `codeden`, the labels,
-  the name in `/api/health`, `codeden.db`, Docker labels and what is inside the container.
+  the name in `/api/health`, `codeden.db`, Docker labels and what is inside the container. Comments in
+  upstream's files stay too, also where they name an old value: each would be one more changed line.
 - **Names in texts:** window, menus, tray, terminal, sign-in and start pages say VisualDen. Other
   sentences in the app, upstream's documents and the agents' prompts still say CodeDen, and so do the
   texts about updates (#8). The desktop app's menus and the terminal's help swap the name as a whole,
   so new entries of upstream's follow.
 - **Updates:** upstream's updater would install the official CodeDen over VisualDen. Until #8 the
-  server and `visualden update` refuse, and the desktop app looks in VisualDen's repository. With
-  `CODEDEN_UPDATE_REGISTRY`, which only tests set, upstream's updater runs unchanged.
+  server and `visualden update` refuse, and the desktop app looks in VisualDen's repository. Upstream's
+  updater runs unchanged only when `CODEDEN_UPDATE_REGISTRY` names a registry on this computer, as
+  the tests do. "What's new" shows CodeDen's notes of the version that this one is based on.
 - **The launcher** never loads a version whose package has another name than its own: an official
   CodeDen puts its updates into its data folder, which `--home` can name. It says so when that version
   is newer, because the database may be too. So packages are made by `pack-cli.mjs` only: plain

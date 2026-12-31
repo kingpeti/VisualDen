@@ -26,8 +26,8 @@ export function UnauthorizedScreen() {
           <div className="flex items-start gap-2.5">
             <TerminalSquare className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>
-              Start it again the way you started it. It finds the running server and opens an
-              authenticated tab.
+              Start it again in the terminal. It finds the running server and opens an authenticated
+              tab.
             </span>
           </div>
           <div className="flex items-start gap-2.5">

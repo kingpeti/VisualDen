@@ -10,7 +10,7 @@
   "apps/cli/src/cli.ts": { "added": 2, "removed": 1, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
   "apps/cli/src/commands.ts": { "added": 7, "removed": 6, "reason": "own name and command in six printed lines (#4): the texts stand inside runCommand, so a file of the fork's own can't change them" },
   "apps/cli/src/doctor.ts": { "added": 6, "removed": 4, "reason": "own name, and no word of a version that the launcher won't start (#4)" },
-  "apps/cli/src/launcher.ts": { "added": 6, "removed": 4, "reason": "own data folder and command, and never starts the official CodeDen (#4)" },
+  "apps/cli/src/launcher.ts": { "added": 7, "removed": 5, "reason": "own data folder and command, and never starts the official CodeDen (#4)" },
   "apps/cli/src/main.ts": { "added": 4, "removed": 1, "reason": "own name, and the line about the data folder before a command creates it (#4)" },
   "apps/cli/src/network-command.ts": { "added": 18, "removed": 15, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
   "apps/cli/src/stop.ts": { "added": 2, "removed": 1, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },

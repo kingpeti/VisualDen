@@ -113,9 +113,9 @@ body:
       label: Logs
       description: |
         Paste the relevant lines. Where to look:
-        - Runner output: the end of `~/.visualden/logs/runner.log`
+        - Runner output: the end of `logs/runner.log` in your data folder (`~/.visualden`; with `pnpm dev` it is `.codeden-dev` in the checkout)
         - Server log lines: start it with `CODEDEN_DEBUG=1` in the environment to print them in the terminal
-        - Desktop app: `~/.visualden/logs/desktop-server.log`
+        - Desktop app: `logs/desktop-server.log` in the same folder
         - UI problems: the browser's developer console
 
         **Check for anything private first. Do NOT paste tokens, API keys, or the install token from your CodeDen URL.**
