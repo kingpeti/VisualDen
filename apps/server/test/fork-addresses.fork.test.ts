@@ -4,7 +4,6 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { METHODS } from "hono/router";
 import type { RouterRoute } from "hono/types";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type RunningServer, startServer } from "../src";
@@ -21,7 +20,7 @@ const { FORK_ROUTES } =
 const TOKEN = "b".repeat(64);
 let home: string;
 let server: RunningServer;
-let upstream: RouterRoute[];
+let upstream: Address[];
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), "codeden-fork-addresses-"));
@@ -34,7 +33,7 @@ beforeAll(async () => {
     checkSetupOnStart: false,
     userHome: join(home, "user"),
   });
-  upstream = createApi({
+  const { routes } = createApi({
     services: server.services,
     runnerStatus: () => server.runners.status(),
     startedAt: 0,
@@ -45,7 +44,9 @@ beforeAll(async () => {
       tokenCookie: () => "token",
       token: TOKEN,
     },
-  }).routes;
+  });
+  // `/*` is only the limit on bodies, which comes before the fork's routes.
+  upstream = routes.filter(({ path }) => path !== "/*").map(upstreamAddress);
 });
 
 afterAll(async () => {
@@ -53,67 +54,63 @@ afterAll(async () => {
   await removeTree(home);
 });
 
-/**
- * Upstream makes the last id in these itself, so a word of the fork in its place takes no address of
- * upstream away. Between two entries it still can: `/projects/all/:report`, `/projects/:id/summary`.
- */
-const MADE_IDS = ["/projects/:id", "/projects/:projectId", "/sessions/:id"];
-
-/**
- * `taken` as someone would ask for it: `x` for each parameter, or the word that `own` has there,
- * because it may be one of the parameter's values, as `/providers/codex` for `/providers/:id`.
- */
-function asked(taken: string, own: string, madeIds: readonly string[]): string {
-  const words = own.split("/");
-  const segments = taken.split("/");
-  return segments
-    .map((segment, index) => {
-      if (!segment.startsWith(":")) return segment;
-      const word = words[index];
-      const isMade = madeIds.includes(segments.slice(0, index + 1).join("/"));
-      return !word || /^[:*]/.test(word) || isMade ? "x" : word;
-    })
-    .join("/");
+interface Address {
+  method: string;
+  path: string;
+  /** What `overlap` compares: `path` with `{}` for each pattern, as `:id{}` for `:id{[0-9]+}`. */
+  segments: string[];
 }
 
-const routesOf = (entries: readonly ForkRoutesEntry[]): RouterRoute[] =>
-  forkRoutes(server.services, undefined, entries).routes;
+const address = ({ method, path }: RouterRoute, compared = path): Address => ({
+  method,
+  path,
+  segments: compared.replaceAll(/\{.+?\}(?=[/?]|$)/g, "{}").split("/"),
+});
 
-/**
- * The entries' addresses that take one of `taken` away, as `GET /a/:b takes GET /a/c`. Hono's own
- * router says which. An address that takes only some values, as `:id{[0-9]+}`, counts as taking all.
- */
-function conflicts(
-  entries: readonly ForkRoutesEntry[],
-  taken = upstream,
-  madeIds: readonly string[] = MADE_IDS,
-): string[] {
-  const { router } = new Hono();
-  const paths = new Set<string>();
-  for (const route of routesOf(entries)) {
-    const path = route.path.replaceAll(/\{.+?\}(?=[/?]|$)/g, "{.+}");
-    router.add(route.method, path, [route.handler, route]);
-    paths.add(path);
-  }
-  const found = taken.flatMap(({ method, path }) => {
-    const methods = method === "ALL" ? METHODS.map((name) => name.toUpperCase()) : [method];
-    return [...new Set([...paths].map((own) => asked(path, own, madeIds)))].flatMap((address) =>
-      methods.flatMap((name) =>
-        router
-          .match(name, address)[0]
-          .map(([[, own]]) => `${own.method} ${own.path} takes ${method} ${path}`),
-      ),
-    );
-  });
+/** Upstream makes these ids itself, so no word of the fork can be one. */
+const MADE_ID = /^\/(projects|sessions)\/:\w+/;
+
+const upstreamAddress = (route: RouterRoute): Address =>
+  address(route, route.path.replace(MADE_ID, "/$1/(id)"));
+
+const addressesOf = (entries: readonly ForkRoutesEntry[]): Address[] =>
+  forkRoutes(server.services, undefined, entries).routes.map((route) => address(route));
+
+// A parameter with a pattern counts as taking everything, because `{.+}` takes a slash too.
+const takesMore = (segment: string) => segment === "*" || segment.includes("{");
+const mayBeMissing = (segment: string) => segment === "*" || segment.endsWith("?");
+const takesAnyWord = (segment: string) => segment.startsWith(":") || takesMore(segment);
+
+/** Whether one address can match both. */
+function overlap(left: readonly string[], right: readonly string[]): boolean {
+  const [one, ...afterOne] = left;
+  const [other, ...afterOther] = right;
+  if (one !== undefined && mayBeMissing(one) && overlap(afterOne, right)) return true;
+  if (other !== undefined && mayBeMissing(other) && overlap(left, afterOther)) return true;
+  if (one === undefined || other === undefined) return one === other;
+  if (takesMore(one) && overlap(left, afterOther)) return true;
+  if (takesMore(other) && overlap(afterOne, right)) return true;
+  return (
+    (one === other || takesAnyWord(one) || takesAnyWord(other)) && overlap(afterOne, afterOther)
+  );
+}
+
+/** The entries' addresses that take one of `taken` away, as `GET /a/:b takes GET /a/c`. */
+function conflicts(entries: readonly ForkRoutesEntry[], taken = upstream): string[] {
+  const own = addressesOf(entries);
+  const found = taken.flatMap(({ method, path, segments }) =>
+    own
+      .filter((mine) => mine.method === method || [mine.method, method].includes("ALL"))
+      .filter((mine) => overlap(mine.segments, segments))
+      .map((mine) => `${mine.method} ${mine.path} takes ${method} ${path}`),
+  );
   // Each handler of an address is a route of its own.
   return [...new Set(found)];
 }
 
-/** The addresses that an entry takes from another one. */
+/** The addresses that an entry takes from a later one. */
 const shared = (entries: readonly ForkRoutesEntry[]): string[] =>
-  entries.flatMap((own) =>
-    conflicts([own], routesOf(entries.filter((other) => other !== own)), []),
-  );
+  entries.flatMap((own, index) => conflicts([own], addressesOf(entries.slice(index + 1))));
 
 const entry = (routes: Hono): ForkRoutesEntry => ({ name: "Test", routes: () => routes });
 const answer = async () => new Response("fork");
@@ -131,9 +128,14 @@ describe("the addresses of the fork's routes", () => {
     expect(shared([sibling, entry(new Hono().get("/fork-test/a", answer))])).toEqual([]);
     const summary = entry(new Hono().get("/projects/:id/summary", answer));
     const report = entry(new Hono().get("/projects/all/:report", answer));
-    expect(shared([summary, report])).toContain(
-      "GET /projects/all/:report takes GET /projects/:id/summary",
-    );
+    expect(shared([summary, report])).toEqual([
+      "GET /projects/:id/summary takes GET /projects/all/:report",
+    ]);
+    const files = entry(new Hono().get("/fork-test/:path{.+}/a", answer));
+    const deep = entry(new Hono().get("/fork-test/b/c/:rest", answer));
+    expect(shared([files, deep])).toEqual([
+      "GET /fork-test/:path{.+}/a takes GET /fork-test/b/c/:rest",
+    ]);
   });
 
   it("can be made while no service of the fork is available", () => {
@@ -192,8 +194,8 @@ describe("the addresses of the fork's routes", () => {
       .get("/fork-test", answer)
       .get("/fork-test/:id{[0-9]+}", answer)
       .use("/fork-test/*", answer)
-      .get("/projects/:projectId{[^/]+}/fork-test", answer)
-      // In `MADE_IDS`.
+      .get("/projects/:projectId/fork-test", answer)
+      // In the place of an id that upstream makes.
       .get("/projects/fork-test", answer)
       .delete("/settings", answer);
     expect(conflicts([entry(own)])).toEqual([]);
