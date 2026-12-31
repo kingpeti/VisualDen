@@ -12,6 +12,7 @@ import { Hono } from "hono";
 import { WebSocketServer } from "ws";
 import { contentSecurityPolicy } from "./content-security";
 import { type Database, openDatabase } from "./db/client";
+import { openSafely } from "./db/safe-start.fork";
 import { EventStore } from "./events/store";
 import type { ExecutionBackend } from "./execution/backend";
 import { DockerBackend } from "./execution/docker/backend";
@@ -209,7 +210,7 @@ async function startOwnedServer(
   owner: DatabaseSync,
 ): Promise<RunningServer> {
   const log = opts.log ?? (() => {});
-  const database = openDatabase(paths.db, opts.migrationsDir);
+  const database = await openSafely(openDatabase, paths, opts.migrationsDir);
   const store = new EventStore(database.db);
   const settings = new SettingsStore(paths.settings);
   if (settings.reset) reportFileReset(settings.reset, FILE_RESET_NOTICES.settings, { store, log });

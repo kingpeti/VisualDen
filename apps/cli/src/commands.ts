@@ -15,6 +15,7 @@ import {
 } from "@codeden/server";
 import { DEFAULT_PORT, HELP, type ParsedCli } from "./args";
 import { doctor } from "./doctor";
+import { forkCommand } from "./fork-commands.fork";
 import type { LaunchInfo } from "./launcher";
 import { networkCommand, passwordCommand } from "./network-command";
 import { openBrowser } from "./open-browser";
@@ -67,8 +68,7 @@ export async function runCommand(args: string[], parsed: ParsedCli): Promise<num
     return 1;
   }
   if (command && !service) {
-    console.error(`Unknown command "${command}".\n\n${HELP}`);
-    return 2;
+    return forkCommand(positionals, home, `Unknown command "${command}".\n\n${HELP}`);
   }
 
   const paths = ensureHome(home);

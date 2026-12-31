@@ -19,7 +19,7 @@ From ta1kun's fork, among others:
 - Claude sessions without settings hooks and plugins, per project
 - more questions before an agent reaches SSH keys and AWS credentials
 
-VisualDen's own work has just begun: so far it can be installed beside CodeDen, tests changes on Windows too, and keeps count of how far it moves away from CodeDen. [FORK.md](FORK.md) describes each feature, the rules and how the fork is kept up to date.
+VisualDen's own work has just begun: so far it can be installed beside CodeDen, keeps checked copies of its database, tests changes on Windows too, and keeps count of how far it moves away from CodeDen. [FORK.md](FORK.md) describes each feature, the rules and how the fork is kept up to date.
 
 ## Run it
 

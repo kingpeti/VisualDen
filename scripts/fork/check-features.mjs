@@ -25,6 +25,8 @@ const LISTS = {
   cards: "apps/web/src/routes/settings.fork.tsx",
   client: "apps/web/src/lib/api/fork-api.fork.ts",
   mock: "apps/web/src/lib/api/mock/fork-api.fork.ts",
+  commands: "apps/cli/src/commands.fork.ts",
+  server: "apps/server/src/index.fork.ts",
 };
 
 /** @type {{ name: string, anchors: [file: string, text: string, list?: string][] }[]} */
@@ -95,6 +97,8 @@ export const FEATURES = [
       ["apps/web/src/lib/api/client.ts", "readonly fork: ForkClientApi", LISTS.client],
       ["apps/web/src/lib/api/http-client.ts", "...httpForkApi(http)", LISTS.client],
       ["apps/web/src/lib/api/mock/index.ts", "...mockForkApi(world)", LISTS.mock],
+      ["apps/cli/src/commands.ts", "return forkCommand(positionals, home", LISTS.commands],
+      ["apps/server/src/index.ts", 'export * from "./index.fork"', LISTS.server],
       [LISTS.services, "export const FORK_SERVICES"],
       [LISTS.routes, "export const FORK_ROUTES"],
       [LISTS.schemas, 'export * from "./settings.fork"'],
@@ -104,6 +108,7 @@ export const FEATURES = [
       [LISTS.cards, "export const FORK_CARDS"],
       [LISTS.client, "export function httpForkApi"],
       [LISTS.mock, "export function mockForkApi"],
+      [LISTS.commands, "export const FORK_COMMANDS"],
     ],
   },
   {
@@ -146,6 +151,27 @@ export const FEATURES = [
       ["apps/web/src/components/shell/logo.tsx", "MARK_PATH"],
       ["scripts/fork/smoke-package.mjs", "pack-cli.mjs"],
       ["scripts/fork/identity.test.mjs", "const UPSTREAM"],
+    ],
+  },
+  {
+    name: "Database backups",
+    anchors: [
+      ["apps/server/src/server.ts", "await openSafely(openDatabase, paths"],
+      ["apps/server/src/db/safe-start.fork.ts", "await settleRestored("],
+      ["apps/server/src/db/backup.fork.ts", "quick_check"],
+      ["apps/server/src/db/restore.fork.ts", "killSwitch: true"],
+      ["apps/server/src/db/restored-cleanup.fork.ts", "stopEverything(settings)"],
+      ["apps/server/src/realtime/hub.ts", "head - fromSeq > RESTORED_GAP"],
+      [
+        "apps/server/src/services/orchestration/orchestration-service.ts",
+        "isNoNews(this.deps.db, pr, s, at)",
+      ],
+      ["apps/desktop/src/main/connection.ts", 'from "./server-process.fork"'],
+      [LISTS.server, "restoreCopy"],
+      [LISTS.services, "DATABASE_BACKUPS"],
+      [LISTS.routes, "databaseBackupRoutes"],
+      [LISTS.commands, 'name: "backup"'],
+      [LISTS.cards, "BackupCard"],
     ],
   },
   // From ta1kun's fork.
