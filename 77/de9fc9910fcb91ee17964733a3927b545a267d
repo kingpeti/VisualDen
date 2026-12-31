@@ -1,0 +1,21 @@
+FORK.md
+  s_0203e75f5d36a4::t_c31b8c359bb4cb 276-278
+apps/server/test/fork-addresses.fork.test.ts
+  s_0203e75f5d36a4::t_13d65e7d46e56b 60,67,79-80,82,154-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "77de9fc9910fcb91ee17964733a3927b545a267d",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
