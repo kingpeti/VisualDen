@@ -76,6 +76,13 @@ it("takes only the session's own variable for its folder", () => {
   expect(classifyCommand(command, session("/data/own"))).toMatchObject(asks);
 });
 
+it("knows that a search without a path starts in the current folder", () => {
+  const ctx = { ...session("/data/own"), cwd: "/home/me" };
+  for (const command of ["rg --hidden token", "grep -r token"])
+    expect(classifyCommand(command, ctx), command).toMatchObject(asks);
+  expect(assessClaudeTool("Grep", { pattern: "token" }, ctx)).toMatchObject(asks);
+});
+
 it("finds a way out of the session's folder behind a brace", () => {
   // Outside the data folder, where upstream's rule for the session's own folder says nothing.
   const ctx = { ...session("/data/own"), cwd: "/home/me/project" };

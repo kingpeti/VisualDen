@@ -62,7 +62,8 @@ export function reachesOtherHome<Walk extends { roots: string[] }>(
   reaches: (walk: Walk, ctx: PathContext) => string | undefined,
 ): string | undefined {
   const others = otherHomes(ctx);
-  return walk.roots.find((root) => {
+  // Without a path a search starts in the current folder, as upstream's rules know.
+  return (walk.roots.length > 0 ? walk.roots : ["."]).find((root) => {
     // `{$CODEDEN_HOME/../x,y}`: the variable stands at the start of a path only once they are apart.
     const roots = braceAlternatives(root).map((path) => withOwnHome(path, ctx.codedenHome ?? ""));
     return others.some((other) => reaches({ ...walk, roots }, other) !== undefined);
