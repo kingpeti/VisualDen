@@ -60,7 +60,7 @@ test("M1 flow with the Fake provider", async ({ page }) => {
     await expect(page).toHaveURL(/\/projects\/[^/]+\/new$/);
     await expect(page.getByTestId("new-session")).toBeVisible();
     await page.goto(page.url().replace(/\/new$/, ""));
-    await expect(page.getByRole("heading", { name: "demo-repo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "demo-repo", exact: true })).toBeVisible();
   });
 
   await test.step("a new project gets the starter automations, all off", async () => {
