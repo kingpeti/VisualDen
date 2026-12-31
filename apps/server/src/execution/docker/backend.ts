@@ -10,6 +10,7 @@ import {
   type SandboxSummary,
   sandboxRefFor,
 } from "@codeden/contracts";
+import { SLUG } from "@codeden/contracts/identity";
 import { type ExecLinkConfig, execLink } from "../../runner/transport-exec";
 import { type Exec, type ExecResult, resolveExecutable, runTool } from "../../services/exec";
 import { BackendError, type ExecutionBackend } from "../backend";
@@ -78,7 +79,7 @@ export function installId(home: string): string {
 
 /** The container name for a runner record: `codeden-<record id>`. */
 export function containerNameFor(recordId: string): string {
-  return `codeden-${recordId}`;
+  return `${SLUG}-${recordId}`;
 }
 
 /**

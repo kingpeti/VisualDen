@@ -6,6 +6,7 @@ import {
   SetNetworkPasswordResponse,
   SignInError,
 } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { ApiRequestError, type Fetcher } from "./http";
 
 /** Network access (§15.1): the switch, the password and signed-in devices. */
@@ -75,7 +76,11 @@ export function httpAuthApi(origin: string): AuthApi {
           body: JSON.stringify({ password }),
         });
       } catch {
-        throw new SignInFailure("network", "Can't reach CodeDen. Is the computer awake?", null);
+        throw new SignInFailure(
+          "network",
+          `Can't reach ${PRODUCT_NAME}. Is the computer awake?`,
+          null,
+        );
       }
       if (res.ok) return;
       const body = SignInError.safeParse(await res.json().catch(() => null));

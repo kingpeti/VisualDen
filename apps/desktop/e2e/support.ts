@@ -15,11 +15,11 @@ const root = resolve(import.meta.dirname, "..");
 /** The unpacked app electron-builder made for this OS (`pnpm desktop:build`). */
 export function unpackedApp(): string {
   const candidates = {
-    win32: [join(root, "release", "win-unpacked", "CodeDen.exe")],
+    win32: [join(root, "release", "win-unpacked", "VisualDen.exe")],
     darwin: ["mac-arm64", "mac", "mac-universal"].map((d) =>
-      join(root, "release", d, "CodeDen.app", "Contents", "MacOS", "CodeDen"),
+      join(root, "release", d, "VisualDen.app", "Contents", "MacOS", "VisualDen"),
     ),
-    linux: [join(root, "release", "linux-unpacked", "codeden")],
+    linux: [join(root, "release", "linux-unpacked", "visualden")],
   }[process.platform as "win32" | "darwin" | "linux"];
   const found = candidates?.find((c) => existsSync(c));
   if (!found) throw new Error("No unpacked app: run `pnpm desktop:build` first");

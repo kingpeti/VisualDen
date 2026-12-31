@@ -1,4 +1,5 @@
 import type { HomeView, Snapshot } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, Loader2, Mic, Volume2 } from "lucide-react";
@@ -223,7 +224,7 @@ export function SetupPage() {
               className={cn("mb-4 size-12", step === VIEW && "[@media(max-height:44rem)]:hidden")}
             />
             <h1 className="text-2xl font-semibold tracking-tight">
-              {step === VIEW ? "How would you like to work?" : "Welcome to CodeDen"}
+              {step === VIEW ? "How would you like to work?" : `Welcome to ${PRODUCT_NAME}`}
             </h1>
             <p className="mt-1.5 max-w-md text-sm text-muted-foreground">{intro}</p>
           </div>

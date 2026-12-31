@@ -5,6 +5,7 @@ import {
 } from "@codeden/contracts";
 import { PRIVATE_MCP_CONFIG_NAME, PRIVATE_MCP_FOLDER_PREFIX } from "../util/private-mcp-config";
 import type { RiskAssessment } from "./assessment";
+import { touchesOtherHome } from "./other-homes.fork";
 import {
   homeOf,
   isInside,
@@ -157,7 +158,8 @@ export function agentPattern(abs: string, ctx: PathContext): RegExp | undefined 
  * relative paths resolve as in the shell. The home itself is always compared literally.
  */
 export function touchesCodedenCredentials(target: string, ctx: PathContext): boolean {
-  if (!ctx.codedenHome || !target.trim()) return false;
+  const known = touchesOtherHome(target, ctx, touchesCodedenCredentials);
+  if (known !== undefined) return known;
   const abs = resolvePattern(target, ctx);
   const guarded = guardedPaths(ctx);
   if (guarded.some((p) => samePath(p, abs, ctx))) return true;
@@ -231,6 +233,7 @@ function fixedFolder(abs: string, ctx: PathContext): string | undefined {
 export function touchesCodedenHome(target: string, ctx: PathContext): boolean {
   const home = ctx.codedenHome;
   if (!home || !target.trim()) return false;
+  if (touchesOtherHome(target, ctx, touchesCodedenHome)) return true;
   const abs = resolvePattern(target, ctx);
   const folder = fixedFolder(abs, ctx);
   const fixed = folder ?? abs;

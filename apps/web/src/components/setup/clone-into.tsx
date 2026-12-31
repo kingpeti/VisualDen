@@ -1,3 +1,4 @@
+import { CLONE_FOLDER } from "@codeden/contracts/identity";
 import { FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { useSettings } from "@/components/settings/settings-ui";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FolderBrowser } from "./folder-browser";
 
 /** Where clones go when no Clone folder is set (the server's default). */
-export const DEFAULT_CLONE_DIR = "~/codeden-projects";
+export const DEFAULT_CLONE_DIR = `~/${CLONE_FOLDER}`;
 
 /** The folder a clone of `cloneUrl` gets, named as the server names it; null when unknown. */
 export function repoFolderName(cloneUrl: string | null): string | null {

@@ -17,8 +17,10 @@ import {
   meetsMinNodeVersion,
   RunnerLinkExit,
 } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { HELP, type ParsedCli, parseCli } from "./args";
 import { homeFromArgs } from "./launcher";
+import { showHomeHint } from "./old-home.fork";
 
 /**
  * `codeden runner-link`: splice this process's stdin and stdout to the runner in `home`
@@ -63,13 +65,14 @@ async function main(): Promise<number> {
   }
   if (!meetsMinNodeVersion(process.versions.node)) {
     console.error(
-      `CodeDen needs Node.js ${MIN_NODE_VERSION} or newer (found ${process.versions.node}).`,
+      `${PRODUCT_NAME} needs Node.js ${MIN_NODE_VERSION} or newer (found ${process.versions.node}).`,
     );
     return 1;
   }
   if (positionals[0] === "runner-link") {
     return runnerLinkCommand(homeFromArgs(args), positionals.length > 1);
   }
+  showHomeHint(args);
   const { runCommand } = await import("./commands");
   return runCommand(args, parsed);
 }

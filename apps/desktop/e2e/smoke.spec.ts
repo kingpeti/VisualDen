@@ -128,7 +128,7 @@ test("the desktop app starts, bridges, tracks, follows links and quits cleanly",
   await test.step("the tray reads live counts from the server", async () => {
     await expect
       .poll(() => hook(app as ElectronApplication, "trayLabels"), { timeout: 30_000 })
-      .toEqual(expect.arrayContaining(["No agents running", "Open CodeDen", "Quit CodeDen"]));
+      .toEqual(expect.arrayContaining(["No agents running", "Open VisualDen", "Quit VisualDen"]));
     expect(await (await api("/api/activity")).json()).toEqual({ running: 0, waiting: 0, inbox: 0 });
     expect(await hook(app as ElectronApplication, "keepAwake")).toBe(false);
   });
@@ -191,10 +191,10 @@ test("the desktop app starts, bridges, tracks, follows links and quits cleanly",
     await page.keyboard.press("Escape");
   });
 
-  await test.step("a codeden:// link from a second launch opens in this window", async () => {
+  await test.step("a visualden:// link from a second launch opens in this window", async () => {
     // Linux CI has no setuid sandbox helper, so every launch needs --no-sandbox, not just the first.
     const extra = process.platform === "linux" ? ["--no-sandbox"] : [];
-    const second = spawnSync(exe, ["--home", home, ...extra, "codeden://inbox"], {
+    const second = spawnSync(exe, ["--home", home, ...extra, "visualden://inbox"], {
       env,
       timeout: 60_000,
     });

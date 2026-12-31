@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { isFactoryMode, messageFrom, type Session } from "@codeden/contracts";
+import { CLONE_FOLDER } from "@codeden/contracts/identity";
 import { createImageEngineRegistry, type ImageEngineRegistry } from "@codeden/providers";
 import type { Db } from "../db/client";
 import type { EventStore } from "../events/store";
@@ -83,6 +84,7 @@ import { SetupService } from "./setup/setup-service";
 import { execLocate, type Locate } from "./setup/tool-lookup";
 import { CliUpdateService } from "./updates/cli-updates";
 import { DesktopUpdateService } from "./updates/desktop";
+import { ownUpdates } from "./updates/own-updates.fork";
 import { notesSources, updateRegistry } from "./updates/registry";
 import { type SelfUpdateHost, UpdateService, type Updates } from "./updates/service";
 import { UploadStore } from "./uploads";
@@ -260,7 +262,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       oneShot: runnerOneShot(opts.runner),
     });
   const gitea = giteaWiring(exec);
-  const projectsDir = opts.projectsDir ?? join(userHome, "codeden-projects");
+  const projectsDir = opts.projectsDir ?? join(userHome, CLONE_FOLDER);
   const projects = new ProjectService({
     db: opts.db,
     store: opts.store,
@@ -680,7 +682,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       settings: () => opts.settings.get(),
       log: opts.log,
     }),
-    updates: createUpdates(opts),
+    updates: ownUpdates(createUpdates(opts)),
     cliUpdates: new CliUpdateService({
       setup,
       exec,

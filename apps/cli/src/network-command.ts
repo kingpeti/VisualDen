@@ -6,6 +6,7 @@ import {
   passwordProblem,
   SetNetworkPasswordResponse,
 } from "@codeden/contracts";
+import { DEFAULT_PORT, PRODUCT_NAME, SLUG } from "@codeden/contracts/identity";
 import {
   ensureHome,
   ensureInstallToken,
@@ -18,8 +19,6 @@ import {
   TrustedOriginError,
 } from "@codeden/server";
 import { findRunningServer } from "./running";
-
-const DEFAULT_PORT = 4317;
 
 /**
  * The home's network access file, used while CodeDen is not running. A damaged file is kept
@@ -129,12 +128,12 @@ export async function passwordCommand(home: string, opts: { generate: boolean })
   return 0;
 }
 
-const NETWORK_USAGE = `Usage: codeden network [on [--loopback-only] | off]
-       codeden network origin add <https-url> | remove <https-url> | list`;
+const NETWORK_USAGE = `Usage: ${SLUG} network [on [--loopback-only] | off]
+       ${SLUG} network origin add <https-url> | remove <https-url> | list`;
 
 function printOrigins(origins: readonly string[]): void {
   if (origins.length === 0) {
-    console.log("No trusted origins. Add one with: codeden network origin add https://<host>");
+    console.log(`No trusted origins. Add one with: ${SLUG} network origin add https://<host>`);
     return;
   }
   console.log("Trusted origins (a reverse proxy on this computer, e.g. Tailscale Serve):");
@@ -151,16 +150,20 @@ function printStatus(status: {
   trustedOrigins: readonly string[];
 }): void {
   if (status.enabled && status.listening === "loopback" && status.loopbackOnly) {
-    console.log("Network access is on, loopback only: CodeDen listens on 127.0.0.1 and is");
+    console.log(`Network access is on, loopback only: ${PRODUCT_NAME} listens on 127.0.0.1 and is`);
     console.log("reachable only through a trusted origin (the proxy on this computer).");
   } else if (status.enabled && status.listening === "loopback") {
-    console.log("Network access is on, but CodeDen is listening on 127.0.0.1 only right now");
+    console.log(
+      `Network access is on, but ${PRODUCT_NAME} is listening on 127.0.0.1 only right now`,
+    );
     console.log("(the wider bind did not happen). Check the server's log.");
   } else if (status.enabled) {
-    console.log("Network access is on. Open CodeDen on your phone at:");
+    console.log(`Network access is on. Open ${PRODUCT_NAME} on your phone at:`);
     printAddresses(status.addresses);
   } else {
-    console.log("Network access is off: CodeDen only answers on this computer (127.0.0.1).");
+    console.log(
+      `Network access is off: ${PRODUCT_NAME} only answers on this computer (127.0.0.1).`,
+    );
   }
   printOrigins(status.trustedOrigins);
 }
@@ -255,7 +258,7 @@ export async function networkCommand(
   if (viaServer) {
     if (!viaServer.ok) {
       console.error(errorMessage(viaServer.body));
-      if (viaServer.status === 400) console.error("Run: codeden password");
+      if (viaServer.status === 400) console.error(`Run: ${SLUG} password`);
       return 1;
     }
     printStatus(NetworkStatus.parse(viaServer.body));
@@ -267,7 +270,7 @@ export async function networkCommand(
     console.log(
       `Network access is ${store.enabled && store.passwordSet ? "on" : "off"}${
         store.loopbackOnly ? ", loopback only" : ""
-      } (CodeDen is not running).`,
+      } (${PRODUCT_NAME} is not running).`,
     );
     printOrigins(store.trustedOrigins);
     return 0;
@@ -277,16 +280,16 @@ export async function networkCommand(
     store.setEnabled(action === "on");
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error("Run: codeden password");
+    console.error(`Run: ${SLUG} password`);
     return 1;
   }
   if (action === "on" && loopbackOnly) {
-    console.log("Network access is on, loopback only. When CodeDen starts it listens on");
+    console.log(`Network access is on, loopback only. When ${PRODUCT_NAME} starts it listens on`);
     console.log(
-      "127.0.0.1 and answers only through a trusted origin (codeden network origin add).",
+      `127.0.0.1 and answers only through a trusted origin (${SLUG} network origin add).`,
     );
   } else if (action === "on") {
-    console.log("Network access is on. When CodeDen starts it will answer on:");
+    console.log(`Network access is on. When ${PRODUCT_NAME} starts it will answer on:`);
     printAddresses(listAddresses(DEFAULT_PORT));
   } else {
     console.log("Network access is off.");

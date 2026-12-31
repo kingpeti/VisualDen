@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import {
   Bot,
   Check,
@@ -69,7 +70,7 @@ function Projects({
   return (
     <div className="flex w-64 shrink-0 flex-col gap-px border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
       <div className="mb-3 flex h-8 items-center gap-2.5 px-2 text-sm font-semibold">
-        <Logo className="size-6" /> CodeDen
+        <Logo className="size-6" /> {PRODUCT_NAME}
       </div>
       <div
         className={cn(row, "mb-1 border border-sidebar-border bg-sidebar-accent/60 font-medium")}

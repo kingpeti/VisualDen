@@ -1,4 +1,5 @@
 import type { DenSnapshot, Snapshot } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { blockingVerb } from "@/components/shell/live-effects";
@@ -12,7 +13,7 @@ import { onLiveEvent } from "@/lib/realtime";
 import { startReadAloud } from "@/lib/voice/read-aloud";
 import { isAskedHere } from "./live/elsewhere";
 
-const TITLE = "The Den · CodeDen";
+const TITLE = `The Den · ${PRODUCT_NAME}`;
 
 /**
  * The cues of the full app that make sense here (§11.1): the badge, the favicon and the title for
@@ -50,7 +51,7 @@ export function useDenAttention(
         const settings = queryClient.getQueryData<Snapshot>(snapshotKey)?.settings.notifications;
         if (!settings?.browser || platform.isFocused()) return;
         const { id, kind, title, sessionId } = env.payload.item;
-        platform.notify(blockingVerb[kind] ?? "CodeDen", {
+        platform.notify(blockingVerb[kind] ?? PRODUCT_NAME, {
           body: title,
           tag: id,
           onClick: () => openItem(sessionId),

@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Arch, build, Platform } from "electron-builder";
-import config, { keyringBinary } from "../electron-builder.config.mjs";
+import config, { keyringBinary } from "../electron-builder.fork.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const { values } = parseArgs({

@@ -1,4 +1,5 @@
 import type { SecretKey } from "@codeden/contracts";
+import { SLUG } from "@codeden/contracts/identity";
 
 /**
  * Secrets in the OS keychain (§6), e.g. an optional ElevenLabs key. Values never go to files,
@@ -40,7 +41,7 @@ export class KeyringSecretStore implements SecretStore {
 
   constructor(
     private readonly Entry: EntryCtor,
-    private readonly service = "codeden",
+    private readonly service = SLUG,
   ) {}
 
   async get(key: SecretKey): Promise<string | null> {

@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { TERMINAL_CONTROL_PREFIX } from "@codeden/contracts";
 import WebSocket from "ws";
 import { type RunningServer, type StartServerOptions, startServer } from "../src";
+import { imageName } from "../src/execution/docker/args";
 import { DockerBackend } from "../src/execution/docker/backend";
 import { type Exec, runTool } from "../src/services/exec";
 import { listSessionFiles } from "../src/services/files/session-files";
@@ -534,7 +535,7 @@ async function main(): Promise<void> {
   });
 
   await step("no secret in docker inspect, the image, the container's env or the logs", () => {
-    const image = `codeden-runner:${record?.imageVersion}`;
+    const image = imageName(`${record?.imageVersion}`);
     const places: Record<string, string> = {
       "docker inspect": docker("inspect", container),
       "image inspect": docker("image", "inspect", image),
