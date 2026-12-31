@@ -322,7 +322,7 @@ async function startOwnedServer(
   const stopBrowserEvents = services.browser.agentActivity.onChange((sessionId, acting) =>
     hub.broadcastBrowser(sessionId, acting),
   );
-  services.updates.start();
+  services.fork.startAfter(services.updates, hub);
 
   let baseOrigins = new Set<string>();
   const app = new Hono();
@@ -471,6 +471,7 @@ async function startOwnedServer(
 
   async function close(closeOpts: { stopRunner?: boolean } = {}): Promise<void> {
     closing ??= (async () => {
+      await services.fork.stop();
       services.lifecycle.stop();
       services.orchestration.stop();
       services.github.stop();

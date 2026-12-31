@@ -3,6 +3,7 @@ import { AutonomyLevel, ModelSpeed, ProviderId, QuietHours, ReasoningEffort } fr
 import { DenSettings } from "./den";
 import { DEFAULT_ATTACHMENT_LIMIT_MB, MAX_ATTACHMENT_LIMIT_MB } from "./input";
 import { PhoneNotificationSettings } from "./phone-notifications";
+import { ForkSettings } from "./settings.fork";
 import { TokenSaverSettings } from "./token-saver";
 import { UpdateMode } from "./updates";
 import { DictationEngine, WhisperModelId } from "./voice-api";
@@ -102,6 +103,7 @@ const CustomModelList = z
  */
 export const Settings = z.object({
   schemaVersion: z.literal(1).default(1),
+  fork: ForkSettings.prefault({}),
   appearance: z
     .object({
       theme: z.enum(["system", "dark", "light"]).default("dark"),

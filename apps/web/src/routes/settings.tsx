@@ -43,6 +43,7 @@ import { platform } from "@/lib/platform";
 import { useSnapshot } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "./page-header";
+import { withForkCards } from "./settings-cards.fork";
 
 function About() {
   // The server's version (the web bundle's constant may be older after a relabelled build).
@@ -245,7 +246,7 @@ export function SettingsPage({ section }: { section: string }) {
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
           <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
-            {active?.render()}
+            {withForkCards(active)}
           </div>
         </div>
       </div>

@@ -31,6 +31,7 @@ import { TutorialStore } from "./factory/tutorial/store";
 import { TutorialService } from "./factory/tutorial/tutorial-service";
 import { FILE_RESET_NOTICES, reportFileReset } from "./file-reset-notice";
 import { ConfigFiles } from "./files/config-files";
+import { type ForkServices, withForkServices } from "./fork-services.fork";
 import { createGitBroker, type GitBroker } from "./git-broker";
 import { giteaWiring, projectForgeOf } from "./gitea/wiring";
 import { GithubService, type GithubServiceDeps } from "./github/github-service";
@@ -158,6 +159,7 @@ export interface ServicesOptions {
 
 /** Every application service, wired together. Routes and the realtime hub use these. */
 export interface AppServices {
+  fork: ForkServices;
   db: Db;
   store: EventStore;
   settings: SettingsStore;
@@ -628,7 +630,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     ...opts.unwatchedApprovals,
     log: opts.log,
   });
-  const services: AppServices = {
+  const services: AppServices = withForkServices(opts.log, {
     db: opts.db,
     store: opts.store,
     settings: opts.settings,
@@ -781,9 +783,9 @@ export function createServices(opts: ServicesOptions): AppServices {
     tools: undefined as unknown as ToolRegistry,
     workspaceFs: (session) =>
       workspaceFsFor({ runner: opts.runner, runners, home: opts.paths.home }, session),
-  };
+  });
   services.tools = new ToolRegistry(allTools, services, opts.log);
-  return services;
+  return services.fork.create(services);
 }
 
 /** The built-in image engines, reading Gemini and OpenAI keys from the OS keychain. */

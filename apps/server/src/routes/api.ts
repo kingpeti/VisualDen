@@ -28,6 +28,7 @@ import { browserRoutes, sessionBrowserRoutes } from "./browser";
 import { denRoutes } from "./den";
 import { executionRoutes } from "./execution";
 import { factoryRoutes, projectFactoryRoutes } from "./factory";
+import { forkRoutes } from "./fork-routes.fork";
 import { giteaForkRoutes } from "./gitea.fork";
 import { githubRoutes, projectGithubRoutes, prRoutes, sessionGithubRoutes } from "./github";
 import { imageRoutes } from "./images";
@@ -113,6 +114,7 @@ export function createApi(ctx: ApiContext) {
         c.json(sessionSnapshot(s, c.req.param("id"), c.req.valid("query"))),
       )
       .route("/", giteaForkRoutes(s))
+      .route("/", forkRoutes(s, ctx.log))
       .route("/projects", projectRoutes(s))
       .route("/execution", executionRoutes(s))
       .route("/projects", projectGithubRoutes(s))
