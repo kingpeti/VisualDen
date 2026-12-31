@@ -1,0 +1,24 @@
+scripts/fork/footprint.json
+  s_e52aebe0a02014::t_ece3d7dd874ed3 133
+  s_e52aebe0a02014::t_bda4e549fd546e 136
+apps/web/e2e/m3b.spec.ts
+  s_e52aebe0a02014::t_329b1a6b495136 60
+apps/web/e2e/m1.spec.ts
+  s_e52aebe0a02014::t_a7c4cc8ad33b93 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f11983ac1a5276a284dd2b1838a69bd9ba7931a",
+  "prompts": {},
+  "sessions": {
+    "s_e52aebe0a02014": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e6626-70c8-4a4a-ad74-3cf03de51d7c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
