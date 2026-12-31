@@ -19,7 +19,7 @@ From ta1kun's fork, among others:
 - Claude sessions without settings hooks and plugins, per project
 - more questions before an agent reaches SSH keys and AWS credentials
 
-VisualDen's own work has just begun: so far it tests changes on Windows too, and keeps count of how far it moves away from CodeDen. [FORK.md](FORK.md) describes each feature, the rules and how the fork is kept up to date.
+VisualDen's own work has just begun: so far it can be installed beside CodeDen, tests changes on Windows too, and keeps count of how far it moves away from CodeDen. [FORK.md](FORK.md) describes each feature, the rules and how the fork is kept up to date.
 
 ## Run it
 
@@ -30,16 +30,26 @@ git clone https://github.com/kingpeti/VisualDen.git
 cd VisualDen
 pnpm install
 pnpm build
-node apps/cli/dist/cli.js --home ../visualden-data --port 4417
+node apps/cli/dist/cli.js
 ```
 
-It opens in the browser. `--home` and `--port` keep it apart from CodeDen: without them it still uses CodeDen's own data folder (`~/.codeden`) and port (4317), so never leave them out on a computer where CodeDen is installed. Keys saved in the settings are the exception: both apps keep them under the same name in the system's keychain, so a change in one changes the other.
+It opens in the browser, on port 4417. Its data is in `~/.visualden`, and new clones go to `~/visualden-projects`. If you started it with `--home ../visualden-data`, as this page said before, your data is still there: keep adding that option, also to `stop`. Only the keys saved in the settings have to be entered once more. Where the app's own texts say `visualden`, type `node apps/cli/dist/cli.js`: the command itself comes with the first release.
 
-To update, stop it with `node apps/cli/dist/cli.js stop --home ../visualden-data` (Ctrl+C leaves the part that runs the agents alive), run `git pull`, `pnpm install` and `pnpm build`, and start it again. The app announces CodeDen's releases, not VisualDen's: such a version comes with `git pull` only after VisualDen has taken it over. Don't use `npx codeden`: it starts the official CodeDen.
+To update, stop it with `node apps/cli/dist/cli.js stop` (Ctrl+C leaves the part that runs the agents alive), run `git pull`, `pnpm install` and `pnpm build`, and start it again. It has no releases yet, so it offers no updates by itself. Don't use `npx codeden`: it starts the official CodeDen. There is no `npx visualden`.
+
+## Beside the official CodeDen
+
+Both can be installed and run at the same time. Data, port, links, icon and the keys saved in the settings are separate.
+
+- **To go on with CodeDen's data,** quit CodeDen and run VisualDen's `stop` with `--home` and the full path of the `.codeden` folder, which ends what CodeDen left running. Then make a copy of the folder as a backup, and start VisualDen with the same `--home`. Only do it with a VisualDen that isn't older than that CodeDen, and don't open the folder with CodeDen afterwards: a newer program changes the database. Saved keys have to be entered again.
+- **Don't use a copy of `.codeden` as `.visualden`.** The copy names CodeDen's running programs and containers, and each app would stop the other's.
+- **One project in both:** its `.codeden/` files and `codeden/...` branches are shared. Its factory and its automations may be on in one of the two only, because both answer to the same issues, and only one of them may work in the project's own folder.
+- **Agents:** VisualDen asks before its agents touch CodeDen's data. The official CodeDen doesn't know VisualDen's folder, so it doesn't ask there.
+- **`CODEDEN_HOME`** is read by both. Don't set it for the whole system.
 
 ## Documentation
 
-The documents in `docs/` come from CodeDen and describe the app that VisualDen builds on. Where they tell you to download or install something, they mean the official CodeDen; where they ask you to open an issue, open it [in VisualDen](https://github.com/kingpeti/VisualDen/issues).
+The documents in `docs/` come from CodeDen and describe the app that VisualDen builds on. Where they tell you to download or install something, they mean the official CodeDen; where they ask you to open an issue, open it [in VisualDen](https://github.com/kingpeti/VisualDen/issues). Their `~/.codeden`, `codeden` and port 4317 are CodeDen's: in VisualDen it is `~/.visualden`, `node apps/cli/dist/cli.js` and 4417. Taken word for word, steps such as deleting `~/.codeden` hit the official app's data.
 
 - [Getting started](docs/getting-started.md): requirements, projects and the first session
 - [Software factory](docs/software-factory.md) and [how its loop works](docs/factory-loop.md)

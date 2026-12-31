@@ -1,8 +1,10 @@
 import { writeFileSync } from "node:fs";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { BrowserWindow, type Rectangle, screen, shell } from "electron";
 import { CHANNELS } from "../shared/channels";
 import { BOOT_BACKGROUND, bootPage } from "./boot-page";
 import { applyContentSecurityPolicy } from "./content-security";
+import { ownText } from "./own-text.fork";
 import { allowPermission, externalUrl, isServerUrl, redactToken } from "./security";
 import { readWindowState, restoreBounds, type WindowState } from "./window-state";
 import { WindowZoom, type ZoomCommand } from "./zoom";
@@ -51,7 +53,7 @@ export class MainWindow {
       minWidth: 900,
       minHeight: 600,
       show: false,
-      title: "CodeDen",
+      title: PRODUCT_NAME,
       icon: opts.icon,
       // The UI's own background in its last theme, so nothing flashes before a page paints.
       backgroundColor: this.dark ? BOOT_BACKGROUND.dark : BOOT_BACKGROUND.light,
@@ -98,7 +100,7 @@ export class MainWindow {
     if (this.window.isDestroyed() || this.origin) return;
     try {
       await this.window.loadURL(
-        `data:text/html;charset=utf-8,${encodeURIComponent(bootPage(this.dark))}`,
+        `data:text/html;charset=utf-8,${encodeURIComponent(ownText(bootPage(this.dark)))}`,
       );
     } catch {
       this.opts.log("window: could not show the loading screen");
@@ -132,7 +134,9 @@ export class MainWindow {
       <h1>CodeDen could not load</h1>
       <p>${menuHint}In the Help menu, choose Retry Loading CodeDen or Export Diagnostics.</p>`;
     try {
-      await this.window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`);
+      await this.window.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(ownText(page))}`,
+      );
     } catch {
       this.opts.log("window: could not show the recovery page");
       return;

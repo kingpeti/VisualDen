@@ -12,6 +12,8 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
+import { DATA_FOLDER, SLUG } from "@codeden/contracts/identity";
+import { nodeCommand, staysHere } from "./launcher.fork";
 
 /** How the running CLI was launched; set on `globalThis` for the rest of the bundle. */
 export interface LaunchInfo {
@@ -44,7 +46,7 @@ export function homeFromArgs(args: string[], env: NodeJS.ProcessEnv = process.en
     if (arg === "--home" && args[i + 1]) return resolve(args[i + 1] as string);
     if (arg.startsWith("--home=")) return resolve(arg.slice("--home=".length));
   }
-  return env.CODEDEN_HOME ? resolve(env.CODEDEN_HOME) : join(homedir(), ".codeden");
+  return env.CODEDEN_HOME ? resolve(env.CODEDEN_HOME) : join(homedir(), DATA_FOLDER);
 }
 
 /** A repository or workspace build: the package root next to `dist/` still has `src/`. */
@@ -111,10 +113,11 @@ export function decideLaunch(input: {
   const env = input.env ?? process.env;
   const self = { kind: "self", warning: null } as const;
   if (env.CODEDEN_NO_SWITCH === "1" || input.alreadyLaunched) return self;
-  if (isSourceCheckout(input.selfEntry)) return self;
   const pinned = readPinnedVersion(input.home);
   if (!pinned || compareCore(pinned, input.selfVersion) <= 0) return self;
   const entry = managedEntry(input.home, pinned);
+  const stays = staysHere(entry, input.selfEntry, pinned, input.selfVersion);
+  if (stays) return stays;
   if (samePath(entry, input.selfEntry)) return self;
   const problem = managedProblem(input.home, pinned);
   if (problem) {
@@ -154,9 +157,8 @@ export function parseLaunchedBy(raw: string | undefined, home: string): LaunchIn
 
 /** The command that starts this copy again. */
 export function restartCommandFor(kind: LaunchInfo["kind"], entry: string): string {
-  if (kind === "npx") return "npx codeden";
-  if (kind === "source") return `node ${entry}`;
-  return "codeden";
+  if (kind === "source" || kind === "npx") return nodeCommand(entry);
+  return SLUG;
 }
 
 /** `x.y.z[-pre]` comparison (same rules as `compareVersions` in contracts). */

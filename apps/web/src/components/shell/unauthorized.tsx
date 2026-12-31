@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { KeyRound, TerminalSquare } from "lucide-react";
 import { Logo } from "./logo";
 
@@ -15,19 +16,18 @@ export function UnauthorizedScreen() {
       <div className="relative w-full max-w-md text-center" data-testid="unauthorized">
         <Logo className="mx-auto mb-5 size-12" />
         <h1 className="text-xl font-semibold tracking-tight">
-          Open CodeDen from the terminal link
+          Open {PRODUCT_NAME} from the terminal link
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          This browser isn't signed in to your local CodeDen server. For your safety the UI only
-          unlocks through the private link CodeDen prints when it starts.
+          This browser isn't signed in to your local {PRODUCT_NAME} server. For your safety the UI
+          only unlocks through the private link {PRODUCT_NAME} prints when it starts.
         </p>
         <div className="mt-6 space-y-2 rounded-xl border border-border bg-card p-4 text-left text-[13px]">
           <div className="flex items-start gap-2.5">
             <TerminalSquare className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>
-              Run{" "}
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">npx codeden</code>{" "}
-              again. It finds the running server and opens an authenticated tab.
+              Start it again in the terminal. It finds the running server and opens an authenticated
+              tab.
             </span>
           </div>
           <div className="flex items-start gap-2.5">

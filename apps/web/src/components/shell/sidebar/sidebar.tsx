@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { Bot, FolderPlus, House, Inbox, PanelLeftClose, Plus, Search, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { SectionLabel } from "@/components/common/bits";
@@ -92,7 +93,7 @@ export function Sidebar({ width, onClose }: { width: number | string; onClose?: 
     >
       <div className="flex h-[var(--page-bar)] shrink-0 items-center gap-2 pr-2 pl-4">
         <Logo className="size-6" />
-        <span className="mr-auto text-[15px] font-semibold tracking-tight">CodeDen</span>
+        <span className="mr-auto text-[15px] font-semibold tracking-tight">{PRODUCT_NAME}</span>
         <DenButton />
         {onClose ? (
           <Button

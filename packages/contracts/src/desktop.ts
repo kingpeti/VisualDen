@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Id, Timestamp } from "./common";
 import type { InboxItem } from "./entities/inbox";
 import type { Session } from "./entities/session";
+import { SLUG } from "./identity.fork";
 import { BrowserCookie, BrowserHandoffTab, BrowserRelayEndpoint } from "./runner/browser";
 
 /**
@@ -110,7 +111,7 @@ export type DesktopHostMessage = z.infer<typeof DesktopHostMessage>;
 // ---------------------------------------------------------------- codeden:// links
 
 /** The custom URL scheme the desktop app registers. */
-export const DEEP_LINK_SCHEME = "codeden";
+export const DEEP_LINK_SCHEME = SLUG;
 
 /** Where a `codeden://` link points. */
 export const DeepLinkTarget = z.discriminatedUnion("kind", [

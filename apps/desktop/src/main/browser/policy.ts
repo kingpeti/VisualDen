@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { basename, extname, join } from "node:path";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 
 /**
  * Permissions a page in a native view may have: writing to the clipboard from a click (copy
@@ -26,7 +27,7 @@ export function browserUserAgent(appUserAgent: string): string {
   return appUserAgent
     .replace(/\s+Electron\/\S+/i, "")
     .replace(/\s+codeden\/\S+/i, "")
-    .replace(/\s+CodeDen\/\S+/i, "");
+    .replace(new RegExp(`\\s+${PRODUCT_NAME}/\\S+`, "i"), "");
 }
 
 /** `report.pdf` -> `report (1).pdf` until the name is free. */

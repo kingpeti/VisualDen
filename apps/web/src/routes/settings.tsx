@@ -1,4 +1,5 @@
 import { CODEDEN_VERSION } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindow,
@@ -56,7 +57,7 @@ function About() {
           <Logo className="size-10 @[30rem]:size-12" />
           <div className="min-w-0">
             <div className="text-[15px] font-semibold">
-              CodeDen{" "}
+              {PRODUCT_NAME}{" "}
               <span className="font-mono text-xs font-normal text-muted-foreground">
                 v{version}
               </span>
@@ -88,7 +89,7 @@ interface Section {
 /** Grouped by what you came to change; phones show the same groups in the picker. */
 const GROUPS: { label: string; sections: Section[] }[] = [
   {
-    label: "CodeDen",
+    label: PRODUCT_NAME,
     sections: [
       { id: "general", label: "General", icon: Settings2, render: () => <GeneralSettings /> },
       {

@@ -40,8 +40,8 @@ different here.
 8. One issue per pull request. Nothing in commits, pull requests, issues or comments says that an AI
    wrote it.
 9. Code taken from another fork gets credit in the feature's section and in the table below.
-10. No test and no trial run touches a real data folder (`~/.codeden`) or its port (4317): use a temp
-    folder with `--home` and `--port 0`.
+10. No test and no trial run touches a real data folder (`~/.visualden`, `~/.codeden`) or its port
+    (4417, 4317): use a temp folder with `--home` and `--port 0`.
 11. Never push a tag that starts with `v` and has two dots, such as `v0.19.0`: upstream's
     `release.yml` starts on it. Fetch upstream's releases into `refs/fork/upstream/`, not as tags.
 
@@ -127,6 +127,7 @@ otherwise leaves out what the undone release changed, without a conflict.
 | leonvanzyl/codeden | MIT | the app |
 | ta1kun/codeden | MIT | every feature in ta1kun's part, most of the rules, the sync steps, the feature checker and the way to measure the footprint |
 | kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`) |
+| harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe) |
 
 Other forks get a row with the first feature that takes code from them.
 
@@ -194,8 +195,8 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
   programs is slower there.
 - **A run by hand** tests a branch's newest commit, but GitHub doesn't show it on the pull request or
   count it for a required check.
-- **The packed program:** `scripts/fork/smoke-package.mjs` packs `apps/cli`, installs it into a temp
-  folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
+- **The packed program:** `scripts/fork/smoke-package.mjs` installs the package that `pack-cli.mjs`
+  makes into a temp folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
   is connected to its runner, stops it and checks that no process is left. It takes the package's
   and the command's name from the package.
 - **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
@@ -264,7 +265,7 @@ These lists come with their first entry:
   it. "One line in `container.ts`" in an issue means one entry.
 - **An entry that fails** is named in the log, its feature shows "not available" and everything else
   goes on. In the web app the log is the browser's console, and a sidebar row comes back after a
-  reload. A server started by the `codeden` command shows its log only with `CODEDEN_DEBUG=1`. A check
+  reload. A server started by the `visualden` command shows its log only with `CODEDEN_DEBUG=1`. A check
   that protects something is the exception: when it fails, it holds the work.
 - **Services** start after upstream's and stop before them, in reverse, with the database open. One
   that uses another stands after it. The routes of one that couldn't be made or started answer 503
@@ -304,6 +305,72 @@ app five in `router.tsx`, two of them in place of upstream's, and three in `proj
 `sidebar.tsx` and `sidebar-rail.tsx`, in the sidebars two of them so. Two in `settings.tsx`, one of
 them so, and in `client.ts`. In `http-client.ts` and `mock/index.ts` two of ta1kun's lines changed:
 `httpForkApi` and `mockForkApi` bring the Gitea calls along.
+
+### Own identity beside CodeDen
+
+VisualDen and the official CodeDen can be installed and run on one computer. Everything the two
+store or register has a name of its own, and all names come from one file.
+
+| | VisualDen | CodeDen |
+|---|---|---|
+| Data folder, clones | `~/.visualden`, `~/visualden-projects` | `~/.codeden`, `~/codeden-projects` |
+| Port, links, command | 4417, `visualden://`, `visualden` | 4317, `codeden://`, `codeden` |
+| App id | `com.kingpeti.visualden` | `dev.codeden.app` |
+| Keychain service, Docker names | `visualden` | `codeden` |
+
+Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.visualden`,
+`visualden stop` and 4417.
+
+- **Kept as upstream has them,** so that projects and sessions stay compatible: `.codeden/` in a
+  repository, `codeden/...` branches, `CODEDEN_*` variables, the MCP server `codeden`, the labels,
+  the name in `/api/health`, `codeden.db`, Docker labels and what is inside the container. Comments in
+  upstream's files stay too, also where they name an old value: each would be one more changed line.
+- **Names in texts:** window, menus, tray, terminal, sign-in and start pages say VisualDen. Other
+  sentences in the app, upstream's documents and the agents' prompts still say CodeDen, and so do the
+  texts about updates (#8). The desktop app's menus and the terminal's help swap the name as a whole,
+  so new entries of upstream's follow.
+- **Updates:** upstream's updater would install the official CodeDen over VisualDen. Until #8 the
+  server and `visualden update` refuse, and the desktop app looks in VisualDen's repository. Upstream's
+  updater runs unchanged only when `CODEDEN_UPDATE_REGISTRY` names a registry on this computer, as
+  the tests do. "What's new" shows CodeDen's notes of the version that this one is based on.
+- **The launcher** never loads a version whose package has another name than its own: an official
+  CodeDen puts its updates into its data folder, which `--home` can name. It says so when that version
+  is newer, because the database may be too. So packages are made by `pack-cli.mjs` only: plain
+  `npm pack` in `apps/cli` makes one called `codeden`.
+- **The npm name `visualden`** isn't registered. No text may say `npx visualden`, and nothing may ask
+  npm for it.
+- **Agents** ask at every level before a command or a file tool of theirs touches either default data
+  folder. Upstream's rules know only the session's own folder; `other-homes.fork.ts` asks them about
+  the other one too.
+- **Installers** are refused in a checkout of another repository; an unpacked build only warns.
+- **The mark** is drawn from the module. `index.html` and `favicon.svg` hold copies; after a change
+  run `pnpm --filter @codeden/desktop icons` and `pnpm --filter @codeden/web icons`. One world of the
+  Den still builds CodeDen's mark as a piece of work.
+- **The first start** prints one line when only CodeDen's folder exists, and one when the folder comes
+  from `CODEDEN_HOME`, in the terminal and in `doctor`. The desktop app prints none.
+- **Cloud boxes** still install the official runner from npm (#8). `check-mac-signature.sh` still
+  looks for `CodeDen.app` (#9).
+- **At a sync:** `identity.test.mjs` names the places where an upstream value (port, folder, id,
+  command and so on) came back, and the name CodeDen in the files that it lists. Read it from the
+  module there. A new name in upstream's `electron-builder.config.mjs` fails the desktop
+  app's test: set it in `electron-builder.fork.mjs`.
+- **Branch:** `feat/own-identity` (issue #4).
+- **Key files:** `packages/contracts/src/identity.fork.ts`; `electron-builder.fork.mjs` and
+  `src/main/own-text.fork.ts` in `apps/desktop/`; `launcher.fork.ts`, `args.fork.ts`,
+  `old-home.fork.ts` and `update-command.fork.ts` in `apps/cli/src/`;
+  `services/updates/own-updates.fork.ts` in `apps/server/src/`; `other-homes.fork.ts` in
+  `packages/providers/src/policy/`; `scripts/fork/pack-cli.mjs`.
+- **Tests:** `scripts/fork/identity.test.mjs`, `scripts/fork/pack-cli.test.mjs`,
+  `packages/providers/test/other-homes.fork.test.ts`, and `identity.fork.test.ts` in the `test/`
+  folders of the contracts, server, command line and desktop app.
+- **Check by hand:** `node apps/cli/dist/cli.js --help` names `~/.visualden` and 4417; put `4317` back
+  into `apps/cli/src/args.ts` and run `pnpm vitest run scripts/fork/identity.test.mjs`: it names the
+  file.
+- **From harperaa/codeharden** (branch `harden`): the module's idea and set of values, the line at the
+  first start and the scan for upstream's values.
+
+**Footprint:** one to three lines each in most files, listed in the ledger with "(#4)". Several in
+`network-command.ts`, `commands.ts` and the sign-in pages, because each line there is a text.
 
 ---
 

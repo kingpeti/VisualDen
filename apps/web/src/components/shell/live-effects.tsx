@@ -1,4 +1,5 @@
 import type { InboxItem, Snapshot } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
@@ -53,7 +54,7 @@ export function LiveEffects() {
       if (isBlockingKind(item)) {
         // The sticky toast comes from useAttention; this is its desktop notification.
         if (background) {
-          platform.notify(blockingVerb[item.kind] ?? "CodeDen", {
+          platform.notify(blockingVerb[item.kind] ?? PRODUCT_NAME, {
             body: item.title,
             tag: item.id,
             onClick: () => void navigate(attentionTarget(item)),

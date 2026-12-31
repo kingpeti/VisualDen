@@ -1,4 +1,5 @@
 import type { BackendStatus, SandboxRef, SandboxSpec, SandboxSummary } from "@codeden/contracts";
+import { SLUG } from "@codeden/contracts/identity";
 
 /**
  * Argument lists for every `docker` command the Docker backend runs, and parsers for their
@@ -26,7 +27,7 @@ export const LABEL = {
 
 /** The runner image's name for a CodeDen version. */
 export function imageName(version: string): string {
-  return `codeden-runner:${version}`;
+  return `${SLUG}-runner:${version}`;
 }
 
 /** `docker version` as JSON: the client's and, when the daemon answers, the server's. */

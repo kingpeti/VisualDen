@@ -1,9 +1,11 @@
 import { parseArgs } from "node:util";
 import { CODEDEN_VERSION } from "@codeden/contracts";
+import { DEFAULT_PORT } from "@codeden/contracts/identity";
+import { ownHelp } from "./args.fork";
 
-export const DEFAULT_PORT = 4317;
+export { DEFAULT_PORT };
 
-export const HELP = `codeden ${CODEDEN_VERSION}: a local-first harness for coding agents
+export const HELP = ownHelp(`codeden ${CODEDEN_VERSION}: a local-first harness for coding agents
 
 Usage:
   codeden [options]      Start CodeDen and open it in the browser
@@ -26,7 +28,7 @@ Options:
   --no-open      Do not open the browser
   -v, --version  Print the version
   -h, --help     Show this help
-`;
+`);
 
 /** The command line; throws on an unknown option. */
 export function parseCli(args: string[]) {

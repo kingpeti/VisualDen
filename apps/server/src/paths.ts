@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { DATA_FOLDER } from "@codeden/contracts/identity";
 
 /**
  * Resolve the data directory (§6): explicit value, then `CODEDEN_HOME`, then `~/.codeden`.
@@ -10,7 +11,7 @@ export function resolveHome(explicit?: string): string {
   const fromEnv = process.env.CODEDEN_HOME;
   if (explicit) return resolve(explicit);
   if (fromEnv) return resolve(fromEnv);
-  return join(homedir(), ".codeden");
+  return join(homedir(), DATA_FOLDER);
 }
 
 /** Well-known paths inside the data directory. */

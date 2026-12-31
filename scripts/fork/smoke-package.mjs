@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Checks the command line program the way a user gets it: packs apps/cli, installs the package
-// into an empty folder, starts it, waits for the server and its runner, and stops it. Run `pnpm build` first.
+// Checks the command line program the way a user gets it: packs it (pack-cli.mjs), installs the
+// package into an empty folder, starts it, waits for the server and its runner, and stops it.
+// Run `pnpm build` first.
 //
 //   node scripts/fork/smoke-package.mjs
 //
@@ -15,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const windows = process.platform === "win32";
-const cli = fileURLToPath(new URL("../../apps/cli", import.meta.url));
+const packCli = fileURLToPath(new URL("./pack-cli.mjs", import.meta.url));
 const temp = mkdtempSync(join(realpathSync.native(tmpdir()), "fork-package-"));
 const home = join(temp, "home");
 const project = join(temp, "project");
@@ -63,12 +64,7 @@ let server;
 let log = "";
 try {
   mkdirSync(project);
-  const packed = run("npm", ["pack", "--json", "--pack-destination", `"${temp}"`], {
-    cwd: cli,
-    shell: true,
-  });
-  // The prepack script may print lines of its own before the JSON.
-  const [{ name, version, filename }] = JSON.parse(packed.slice(packed.search(/^\[/m)));
+  const [{ name, version, filename }] = JSON.parse(run(process.execPath, [packCli], { cwd: temp }));
   run("npm", ["init", "-y"], { shell: true });
   run("npm", ["install", "--no-audit", "--no-fund", `"${join(temp, filename)}"`], { shell: true });
 

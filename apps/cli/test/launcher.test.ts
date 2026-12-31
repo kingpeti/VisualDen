@@ -92,8 +92,8 @@ describe("launcher (§16)", () => {
     expect(installKind(managedEntry(home, "0.3.0"), home)).toBe("managed");
     const npx = packagedCopy(join(base, "_npx", "abc123", "node_modules", "codeden"), "0.2.0");
     expect(installKind(npx, home)).toBe("npx");
-    expect(restartCommandFor("npx", npx)).toBe("npx codeden");
-    expect(restartCommandFor("npm", selfEntry)).toBe("codeden");
+    expect(restartCommandFor("npx", npx)).toBe(`node ${npx}`);
+    expect(restartCommandFor("npm", selfEntry)).toBe("visualden");
   });
 
   it("reads what the server writes to current.json, and ignores anything else", () => {
@@ -114,7 +114,7 @@ describe("launcher (§16)", () => {
     expect(parseLaunchedBy(raw, "/h")).toMatchObject({
       binVersion: "0.1.0",
       source: "packaged",
-      restartCommand: "npx codeden",
+      restartCommand: "node /g/codeden/dist/cli.js",
     });
     expect(
       parseLaunchedBy(JSON.stringify({ binEntry: "x", binVersion: "1", kind: "source" }), "/h"),
@@ -127,7 +127,7 @@ describe("launcher (§16)", () => {
     expect(homeFromArgs(["--home", "x"], {})).toBe(resolve("x"));
     expect(homeFromArgs(["--port", "1", "--home=y"], {})).toBe(resolve("y"));
     expect(homeFromArgs([], { CODEDEN_HOME: "z" })).toBe(resolve("z"));
-    expect(homeFromArgs([], {})).toBe(join(homedir(), ".codeden"));
+    expect(homeFromArgs([], {})).toBe(join(homedir(), ".visualden"));
   });
 
   it("compares versions like the contracts", () => {

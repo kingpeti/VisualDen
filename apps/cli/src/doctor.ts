@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { CODEDEN_VERSION, type SetupCheck } from "@codeden/contracts";
+import { PRODUCT_NAME, SLUG } from "@codeden/contracts/identity";
 import {
   CLAUDE_SDK_VERSION,
   claudeSdkSource,
@@ -18,6 +19,7 @@ import {
   readPointer,
 } from "@codeden/server";
 import type { LaunchInfo } from "./launcher";
+import { startsNext } from "./launcher.fork";
 import { findRunningServer } from "./running";
 
 const MARK: Record<SetupCheck["state"], string> = {
@@ -48,7 +50,7 @@ function loadError(mod: string): string | null {
 async function claudeSupport(depsDir: string): Promise<[string, string]> {
   if (claudeSdkSource() === "workspace") return ["ok", `SDK ${CLAUDE_SDK_VERSION} (workspace)`];
   if (!isClaudeSdkInstalled(depsDir)) {
-    return ["--", "not installed yet; installs on first use, or run `codeden doctor --install`"];
+    return ["--", `not installed yet; installs on first use, or run \`${SLUG} doctor --install\``];
   }
   try {
     await importClaudeSdkFrom(depsDir);
@@ -70,7 +72,7 @@ async function installClaudeSupport(depsDir: string): Promise<boolean> {
       `Claude Code support could not be installed: ${error instanceof Error ? error.message : error}`,
     );
     console.error(
-      "Check your network and npm configuration, then run `codeden doctor --install` again.",
+      `Check your network and npm configuration, then run \`${SLUG} doctor --install\` again.`,
     );
     return false;
   }
@@ -93,7 +95,7 @@ export async function doctor(
   ]);
   const runner = readLiveRunnerLock(paths.runnerLock);
   const rows: Array<[string, string, string]> = [
-    ["ok", "CodeDen", CODEDEN_VERSION],
+    ["ok", PRODUCT_NAME, CODEDEN_VERSION],
     ...versionRows(home, opts.launch),
     [existsSync(home) ? "ok" : "--", "Data directory", home],
     [
@@ -158,7 +160,7 @@ function versionRows(home: string, launch?: LaunchInfo): Array<[string, string, 
           .map((v) => `${v.version}${v.current ? " (current)" : ""}${v.valid ? "" : " (broken)"}`)
           .join(", "),
   ]);
-  const pointer = readPointer(home);
+  const pointer = startsNext(home, readPointer(home), launch);
   if (pointer) {
     const problem = installProblem(packageRoot(home, pointer.version), pointer.version);
     rows.push(

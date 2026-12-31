@@ -1,11 +1,13 @@
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
+
 /**
  * The tab title cue: while the tab is in the background and an agent waits on the user, the
  * title alternates between the usual "(N) CodeDen" and "(N) ⏳ Waiting on you · CodeDen". The
  * unread count stays in both. When flashing stops the usual title comes back.
  */
 
-export const APP_TITLE = "CodeDen";
-export const WAITING_TITLE = "⏳ Waiting on you · CodeDen";
+export const APP_TITLE = PRODUCT_NAME;
+export const WAITING_TITLE = `⏳ Waiting on you · ${PRODUCT_NAME}`;
 export const TITLE_FLASH_MS = 1500;
 
 /** "(3) CodeDen", or the bare title with nothing open. */

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Timestamp } from "./common";
+import { SLUG } from "./identity.fork";
 
 /**
  * Network access (§15.1): an opt-in way to open CodeDen from a phone or tablet on the same
@@ -45,6 +46,7 @@ const COMMON_WORDS = new Set([
   "secret",
   "changeme",
   "codeden",
+  SLUG,
   "default",
   "login",
   "hello",
