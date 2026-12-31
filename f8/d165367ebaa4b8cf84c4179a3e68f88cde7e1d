@@ -1,0 +1,187 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_0203e75f5d36a4::t_1f16199c34dcb3 81,102,116-118
+.github/workflows/ci.yml
+  s_0203e75f5d36a4::t_3d2bc7906c6001 110
+FORK.md
+  s_0203e75f5d36a4::t_c0cd66b8f83ac7 43-44,130,198-199,268,309-371
+README.md
+  s_0203e75f5d36a4::t_b2edbed8ed5a35 22,33,36,38-48,52
+apps/cli/src/args.fork.ts
+  s_0203e75f5d36a4::t_94423e7aa9dc5b 1-5
+apps/cli/src/args.ts
+  s_0203e75f5d36a4::t_ae671d0f53cfda 3-4,6,8,31
+apps/cli/src/cli.ts
+  s_0203e75f5d36a4::t_672955f002b9c8 13,77
+apps/cli/src/commands.ts
+  s_0203e75f5d36a4::t_571da435a9f958 8,62,66,83,140,146,152
+apps/cli/src/doctor.ts
+  s_0203e75f5d36a4::t_b857037c0ffb91 4,22,53,75,98,163
+apps/cli/src/launcher.fork.ts
+  s_0203e75f5d36a4::t_286cc1aac4db4b 1-43
+apps/cli/src/launcher.ts
+  s_0203e75f5d36a4::t_0038560455b1b4 15-16,49,119-120,161
+apps/cli/src/main.ts
+  s_0203e75f5d36a4::t_75358fc0599c62 20,23,68,75
+apps/cli/src/network-command.ts
+  s_0203e75f5d36a4::t_8a3002bc7ca4b2 9,131-132,136,153,156-158,161,164-166,261,273,283,287,289,292
+apps/cli/src/old-home.fork.ts
+  s_0203e75f5d36a4::t_fc26a89ffecc52 1-31
+apps/cli/src/stop.ts
+  s_0203e75f5d36a4::t_baa9e463b87040 1,24
+apps/cli/src/update-command.fork.ts
+  s_0203e75f5d36a4::t_58b94946c66681 1-12
+apps/cli/src/update-command.ts
+  s_0203e75f5d36a4::t_165fdeccbe9df3 14,25-27
+apps/cli/test/identity.fork.test.ts
+  s_0203e75f5d36a4::t_e19e905c0781fc 1-125
+apps/cli/test/launcher.test.ts
+  s_0203e75f5d36a4::t_5ae4c881d973fd 95-96,117,130
+apps/desktop/e2e/smoke.spec.ts
+  s_0203e75f5d36a4::t_537954a303facf 131,194,197
+apps/desktop/e2e/support.ts
+  s_0203e75f5d36a4::t_89d878486ee71b 18,20,22
+apps/desktop/electron-builder.fork.mjs
+  s_0203e75f5d36a4::t_1ae3fd1442a405 1-67
+apps/desktop/scripts/make-icons.mjs
+  s_0203e75f5d36a4::t_ab825d49c1d1a1 11,23,30,41-42
+apps/desktop/scripts/package.mjs
+  s_0203e75f5d36a4::t_d307626e13cfe6 19
+apps/desktop/src/main/args.ts
+  s_0203e75f5d36a4::t_70b29ba660801d 4,20,51
+apps/desktop/src/main/boot-page.ts
+  s_0203e75f5d36a4::t_27d9ac2f6fa683 1-2,25
+apps/desktop/src/main/browser/policy.ts
+  s_0203e75f5d36a4::t_31c46ebdb5e8ac 3,30
+apps/desktop/src/main/desktop-app.ts
+  s_0203e75f5d36a4::t_c4f27ebff690b7 8,39,199-200,394-395
+apps/desktop/src/main/diagnostics-menu.ts
+  s_0203e75f5d36a4::t_09e2fe709cf894 2,10,15-18
+apps/desktop/src/main/main.ts
+  s_0203e75f5d36a4::t_3b5defd09d37b2 12,20,22
+apps/desktop/src/main/menu.ts
+  s_0203e75f5d36a4::t_6d6ce702ac3044 2,118
+apps/desktop/src/main/own-text.fork.ts
+  s_0203e75f5d36a4::t_ba63b86d157cc4 1-17
+apps/desktop/src/main/tray.ts
+  s_0203e75f5d36a4::t_06d6b5262e8734 2,27,51,73
+apps/desktop/src/main/window.ts
+  s_0203e75f5d36a4::t_f063c2168706ad 2,7,56,103,137-139
+apps/desktop/test/identity.fork.test.ts
+  s_0203e75f5d36a4::t_5f674d89ef8693 1-79
+apps/server/scripts/docker-check.ts
+  s_0203e75f5d36a4::t_b1a99d1bc139c8 29,538
+apps/server/src/execution/docker/args.ts
+  s_0203e75f5d36a4::t_9174a780b1e717 2,30
+apps/server/src/execution/docker/backend.ts
+  s_0203e75f5d36a4::t_459edd138577c0 13,82
+apps/server/src/paths.ts
+  s_0203e75f5d36a4::t_1771a710bdcc0e 4,14
+apps/server/src/security.ts
+  s_0203e75f5d36a4::t_e3f25561a6f72b 2,285,288
+apps/server/src/services/container.ts
+  s_0203e75f5d36a4::t_e96e8c1f0ecc41 4,87,265,685
+apps/server/src/services/secrets.ts
+  s_0203e75f5d36a4::t_5c3fa932923684 2,44
+apps/server/src/services/updates/own-updates.fork.ts
+  s_0203e75f5d36a4::t_e565625ba0256a 1-47
+apps/server/test/identity.fork.test.ts
+  s_0203e75f5d36a4::t_f710a1c3830ccb 1-86
+apps/web/e2e/m1.spec.ts
+  s_0203e75f5d36a4::t_17e63e23a07436 19,35
+apps/web/e2e/notifications.spec.ts
+  s_0203e75f5d36a4::t_1eb82a65ba0467 146-147,152
+apps/web/e2e/remote-access.spec.ts
+  s_0203e75f5d36a4::t_1ddf96068f126f 70
+apps/web/e2e/update.spec.ts
+  s_0203e75f5d36a4::t_415c067a4425ef 64
+apps/web/index.html
+  s_0203e75f5d36a4::t_9c4fafb7860962 15,17,48,51,53
+apps/web/public/favicon.svg
+  s_0203e75f5d36a4::t_baac3d8a3b053c 1
+apps/web/public/manifest.webmanifest
+  s_0203e75f5d36a4::t_ec3381d196141f 2-3
+apps/web/scripts/make-pwa-icons.mjs
+  s_0203e75f5d36a4::t_808ddbb01b92d6 9,18
+apps/web/src/components/common/app-error-boundary.tsx
+  s_0203e75f5d36a4::t_065a9aa73fde7e 1,11
+apps/web/src/components/den/use-den-attention.ts
+  s_0203e75f5d36a4::t_72b6990c917283 2,16,54
+apps/web/src/components/den/welcome/app-miniature.tsx
+  s_0203e75f5d36a4::t_058477354e07a8 1,73
+apps/web/src/components/settings/sections-network.tsx
+  s_0203e75f5d36a4::t_47e49910d2e8d8 2,256
+apps/web/src/components/setup/clone-into.tsx
+  s_0203e75f5d36a4::t_b007f2a40284b2 1,9
+apps/web/src/components/shell/attention-toast.tsx
+  s_0203e75f5d36a4::t_65a00515f5347a 2,61
+apps/web/src/components/shell/live-effects.tsx
+  s_0203e75f5d36a4::t_26e38eec96033f 2,57
+apps/web/src/components/shell/logo.tsx
+  s_0203e75f5d36a4::t_4cab400db7c581 1,8
+apps/web/src/components/shell/sidebar/sidebar.tsx
+  s_0203e75f5d36a4::t_0d94e08918c9f7 1,96
+apps/web/src/components/shell/sign-in.tsx
+  s_0203e75f5d36a4::t_8faebc1e2e654f 1,68-70,72
+apps/web/src/components/shell/unauthorized.tsx
+  s_0203e75f5d36a4::t_c67a3394d60d17 1,19,22-23,29-30
+apps/web/src/lib/api/network-api.ts
+  s_0203e75f5d36a4::t_38370692cf4ee4 9,79-83
+apps/web/src/lib/attention/title.ts
+  s_0203e75f5d36a4::t_b748f88050b17d 1-2,9-10
+apps/web/src/routes/settings.tsx
+  s_0203e75f5d36a4::t_9fe3e72b9e758d 2,60,92
+apps/web/src/routes/setup.tsx
+  s_0203e75f5d36a4::t_1eb74d42a43c09 2,227
+changes/4-other-app-guard.md
+  s_0203e75f5d36a4::t_ff7bb80ad29529 1-5
+changes/4-own-identity.md
+  s_0203e75f5d36a4::t_116beae3a0ae7e 1-6
+packages/contracts/package.json
+  s_0203e75f5d36a4::t_04aac1e098ba8d 8-9
+packages/contracts/src/desktop.ts
+  s_0203e75f5d36a4::t_3e4171fd29ca46 5,114
+packages/contracts/src/identity.fork.ts
+  s_0203e75f5d36a4::t_080fec513e69a5 1-39
+packages/contracts/src/network.ts
+  s_0203e75f5d36a4::t_deacf84d63d9ee 3,49
+packages/contracts/test/identity.fork.test.ts
+  s_0203e75f5d36a4::t_6fcbc78b47f6f0 1-46
+packages/providers/src/claude/sdk/load.ts
+  s_0203e75f5d36a4::t_0a9db59f059075 1,71
+packages/providers/src/policy/codeden-home.ts
+  s_0203e75f5d36a4::t_792078356e3c9e 8,161-162,236
+packages/providers/src/policy/codeden-search.ts
+  s_0203e75f5d36a4::t_411ecb93d71ec3 13,214,231
+packages/providers/src/policy/other-homes.fork.ts
+  s_0203e75f5d36a4::t_84a84b39cdccdb 1-67
+packages/providers/test/other-homes.fork.test.ts
+  s_0203e75f5d36a4::t_ea17e78e70970e 1-82
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_21a732138f5172 109-150
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_9e95b7d61682ca 2,4,7,9-37,39,41-42,54,56,61,114,133,138-139,141-150,153,162-163,185,189,191-192,197-199,223-224,232-233,241,243,248,256,263-264
+scripts/fork/identity.test.mjs
+  s_0203e75f5d36a4::t_ef89ab6635d728 1-198
+scripts/fork/pack-cli.mjs
+  s_0203e75f5d36a4::t_878cb9f2164f8a 1-86
+scripts/fork/pack-cli.test.mjs
+  s_0203e75f5d36a4::t_668379f426eee5 1-31
+scripts/fork/smoke-package.mjs
+  s_0203e75f5d36a4::t_0b548b83142878 2-4,19,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f8d165367ebaa4b8cf84c4179a3e68f88cde7e1d",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
