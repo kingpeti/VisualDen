@@ -271,8 +271,8 @@ These lists come with their first entry:
   fork gets `fork: () => services.fork` in `createServices`, one line for each.
 - **Routes** stand before upstream's. A test refuses an address that upstream or another entry uses,
   whatever its parameters are called. A word in the place of upstream's parameter counts as used too,
-  unless the parameter is in the test's `MADE_IDS`. When upstream takes an address at a sync, rename
-  the fork's.
+  unless upstream's address up to that parameter is in the test's `MADE_IDS`. When upstream takes an
+  address at a sync, rename the fork's.
 - **Settings:** every field has a default, and a value that was once saved stays valid, because one
   bad value makes upstream reset the whole `settings.json`. `settings.fork.ts` imports nothing from
   `settings.ts`.

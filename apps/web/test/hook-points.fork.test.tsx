@@ -98,13 +98,10 @@ describe("rows in the narrow sidebar", () => {
     });
     expect((await screen.findByRole("link", { name: "Busy, 3" })).textContent).toBe("3");
     expect(screen.getByRole("link", { name: "Plain" }).textContent).toBe("");
+    expect(screen.getByRole("img", { name: "Bad condition: not available" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Bad badge: not available" })).toBeTruthy();
-    expect(screen.getAllByTestId("rail-item").map((item) => item.title)).toEqual([
-      "Plain",
-      "Busy, 3",
-      "Bad condition: not available",
-      "Bad badge: not available",
-    ]);
+    const items = screen.getAllByTestId("rail-item").map((item) => item.title);
+    expect(items).toEqual(["Plain", "Busy, 3"]);
   });
 });
 

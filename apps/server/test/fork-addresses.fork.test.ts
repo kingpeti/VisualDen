@@ -53,21 +53,24 @@ afterAll(async () => {
   await removeTree(home);
 });
 
-/** Upstream makes these ids itself, so a word of the fork in their place takes no address away. */
+/**
+ * Upstream makes the last id in these itself, so a word of the fork in its place takes no address of
+ * upstream away. Between two entries it still can: `/projects/all/:report`, `/projects/:id/summary`.
+ */
 const MADE_IDS = ["/projects/:id", "/projects/:projectId", "/sessions/:id"];
 
 /**
  * `taken` as someone would ask for it: `x` for each parameter, or the word that `own` has there,
  * because it may be one of the parameter's values, as `/providers/codex` for `/providers/:id`.
  */
-function asked(taken: string, own: string): string {
+function asked(taken: string, own: string, madeIds: readonly string[]): string {
   const words = own.split("/");
   const segments = taken.split("/");
   return segments
     .map((segment, index) => {
       if (!segment.startsWith(":")) return segment;
       const word = words[index];
-      const isMade = MADE_IDS.includes(segments.slice(0, index + 1).join("/"));
+      const isMade = madeIds.includes(segments.slice(0, index + 1).join("/"));
       return !word || /^[:*]/.test(word) || isMade ? "x" : word;
     })
     .join("/");
@@ -80,7 +83,11 @@ const routesOf = (entries: readonly ForkRoutesEntry[]): RouterRoute[] =>
  * The entries' addresses that take one of `taken` away, as `GET /a/:b takes GET /a/c`. Hono's own
  * router says which. An address that takes only some values, as `:id{[0-9]+}`, counts as taking all.
  */
-function conflicts(entries: readonly ForkRoutesEntry[], taken = upstream): string[] {
+function conflicts(
+  entries: readonly ForkRoutesEntry[],
+  taken = upstream,
+  madeIds: readonly string[] = MADE_IDS,
+): string[] {
   const { router } = new Hono();
   const paths = new Set<string>();
   for (const route of routesOf(entries)) {
@@ -90,7 +97,7 @@ function conflicts(entries: readonly ForkRoutesEntry[], taken = upstream): strin
   }
   const found = taken.flatMap(({ method, path }) => {
     const methods = method === "ALL" ? METHODS.map((name) => name.toUpperCase()) : [method];
-    return [...new Set([...paths].map((own) => asked(path, own)))].flatMap((address) =>
+    return [...new Set([...paths].map((own) => asked(path, own, madeIds)))].flatMap((address) =>
       methods.flatMap((name) =>
         router
           .match(name, address)[0]
@@ -104,7 +111,9 @@ function conflicts(entries: readonly ForkRoutesEntry[], taken = upstream): strin
 
 /** The addresses that an entry takes from another one. */
 const shared = (entries: readonly ForkRoutesEntry[]): string[] =>
-  entries.flatMap((own) => conflicts([own], routesOf(entries.filter((other) => other !== own))));
+  entries.flatMap((own) =>
+    conflicts([own], routesOf(entries.filter((other) => other !== own)), []),
+  );
 
 const entry = (routes: Hono): ForkRoutesEntry => ({ name: "Test", routes: () => routes });
 const answer = async () => new Response("fork");
@@ -120,6 +129,11 @@ describe("the addresses of the fork's routes", () => {
     const sibling = entry(new Hono().get("/fork-test/b", answer));
     expect(shared([guarded, sibling])).toEqual(["ALL /fork-test/* takes GET /fork-test/b"]);
     expect(shared([sibling, entry(new Hono().get("/fork-test/a", answer))])).toEqual([]);
+    const summary = entry(new Hono().get("/projects/:id/summary", answer));
+    const report = entry(new Hono().get("/projects/all/:report", answer));
+    expect(shared([summary, report])).toContain(
+      "GET /projects/all/:report takes GET /projects/:id/summary",
+    );
   });
 
   it("can be made while no service of the fork is available", () => {

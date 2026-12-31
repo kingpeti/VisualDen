@@ -93,9 +93,13 @@ export function ForkRailRows({
       key={row.name}
       name={row.name}
       fallback={
-        <RailItem label={notAvailable(row.name)}>
+        // The size of a `RailItem`, without its hover.
+        <div
+          title={notAvailable(row.name)}
+          className="flex size-9 items-center justify-center text-muted-foreground pointer-coarse:size-10"
+        >
           <AlertTriangle role="img" aria-label={notAvailable(row.name)} className="size-4" />
-        </RailItem>
+        </div>
       }
     >
       <NarrowRow row={row} RailItem={RailItem} />
