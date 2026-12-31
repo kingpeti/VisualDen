@@ -1,0 +1,63 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_0203e75f5d36a4::t_40c46a1d2033a5 116,118
+FORK.md
+  s_0203e75f5d36a4::t_b7f682d6daf2fb 321-322,326-327,333-335
+apps/cli/src/args.fork.ts
+  s_0203e75f5d36a4::t_ed154a04e616ba 3-6,8-11
+apps/cli/src/doctor.ts
+  s_0203e75f5d36a4::t_9b0e38e3b2dea3 163
+apps/cli/src/launcher.fork.ts
+  s_0203e75f5d36a4::t_43b2fb241c6633 2,4,31-33,40-42,45-59
+apps/cli/src/launcher.ts
+  s_0203e75f5d36a4::t_e5003787e05815 16,160
+apps/cli/src/old-home.fork.ts
+  s_0203e75f5d36a4::t_2414ba9b545db5 18
+apps/cli/src/update-command.fork.ts
+  s_0203e75f5d36a4::t_41e9c2ae264a74 1,11
+apps/cli/test/identity.fork.test.ts
+  s_0203e75f5d36a4::t_c412ca198824ec 8-9,49-56,59-62,84-92,114-119,124,148-151,153
+apps/cli/test/launcher.test.ts
+  s_0203e75f5d36a4::t_b299cc48850685 95,117
+apps/server/src/security.ts
+  s_0203e75f5d36a4::t_9b0067443a3916 288
+apps/server/src/services/updates/own-updates.fork.ts
+  s_0203e75f5d36a4::t_d4bef215063e05 2,9-10,16-17
+apps/server/test/identity.fork.test.ts
+  s_0203e75f5d36a4::t_5a0a47aade784b 5,14-15,17,83,86-91
+apps/web/src/components/shell/unauthorized.tsx
+  s_0203e75f5d36a4::t_c28e28b70d4f49 29-30
+changes/4-other-app-guard.md
+  s_0203e75f5d36a4::t_9a46d3f8db8dd6 5
+packages/contracts/src/identity.fork.ts
+  s_0203e75f5d36a4::t_801ef904bca238 36-41
+packages/providers/src/policy/other-homes.fork.ts
+  s_0203e75f5d36a4::t_beff43c5c1bea7 4,64-69
+packages/providers/test/other-homes.fork.test.ts
+  s_0203e75f5d36a4::t_73cc1426fbfd04 79-85
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_7f42369c649871 13
+scripts/fork/identity.test.mjs
+  s_0203e75f5d36a4::t_243f23ddff258a 29,32,36,40,44,48,52,56,60,64,68-69,72,76,80,84,88,123-130,148,175-176,184
+scripts/fork/pack-cli.mjs
+  s_0203e75f5d36a4::t_3dca6fca32678c 6,65,76-81,88
+scripts/fork/pack-cli.test.mjs
+  s_0203e75f5d36a4::t_b800baa38169e9 15-17,33-35
+scripts/fork/smoke-package.mjs
+  s_0203e75f5d36a4::t_5bcb7da858fa6c 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ea7dd9c4129954390202d8c1220639cf89724a7",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
