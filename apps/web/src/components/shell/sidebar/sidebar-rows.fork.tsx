@@ -1,6 +1,6 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { AlertTriangle, type LucideIcon } from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { ForkEntry, notAvailable } from "@/components/common/fork-entry.fork";
 import { FORK_ROWS } from "@/router.fork";
 import { NavRow, useIsActive } from "./nav-row";
@@ -105,4 +105,27 @@ export function ForkRailRows({
       <NarrowRow row={row} RailItem={RailItem} />
     </ForkEntry>
   ));
+}
+
+/** Fork: Home's row with the fork's below it, so that `sidebar.tsx` gets no line more. */
+export function HomeRow(home: ComponentProps<typeof NavRow>): ReactNode {
+  return (
+    <>
+      <NavRow {...home} />
+      <ForkRows />
+    </>
+  );
+}
+
+/** Fork: the same in the narrow sidebar. */
+export function HomeRailItem({
+  RailItem,
+  ...home
+}: ComponentProps<RailItem> & { RailItem: RailItem }): ReactNode {
+  return (
+    <>
+      <RailItem {...home} />
+      <ForkRailRows RailItem={RailItem} />
+    </>
+  );
 }

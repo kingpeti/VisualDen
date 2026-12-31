@@ -44,7 +44,8 @@ export class ForkServices {
 
   constructor(private readonly log: (message: string) => void = () => {}) {}
 
-  create(services: AppServices, entries: readonly ForkServiceEntry[] = FORK_SERVICES): void {
+  /** Makes them, now that upstream's are there, and hands `services` back. */
+  create(services: AppServices, entries: readonly ForkServiceEntry[] = FORK_SERVICES): AppServices {
     for (const entry of entries) {
       try {
         this.made.set(entry, entry.create(services));
@@ -52,9 +53,12 @@ export class ForkServices {
         this.log(`fork service "${entry.name}" could not be made: ${errorMessage(error)}`);
       }
     }
+    return services;
   }
 
-  start(hub: WsHub): void {
+  /** Starts upstream's last service, then the fork's: one line for both in `server.ts`. */
+  startAfter(last: { start(): void }, hub: WsHub): void {
+    last.start();
     for (const [entry, service] of this.made) void this.startOne(entry, service, hub);
   }
 
@@ -91,3 +95,12 @@ export class ForkServices {
     }
   }
 }
+
+/**
+ * Upstream's services with the place for the fork's. They are made later (`create`), because an
+ * upstream service may ask for `services.fork` before that.
+ */
+export const withForkServices = (
+  log: ((message: string) => void) | undefined,
+  services: Omit<AppServices, "fork">,
+): AppServices => Object.assign(services, { fork: new ForkServices(log) });

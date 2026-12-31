@@ -41,3 +41,13 @@ export function ForkCards({
       </ForkEntry>
     ));
 }
+
+/** Fork: what the open section shows, with the fork's cards below it. */
+export const withForkCards = (
+  section: { id: string; render: () => ReactNode } | undefined,
+): ReactNode => (
+  <>
+    {section?.render()}
+    <ForkCards section={section?.id} />
+  </>
+);

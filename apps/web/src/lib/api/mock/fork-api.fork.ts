@@ -1,7 +1,8 @@
-import type { ForkClientApi } from "../fork-api.fork";
+import type { ForkClientCalls } from "../fork-api.fork";
+import { mockGiteaApi } from "./gitea.fork";
 import type { MockWorld } from "./world";
 
-/** Fork: the mock's side of `client.fork`. Each feature builds its own part from `world`. */
-export function mockForkApi(_world: MockWorld): ForkClientApi {
-  return {};
+/** Fork: the mock's side. Each feature builds its own part of `fork` from `world`. */
+export function mockForkApi(world: MockWorld): ForkClientCalls {
+  return { ...mockGiteaApi(world), fork: {} };
 }

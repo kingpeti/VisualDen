@@ -1,3 +1,4 @@
+import { type GiteaClientApi, httpGiteaApi } from "./gitea-api.fork";
 import type { Fetcher } from "./http";
 
 /**
@@ -7,7 +8,10 @@ import type { Fetcher } from "./http";
  */
 export type ForkClientApi = Record<string, never>;
 
-/** Fork: the real client's side. Each feature builds its own part from `http`. */
-export function httpForkApi(_http: Fetcher): ForkClientApi {
-  return {};
+/** Fork: what `CodeDenClient` has beyond upstream's calls: ta1kun's for Gitea, and `fork`. */
+export type ForkClientCalls = GiteaClientApi & { fork: ForkClientApi };
+
+/** Fork: the real client's side. Each feature builds its own part of `fork` from `http`. */
+export function httpForkApi(http: Fetcher): ForkClientCalls {
+  return { ...httpGiteaApi(http), fork: {} };
 }

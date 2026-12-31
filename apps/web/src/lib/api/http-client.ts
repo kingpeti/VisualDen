@@ -61,7 +61,6 @@ import { httpAutomationsApi } from "./automations-api";
 import type { CodeDenClient, SendMode } from "./client";
 import { httpFactoryApi } from "./factory-api";
 import { httpForkApi } from "./fork-api.fork";
-import { httpGiteaApi } from "./gitea-api.fork";
 import { createFetcher } from "./http";
 import {
   httpAgentConfigApi,
@@ -199,8 +198,7 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
     },
 
     ...httpSessionConflictApi(http),
-    ...httpGiteaApi(http),
-    fork: httpForkApi(http),
+    ...httpForkApi(http),
     resolveInbox: (id, resolution) =>
       post(`/inbox/${enc(id)}/resolve`, resolution, (v) => InboxItem.parse(v)),
     retryInbox: (id) =>

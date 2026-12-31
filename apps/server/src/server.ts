@@ -322,8 +322,7 @@ async function startOwnedServer(
   const stopBrowserEvents = services.browser.agentActivity.onChange((sessionId, acting) =>
     hub.broadcastBrowser(sessionId, acting),
   );
-  services.updates.start();
-  services.fork.start(hub);
+  services.fork.startAfter(services.updates, hub);
 
   let baseOrigins = new Set<string>();
   const app = new Hono();

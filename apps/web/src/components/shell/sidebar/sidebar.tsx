@@ -19,7 +19,7 @@ import { NavRow, rowBase } from "./nav-row";
 import { NewSessionAction } from "./new-session-action";
 import { SortableProjectGroup } from "./project-list";
 import { SidebarFooter } from "./sidebar-footer";
-import { ForkRows } from "./sidebar-rows.fork";
+import { HomeRow } from "./sidebar-rows.fork";
 
 /**
  * The way around: start a session, the places that span every project, then each project with its
@@ -49,11 +49,10 @@ export function Sidebar({ width, onClose }: { width: number | string; onClose?: 
 
   const places = (
     <nav aria-label="Main" className="flex flex-col gap-px px-3">
-      <NavRow href="/" link={{ to: "/" }}>
+      <HomeRow href="/" link={{ to: "/" }}>
         <House className="size-4 text-muted-foreground" />
         <span className="flex-1">Home</span>
-      </NavRow>
-      <ForkRows />
+      </HomeRow>
       <NavRow href="/inbox" link={{ to: "/inbox" }}>
         <Inbox className="size-4 text-muted-foreground" />
         <span className="flex-1">Inbox</span>

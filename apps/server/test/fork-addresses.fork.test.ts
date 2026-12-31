@@ -81,18 +81,32 @@ const takesMore = (segment: string) => segment === "*" || segment.includes("{");
 const mayBeMissing = (segment: string) => segment === "*" || segment.endsWith("?");
 const takesAnyWord = (segment: string) => segment.startsWith(":") || takesMore(segment);
 
+type Pair = [readonly string[], readonly string[]];
+
+/** What is left to compare when `left`'s first segment is missing, or takes one and goes on. */
+function withoutPairing(left: readonly string[], right: readonly string[]): Pair[] {
+  const [first, ...rest] = left;
+  if (first === undefined) return [];
+  const missing: Pair[] = mayBeMissing(first) ? [[rest, right]] : [];
+  const goesOn: Pair[] = takesMore(first) && right.length > 0 ? [[left, right.slice(1)]] : [];
+  return [...missing, ...goesOn];
+}
+
+/** What is left to compare when the first segments of both stand for the same word. */
+function afterPairing([one, ...left]: readonly string[], [other, ...right]: readonly string[]) {
+  if (one === undefined || other === undefined) return [];
+  const isPair = one === other || [one, other].some(takesAnyWord);
+  return isPair ? [[left, right] satisfies Pair] : [];
+}
+
 /** Whether one address can match both. */
 function overlap(left: readonly string[], right: readonly string[]): boolean {
-  const [one, ...afterOne] = left;
-  const [other, ...afterOther] = right;
-  if (one !== undefined && mayBeMissing(one) && overlap(afterOne, right)) return true;
-  if (other !== undefined && mayBeMissing(other) && overlap(left, afterOther)) return true;
-  if (one === undefined || other === undefined) return one === other;
-  if (takesMore(one) && overlap(left, afterOther)) return true;
-  if (takesMore(other) && overlap(afterOne, right)) return true;
-  return (
-    (one === other || takesAnyWord(one) || takesAnyWord(other)) && overlap(afterOne, afterOther)
-  );
+  if (left.length === 0 && right.length === 0) return true;
+  return [
+    ...withoutPairing(left, right),
+    ...withoutPairing(right, left),
+    ...afterPairing(left, right),
+  ].some(([one, other]) => overlap(one, other));
 }
 
 /** The entries' addresses that take one of `taken` away, as `GET /a/:b takes GET /a/c`. */

@@ -256,8 +256,10 @@ These lists come with their first entry:
 | Terminal commands | `apps/cli/src/commands.ts` | #5 |
 
 - **A new list,** for another busy file: one call there, and beside it a file `<name>.fork.ts` that
-  holds only entries. The function behind the call takes the list as an argument, with the real one as
-  the default. It gets an anchor that names the list, a line in `BUSY` and a row above.
+  holds only entries. In a long function of upstream the call takes the place of a line, as
+  `<HomeRow>` does, so the function doesn't grow. What reads the list takes it as an argument, with
+  the real one as the default. The call gets an anchor that names the list, a line in `BUSY` and a
+  row above.
 - **A second edit** in one of these files needs a reason in the ledger that says why an entry can't do
   it. "One line in `container.ts`" in an issue means one entry.
 - **An entry that fails** is named in the log, its feature shows "not available" and everything else
@@ -296,9 +298,12 @@ These lists come with their first entry:
 - **Check by hand:** put an entry whose `create` throws into `container.fork.ts` and run `pnpm dev`: the
   log names it and the app works.
 
-**Footprint:** four lines in `container.ts`, two in `server.ts`, `api.ts` and the contracts'
-`settings.ts`, one in their `index.ts`. In the web app five lines in `router.tsx`, two of them in place
-of upstream's, three in `project-header.tsx` and two in each of the other six files.
+**Footprint:** five lines in `container.ts`, three of them in place of upstream's; two in `server.ts`,
+one of them so; two in `api.ts` and the contracts' `settings.ts`, one in their `index.ts`. In the web
+app five in `router.tsx`, two of them in place of upstream's, and three in `project-header.tsx`,
+`sidebar.tsx` and `sidebar-rail.tsx`, in the sidebars two of them so. Two in `settings.tsx`, one of
+them so, and in `client.ts`. In `http-client.ts` and `mock/index.ts` two of ta1kun's lines changed:
+`httpForkApi` and `mockForkApi` bring the Gitea calls along.
 
 ---
 
