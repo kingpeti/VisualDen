@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -142,6 +143,21 @@ describe("making a copy", () => {
     }
   });
 
+  it("names it after the migration that the copy has, not the one from before", async () => {
+    // The server upgrades the database while the command line gets ready to copy it.
+    const freeBytes = async () => {
+      const server = new DatabaseSync(paths.db);
+      server.exec(
+        "INSERT INTO __drizzle_migrations (hash, created_at, name) VALUES ('', 0, '29990101000000_new')",
+      );
+      server.close();
+      return Number.POSITIVE_INFINITY;
+    };
+    const made = await makeCopy(paths, "manual", { freeBytes });
+    expect(made.lastMigration).toBe("29990101000000_new");
+    expect(await checkFile(copyFile(made))).toContain(made.lastMigration);
+  });
+
   it("keeps the newest 3 from upgrades, 7 daily ones and 3 made by hand", async () => {
     const days = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const upgrades = days.map((day) => oldCopy("upgrade", day));
@@ -246,10 +262,21 @@ describe("an upgrade that fails and starts again", () => {
     copy.close();
   });
 
-  it("makes a new one each time the owner asks", async () => {
-    await makeCopy(paths, "manual", { now: new Date("2026-02-01T10:00:00Z") });
-    await makeCopy(paths, "manual", { now: new Date("2026-02-01T10:00:10Z") });
-    expect(files()).toHaveLength(2);
+  it("copies again when the copy of the earlier try is damaged", async () => {
+    const first = await makeCopy(paths, "upgrade", { now: new Date("2026-02-01T10:00:00Z") });
+    const { mtime } = statSync(copyFile(first));
+    writeFileSync(copyFile(first), "no database, though its time is right");
+    utimesSync(copyFile(first), mtime, mtime);
+    const second = await makeCopy(paths, "upgrade", { now: new Date("2026-02-01T10:00:10Z") });
+    expect(second.name).not.toBe(first.name);
+    expect(await checkFile(copyFile(second))).toContain(LAST_MIGRATION);
+  });
+
+  it("makes a new one each time the owner asks, also twice in a second", async () => {
+    const now = new Date("2026-02-01T10:00:00.100Z");
+    const first = await makeCopy(paths, "manual", { now });
+    const second = await makeCopy(paths, "manual", { now });
+    expect(listCopies(paths)).toEqual([second, first]);
   });
 });
 
@@ -409,9 +436,8 @@ describe("a copy that can't be made", () => {
 describe("copyDatabase", () => {
   it("sets the mark in the copy only", async () => {
     const target = join(paths.home, "marked.db");
-    expect(await copyDatabase({ from: paths.db, to: target, mark: 1 })).toEqual(
-      await checkFile(paths.db),
-    );
+    const { names } = await copyDatabase({ from: paths.db, to: target, mark: 1 });
+    expect(names).toEqual(await checkFile(paths.db));
     const marks = [paths.db, target].map((file) => {
       const database = new DatabaseSync(file, { readOnly: true });
       const mark = database.prepare("PRAGMA user_version").get()?.user_version;
@@ -481,5 +507,14 @@ describe("texts", () => {
     vi.stubEnv("CODEDEN_HOME", paths.home);
     expect(restoreCommand(paths, "a.db")).toBe(inHome(paths.home));
     expect(restoreCommand(usual, "a.db")).toBe(inHome(usual.home));
+  });
+
+  it.skipIf(process.platform === "win32")("writes the home so that a shell reads it back", () => {
+    const home = '/tmp/$HOME `id` "a" \\ b';
+    const command = restoreCommand({ ...paths, home }, "a.db");
+    const shell = spawnSync("sh", ["-c", `set -- ${command}; printf %s "$6"`], {
+      encoding: "utf8",
+    });
+    expect(shell.stdout).toBe(home);
   });
 });

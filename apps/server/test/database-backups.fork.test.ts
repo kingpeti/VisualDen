@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseBackups, dateText } from "@codeden/contracts";
@@ -131,7 +131,23 @@ describe("the daily copy", () => {
     expect(inbox.find(NOTICE)?.status).toBe("resolved");
   });
 
-  it("raises the item when the folder of the copies can't be listed", async () => {
+  it("closes the item within an hour of a good copy from the command line", async () => {
+    // One that looks newer than the failure, by a clock that was ahead.
+    const now = Date.now();
+    vi.setSystemTime(now + 20 * HOUR);
+    put("manual");
+    vi.setSystemTime(now);
+    copy.mockRejectedValueOnce(new DatabaseRefusal("No room."));
+    service.start();
+    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    expect(inbox.find(NOTICE)?.status).toBe("open");
+    put("manual");
+    await vi.advanceTimersByTimeAsync(HOUR);
+    expect(inbox.find(NOTICE)?.status).toBe("resolved");
+    expect(copy).toHaveBeenCalledTimes(1);
+  });
+
+  it("raises the item when the folder of the copies can't be listed, and copies once it can", async () => {
     mkdirSync(join(backupFolder(paths), ".."), { recursive: true });
     writeFileSync(backupFolder(paths), "a file in the folder's place");
     service.start();
@@ -141,6 +157,11 @@ describe("the daily copy", () => {
       title: "Today's copy of the database failed",
       body: expect.stringContaining("ENOTDIR"),
     });
+
+    rmSync(backupFolder(paths));
+    await vi.advanceTimersByTimeAsync(2 * HOUR);
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(inbox.find(NOTICE)?.status).toBe("resolved");
   });
 
   it("names the newest copy and its restore command when the database is damaged", async () => {

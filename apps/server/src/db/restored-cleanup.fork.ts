@@ -5,6 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import {
   dateText,
   type InboxItem,
@@ -13,7 +14,7 @@ import {
   type Session,
 } from "@codeden/contracts";
 import { PRODUCT_NAME } from "@codeden/contracts/identity";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { eq, inArray, isNull } from "drizzle-orm";
 import { EventStore } from "../events/store";
 import { McpTokenStore } from "../mcp/tokens";
 import type { HomePaths } from "../paths";
@@ -22,6 +23,7 @@ import { specPending } from "../services/factory/spec-approval";
 import { FactoryStore } from "../services/factory/store";
 import { TutorialStore } from "../services/factory/tutorial/store";
 import { FILE_RESET_NOTICES, reportFileReset } from "../services/file-reset-notice";
+import { startCatchUp } from "../services/github/catch-up.fork";
 import { InboxService } from "../services/inbox-service";
 import { NoticeStore } from "../services/orchestration/notices";
 import { Outbox } from "../services/sessions/outbox";
@@ -40,8 +42,6 @@ import { rowToProject, rowToSession } from "./rows";
 import {
   automationRuns,
   automationSchedules,
-  githubIssues,
-  githubSyncState,
   notices,
   projects,
   runnerState,
@@ -63,12 +63,7 @@ export async function settleRestored({ db, client }: Database, paths: HomePaths)
   await endRunner(paths);
   const restored = readRestored(paths);
   const at = new Date().toISOString();
-  // A tab that was open asks for the events after the last one it saw. Only past a wide gap
-  // (`RESTORED_GAP`) does the server tell it to load everything again. The time in microseconds
-  // leaves one also between two restores from the same copy.
-  client
-    .prepare("UPDATE sqlite_sequence SET seq = max(seq, ?) WHERE name = 'events'")
-    .run(Date.parse(restored?.restoredAt ?? at) * 1000);
+  numberOn(client, Date.parse(restored?.restoredAt ?? at));
 
   const services = servicesOf(db);
   turnSettingsOff(services, paths, restored);
@@ -88,7 +83,8 @@ export async function settleRestored({ db, client }: Database, paths: HomePaths)
   settleWorktrees(services, at);
   // The scheduler catches up on missed runs. It counts from now without a date.
   db.update(automationSchedules).set({ nextRunAt: null, skipAt: null }).run();
-  readGithubAnew(services, known);
+  // `GithubSync` would report all that happened since the copy as news.
+  startCatchUp(db);
   await adoptRunnerNumber(db, paths);
 
   client.exec("PRAGMA user_version = 0");
@@ -96,6 +92,21 @@ export async function settleRestored({ db, client }: Database, paths: HomePaths)
   console.log(
     `${TITLE}${restored ? ` (${dateText(restored.copiedAt)})` : ""}. ${OFF} The inbox says what to look at.`,
   );
+}
+
+/**
+ * A tab that was open asks for what came after the last event it saw. That number must not come
+ * again, or the tab takes another event for it (`isLostCursor`). The time in microseconds is past
+ * every number given so far, also after an earlier restore.
+ */
+function numberOn(client: DatabaseSync, restoredAt: number): void {
+  // A table without an event so far has no row here.
+  client.exec(
+    "INSERT INTO sqlite_sequence (name, seq) SELECT 'events', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'events')",
+  );
+  client
+    .prepare("UPDATE sqlite_sequence SET seq = max(seq, ?) WHERE name = 'events'")
+    .run(restoredAt * 1000);
 }
 
 function servicesOf(db: Db) {
@@ -264,18 +275,6 @@ function dropNotices({ db, store }: Services): void {
 }
 
 /**
- * `GithubSync` reports all that happened since the copy as news. Without a cursor it reads anew,
- * but only the newest of the closed issues: an open one that stays here could be open forever.
- */
-function readGithubAnew({ db }: Services, known: Project[]): void {
-  // A local project has its own issues in the same table, and nowhere else.
-  const synced = known.flatMap(({ id, kind }) => (kind === "github" ? [id] : []));
-  const isStale = and(inArray(githubIssues.projectId, synced), eq(githubIssues.state, "open"));
-  db.delete(githubIssues).where(isStale).run();
-  db.delete(githubSyncState).run();
-}
-
-/**
  * `WorktreeCleanup` takes a folder used after the copy for as old as the copy: a new date. And a
  * session whose worktree was removed after the copy, or made again, would take no message.
  */
@@ -376,7 +375,7 @@ function restoredBody(restored: Restored | null, found: Found): string {
     'Turn them on again when you have looked at your projects: automatic merging in each project, the others in Settings, General ("Global factory kill switch", "Automations", "Pass on pull request feedback").',
     "A project that you stopped after the copy is open again once you lift the stop for all factories.",
     ...whatWasDropped(found),
-    "Issues and pull requests are read again from GitHub. New ones from in between are not announced; from now on, new ones wake the project managers again.",
+    "What happened on GitHub in between is read without being announced. From then on, new issues and pull requests wake the project managers again.",
     ...whatToLookAt(found),
     restored?.aside && `The database from before is kept at ${restored.aside}.`,
   ];

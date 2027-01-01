@@ -464,12 +464,11 @@ describe("the clean-up after a restore", () => {
     expect(db.select().from(automationSchedules).all()).toMatchObject([
       { nextRunAt: null, skipAt: null, paused: false },
     ]);
-    expect(db.select().from(githubSyncState).all()).toEqual([]);
-    const issues = db.select().from(githubIssues).all();
-    expect(issues.map(({ projectId, number }) => `${projectId} ${number}`).sort()).toEqual([
-      "archived 2",
-      "local 3",
-    ]);
+    // The sync goes on from the copy's own place, and silently (github-catch-up.fork.test.ts).
+    const [sync] = db.select().from(githubSyncState).all();
+    expect(sync).toMatchObject({ projectId: "archived", since: OLD });
+    expect(sync?.baselineAt).not.toBe(OLD);
+    expect(db.select().from(githubIssues).all()).toHaveLength(3);
   });
 
   it("corrects what the copy says about worktrees", async () => {
@@ -528,7 +527,7 @@ describe("the clean-up after a restore", () => {
         "11 sessions that were at work are stopped. Send one a message to go on.",
         `3 queued messages were dropped: "And the README" (Work of quiet); "${LONG.slice(0, 200)}" (Work of quiet); "Push it" (Work of running).`,
         `Scheduled wake-ups dropped: "Look again"; "${LONG.slice(0, 200)}".`,
-        "Issues and pull requests are read again from GitHub. New ones from in between are not announced; from now on, new ones wake the project managers again.",
+        "What happened on GitHub in between is read without being announced. From then on, new issues and pull requests wake the project managers again.",
         "An issue whose pull request was opened after the copy is built again: merge or close those pull requests before you lift the stop.",
         "Changes made after the copy keep their branches; note them before you go on, because their numbers are used again.",
         SANDBOXES,
@@ -554,7 +553,7 @@ describe("the clean-up after a restore", () => {
       return body;
     };
     const first = `${PRODUCT_NAME} went on from a copy of its database. What happened after it`;
-    const last = "Issues and pull requests are read again from GitHub. New ones from in between";
+    const last = "What happened on GitHub in between is read without being announced.";
 
     const empty = await bodyWith(() => {});
     expect(empty?.startsWith(first)).toBe(true);
@@ -582,8 +581,7 @@ describe("the clean-up after a restore", () => {
     const cuts = [
       "UPDATE ON mcp_tokens",
       "UPDATE ON automation_schedules",
-      "DELETE ON github_issues",
-      "DELETE ON github_sync_state",
+      "UPDATE ON github_sync_state",
       "INSERT ON runner_state",
       "UPDATE OF start_meta ON sessions",
       ...[head, ...written.slice(0, -1)].map(
@@ -622,6 +620,14 @@ describe("the clean-up after a restore", () => {
     const paths = newHome(filled);
     const { store } = servicesOf(await start(paths, (database) => rememberHead(database)));
     expect(store.listAfter(head)[0]?.seq).toBe(Date.parse(RESTORED.restoredAt) * 1000 + 1);
+  });
+
+  it("does so too when the copy has no event yet", async () => {
+    const paths = newHome();
+    openDatabase(paths.db).close();
+    markRestored(paths, RESTORED);
+    const { store } = servicesOf(await start(paths));
+    expect(store.listAfter(0)[0]?.seq).toBe(Date.parse(RESTORED.restoredAt) * 1000 + 1);
   });
 
   it("delivers any number of notices", async () => {
@@ -708,7 +714,7 @@ describe("the clean-up after a restore", () => {
 
 describe("the runner's number", () => {
   const numbers = ({ db }: Database) =>
-    Object.fromEntries(
+    new Map(
       db
         .select()
         .from(runnerState)
@@ -717,20 +723,24 @@ describe("the runner's number", () => {
     );
 
   it("becomes exactly the last one of its journal, whatever the copy has", async () => {
-    expect(numbers(await start(newHome(filled)))).toEqual({ [runnerId]: 2, "box-journal": 5 });
+    const expected = new Map([
+      [runnerId, 2],
+      ["box-journal", 5],
+    ]);
+    expect(numbers(await start(newHome(filled)))).toEqual(expected);
   });
 
   it("leaves a torn last line out", async () => {
     const paths = newHome(filled);
     appendFileSync(join(paths.runnerDir, "journal.jsonl"), '{"type":"event","seq":3,"ts":"20');
-    expect(numbers(await start(paths))[runnerId]).toBe(2);
+    expect(numbers(await start(paths)).get(runnerId)).toBe(2);
   });
 
   it("is left alone without a runner's folder, and none is made up", async () => {
     const paths = newHome();
     openDatabase(paths.db).close();
     markRestored(paths, null);
-    expect(numbers(await start(paths))).toEqual({});
+    expect(numbers(await start(paths)).size).toBe(0);
     expect(existsSync(join(paths.runnerDir, "state.json"))).toBe(false);
   });
 });

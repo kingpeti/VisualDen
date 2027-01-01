@@ -26,7 +26,7 @@ export function startLimit(bytes: number): number {
   return (3 + Math.ceil(bytes / (100 * 1024 * 1024))) * 60_000;
 }
 
-/** The database, its write-ahead log and the largest copy. The app can't import the server's paths. */
+/** The database with its logs, and the largest copy. The app can't import the server's paths. */
 function databaseBytes(home: string, log: (message: string) => void): number {
   const size = (file: string) => statSync(file, { throwIfNoEntry: false })?.size ?? 0;
   try {
@@ -36,7 +36,7 @@ function databaseBytes(home: string, log: (message: string) => void): number {
       : [];
     const largest = Math.max(0, ...copies.map((name) => size(join(folder, name))));
     const database = join(home, "codeden.db");
-    return size(database) + size(`${database}-wal`) + largest;
+    return size(database) + size(`${database}-wal`) + size(`${database}-journal`) + largest;
   } catch (error) {
     // Only the time limit depends on this: the server itself says what is wrong with a file.
     log(`server: could not size the database: ${String(error)}`);
@@ -53,7 +53,7 @@ async function askInWindow(message: string): Promise<boolean> {
     type: "question",
     title: PRODUCT_NAME,
     message: "Start from a copy of the database?",
-    detail: `${message} A damaged file is kept. Factories, automatic merging, automations and messages to sessions about their pull requests are off until you turn them on.`,
+    detail: `${message} Nothing is deleted. Factories, automatic merging, automations and messages to sessions about their pull requests are off until you turn them on.`,
     buttons: [FROM_COPY, "Don't start"],
     defaultId: 1,
     cancelId: 1,

@@ -404,22 +404,31 @@ starts from one only after the owner's yes. The copies are in `backups/database/
   server's own connection `backup()` holds up the server, without the transaction every write starts
   it over.
 - **Upgrades that fail in a row** make one copy while the data stays the same. Its file time is that
-  of the database, so the next try sees that nothing has changed and takes the same one.
-- **A restore** copies and checks first. Only then does it stop the runner, turn the switches in
+  of the database, so the next try sees that nothing has changed and takes the same one, if it still
+  passes the check.
+- **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
+  counts as stopped only when the list of processes shows that it is gone), turn the switches in
   `settings.json` off and set the old file aside as `codeden.db.damaged-<time>`. The copy carries a
   mark (`PRAGMA user_version`), and a start that finds it cleans up (`restored-cleanup.fork.ts`)
   before any service exists: factories, automatic merging, automations and messages to sessions about
-  their pull requests are off, sessions at work stopped, queued messages and wake-ups dropped, GitHub
-  is read again and the runner's event number taken over. Every step can be repeated; the mark goes
-  last.
+  their pull requests are off, sessions at work stopped, queued messages and wake-ups dropped and the
+  runner's event number taken over. Every step can be repeated; the mark goes last.
 - **After it,** a session that was queued starts with its request at the next message, and a worktree
-  made or removed after the copy is taken as the disk has it. The event numbers go on from the time
-  of the restore in microseconds, so that a tab that was open loads everything again: `subscribe` and
-  `watch` in `hub.ts` answer such a gap with a resync. A session that the tab left 5 to 10 minutes
-  before can still show what the copy doesn't have, until the page is loaded again.
+  made or removed after the copy is taken as the disk has it. A tab that was open loads everything
+  again: the event numbers go on from the time of the restore in microseconds, so none comes twice,
+  and in `hub.ts` `subscribe` answers the gap with a resync, `watch` a number that is not in the log
+  (`isLostCursor`). A session that the tab left 5 to 10 minutes before can still show what the copy
+  doesn't have, until the page is loaded again.
+- **GitHub after a restore:** the sync goes on from where the copy stopped, 100 changes per look and
+  without a pause, and stores them in one silent event each time, like a first import
+  (`catch-up.fork.ts`). From the look that finds the end on, changes are news again. The page of an
+  issue or a pull request can read it before the sync does, so it is silent there too.
+- **A look that fails halfway** starts again from the same place, for every project and not only after
+  a restore. Upstream's goes on after it and misses what it had listed. After five in a row this one
+  does so too, or one pull request that can't be read would stop the sync.
 - **The first read of a project from GitHub** wakes no project manager for a pull request that one of
-  its sessions opened before (`imported-pr.fork.ts`). It is about the read after a restore, but holds
-  for every first one, as when a project is connected. The notice waits for the next turn.
+  its sessions opened before (`imported-pr.fork.ts`), and no more does the catching up after a
+  restore. The notice waits for the next turn.
 - **Not in the copies:** settings, runner folder, worktrees, boxes and repositories.
 - **After a restore, by hand:** agents in containers and boxes are not stopped, and when one ends
   its turn, the project manager that started it takes a turn too. So it does for what is new on
@@ -442,24 +451,26 @@ starts from one only after the owner's yes. The copies are in `backups/database/
 - **Branch:** `feat/database-backups` (issue #5).
 - **Key files:** `backup.fork.ts`, `restore.fork.ts`, `safe-start.fork.ts` and
   `restored-cleanup.fork.ts` in `apps/server/src/db/`; `services/database-backups.fork.ts`,
-  `services/github/imported-pr.fork.ts` and `routes/database-backups.fork.ts` beside them;
-  `backup-command.fork.ts` in `apps/cli/src/`;
+  `catch-up.fork.ts` and `imported-pr.fork.ts` in `services/github/`; `realtime/lost-cursor.fork.ts`
+  and `routes/database-backups.fork.ts` beside them;
+  `backup-command.fork.ts` in `apps/cli/src/`; `left-over.fork.ts` in `apps/runner/src/`;
   `server-process.fork.ts` in `apps/desktop/src/main/`; `backup-card.fork.tsx` in
   `apps/web/src/components/settings/`; `backup.fork.ts` in the contracts.
 - **Tests:** `database-start`, `database-copies`, `restored-cleanup`, `database-restore-runner`,
-  `database-backups` and `imported-pr` (`.fork.test.ts`) in `apps/server/test/`;
-  `backup-command.fork.test.ts`,
-  `server-process.fork.test.ts` and `backup-card.fork.test.tsx` in the `test/` folders of the command
-  line, the desktop app and the web app.
+  `database-backups`, `github-catch-up` and `imported-pr` (`.fork.test.ts`) in `apps/server/test/`;
+  `left-over.fork.test.ts`, `backup-command.fork.test.ts`,
+  `server-process.fork.test.ts` and `backup-card.fork.test.tsx` in the `test/` folders of the runner,
+  the command line, the desktop app and the web app.
 - **Check by hand:** start with a temp `--home` and `--port 0`, run `backup now`, stop, overwrite
   `codeden.db` with random bytes and start again: it names the copy and the command.
 - **From other forks,** no code: the rules of a restore from kingpeti/VisualFactory (`stateFile.ts`,
   `restartRecovery.ts`), the free-space check's idea from harperaa/codeharden (`copy-db.ts`).
 
-**Footprint:** two lines in `server.ts`, one of them in place of upstream's; two in `commands.ts`, one
-of them so; one in the server's `index.ts`; three in `hub.ts`, one of them so; and in place of a line
-that was there, one in the desktop app's `connection.ts` and two of ta1kun's in
-`orchestration-service.ts`.
+**Footprint:** two lines in `server.ts`, one of them in place of upstream's; two in `commands.ts`,
+one of them so; one in the `index.ts` of the server and of the runner; two in `hub.ts`, one of them
+so; four in the sync's `sync.ts`, one of them so; two each in `pull-requests.ts` and `issues.ts`;
+and in place of a line that was there, one in the desktop app's `connection.ts` and two of ta1kun's
+in `orchestration-service.ts`.
 
 ---
 

@@ -329,7 +329,7 @@ it("tells a tab that is open since before to load everything again", async () =>
 
   // Without a restore a session gets only what is new, however much the others did meanwhile.
   const late = await TestWsClient.connect(server.url, TOKEN);
-  const fromSeq = server.store.headSeq() - 1_000_000;
+  const fromSeq = server.store.listAfter(0, 1)[0]?.seq ?? 0;
   late.send({ type: "watch_session", sessionId: idOf("quiet"), fromSeq });
   const update = await late.waitFor(({ type }) => type.startsWith("transcript"));
   late.close();

@@ -1078,10 +1078,30 @@ describe("the runner", () => {
 
     const { message } = await refusalOf(restoreCopy(paths, copy.name));
 
-    expect(message).toBe(`The runner (pid ${runner.pid}) did not stop. End it, then try again.`);
+    expect(message).toBe(
+      `The runner (pid ${runner.pid}) did not stop. End it, then try again. If that is another program, delete ${paths.runnerLock} instead.`,
+    );
     expect(logged()).toContain("Stopping the runner and its agents.");
     expect(databaseFiles()).toEqual(before);
     expect(rowsOf()).toEqual(["newest"]);
+  });
+
+  it("is ended by a second try when it was too busy for the first one", async () => {
+    const idle = "setInterval(() => {}, 1000)";
+    const busy = spawn(process.execPath, ["-e", idle, "--", "--home", paths.home]);
+    const ended = once(busy, "exit");
+    const lock: RunnerLock = JSON.parse(readFileSync(paths.runnerLock, "utf8"));
+    const startedAt = new Date().toISOString();
+    const shown = { ...lock, pid: busy.pid, port: 1, startedAt };
+    writeFileSync(paths.runnerLock, JSON.stringify(shown));
+
+    vi.mocked(stopRunner).mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined);
+    await expect(endRunner(paths)).rejects.toThrow("did not stop");
+    expect(isProcessAlive(Number(busy.pid))).toBe(true);
+
+    vi.mocked(stopRunner).mockResolvedValueOnce(undefined);
+    await endRunner(paths);
+    await ended;
   });
 
   it("isn't a program that got the pid of one that crashed", async () => {
@@ -1094,7 +1114,7 @@ describe("the runner", () => {
 
     await endRunner(paths);
 
-    expect(stopRunner).toHaveBeenCalledWith(paths.runnerLock);
+    expect(stopRunner).toHaveBeenCalledOnce();
     expect(isProcessAlive(Number(elsewhere.pid))).toBe(true);
     const ended = once(elsewhere, "exit");
     elsewhere.kill();

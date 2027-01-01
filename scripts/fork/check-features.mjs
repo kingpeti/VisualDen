@@ -161,7 +161,14 @@ export const FEATURES = [
       ["apps/server/src/db/backup.fork.ts", "quick_check"],
       ["apps/server/src/db/restore.fork.ts", "killSwitch: true"],
       ["apps/server/src/db/restored-cleanup.fork.ts", "stopEverything(settings)"],
-      ["apps/server/src/realtime/hub.ts", "head - fromSeq > RESTORED_GAP"],
+      ["apps/server/src/realtime/hub.ts", "isLostCursor(this.store, fromSeq)"],
+      [
+        "apps/server/src/services/github/sync.ts",
+        "silencePoll(this.deps.store, { projectId, state, events, listed })",
+      ],
+      ["apps/server/src/services/github/sync.ts", "repeatPoll(this.deps.store"],
+      ["apps/server/src/services/github/pull-requests.ts", "silenceRead(deps.store, next, events)"],
+      ["apps/server/src/services/github/issues.ts", "silenceRead(deps.store, next, events)"],
       [
         "apps/server/src/services/orchestration/orchestration-service.ts",
         "isNoNews(this.deps.db, pr, s, at)",

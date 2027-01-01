@@ -247,7 +247,6 @@ function withoutCopy(paths: HomePaths, state: Unusable): DatabaseRefusal {
 
 function offerOf(start: Start, state: Unusable, copy: DatabaseBackup): DatabaseRefusal {
   const { paths, known, options } = start;
-  const folder = backupFolder(paths);
   const unfinished = unfinishedRestore(paths);
   const which =
     copy.name === unfinished?.copy ? "The copy of that restore" : "The newest good copy";
@@ -255,21 +254,25 @@ function offerOf(start: Start, state: Unusable, copy: DatabaseBackup): DatabaseR
     (other) => other.createdAt > copy.createdAt && !known.includes(other.lastMigration),
   );
   const offer = `${problemOf(paths, state)}. ${which} is ${ageText(copy.createdAt, options.now)} (${dateText(copy.createdAt)}). What happened after it is not in it.${unfinished ? "" : " Nothing has been changed."}${hasNewer ? " Newer copies exist, made by a newer version." : ""}`;
-  const command = `  ${restoreCommand(paths, copy.name)}`;
-  const steps =
-    state.kind === "missing"
-      ? [
-          `To start from the copy, run this and then start ${PRODUCT_NAME} again:`,
-          command,
-          `To start empty instead, move the folder ${folder} somewhere else.`,
-        ]
-      : [
-          `To start from the copy, run this and then start ${PRODUCT_NAME} again. The damaged file is kept:`,
-          command,
-          `To start empty instead, move ${paths.db}, the files beside it ending in ${SIDE_FILES}, and the folder ${folder} somewhere else.`,
-        ];
   // The app's window shows what stands before the empty line.
-  return new DatabaseRefusal([offer, "", ...steps].join("\n"), RESTORE_OFFER + copy.name);
+  const text = [offer, "", ...stepsOf(paths, state, copy)].join("\n");
+  return new DatabaseRefusal(text, RESTORE_OFFER + copy.name);
+}
+
+function stepsOf(paths: HomePaths, state: Unusable, copy: DatabaseBackup): string[] {
+  const folder = backupFolder(paths);
+  const command = `  ${restoreCommand(paths, copy.name)}`;
+  if (state.kind === "missing")
+    return [
+      `To start from the copy, run this and then start ${PRODUCT_NAME} again:`,
+      command,
+      `To start empty instead, move the folder ${folder} somewhere else.`,
+    ];
+  return [
+    `To start from the copy, run this and then start ${PRODUCT_NAME} again. The damaged file is kept:`,
+    command,
+    `To start empty instead, move ${paths.db}, the files beside it ending in ${SIDE_FILES}, and the folder ${folder} somewhere else.`,
+  ];
 }
 
 /** Goes back to a copy when the owner said yes to it, else refuses and offers it. */
@@ -294,14 +297,17 @@ function refuseNewer({ paths, known, options }: Start, { applied }: Ready): void
   );
 }
 
+/** The last run or the last start left its file behind. */
+const endedBadly = (paths: HomePaths) =>
+  existsSync(paths.serverLock) || existsSync(startMark(paths));
+
 /** Checks a database after an unclean end, and copies it before an upgrade. */
 async function prepare(start: Start, state: Ready): Promise<State> {
   const { paths, known, options } = start;
   refuseNewer(start, state);
   const isUpgrade = known.some((name) => !state.applied.includes(name));
   try {
-    if (existsSync(paths.serverLock) || existsSync(startMark(paths)))
-      await whenReadable(paths, () => check(paths.db, "the database"));
+    if (endedBadly(paths)) await whenReadable(paths, () => check(paths.db, "the database"));
     return isUpgrade ? { ...state, copy: await copyBeforeUpgrade(paths, options) } : state;
   } catch (error) {
     if (!(error instanceof DamagedDatabase)) throw error;

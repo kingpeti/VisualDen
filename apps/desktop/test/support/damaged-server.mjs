@@ -7,19 +7,19 @@ import { join } from "node:path";
 const home = process.argv[process.argv.indexOf("--home") + 1];
 const refused = join(home, "refused-pid");
 
-function runs(pid) {
+function earlierRuns() {
   try {
-    process.kill(pid, 0);
+    process.kill(Number(readFileSync(refused, "utf8")), 0);
     return true;
   } catch {
+    // None was refused so far, or it is gone.
     return false;
   }
 }
 
-const earlierRuns = existsSync(refused) && runs(Number(readFileSync(refused, "utf8")));
 if (
   process.env.VISUALDEN_RESTORE === "copy.db" &&
-  !earlierRuns &&
+  !earlierRuns() &&
   !existsSync(join(home, "still-broken"))
 ) {
   process.send({

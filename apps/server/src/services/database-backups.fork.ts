@@ -38,6 +38,8 @@ export class DatabaseBackupService {
   private timer: NodeJS.Timeout | undefined;
   private running: Promise<DatabaseBackup> | undefined;
   private triedOn: string | undefined;
+  /** The copies there were before the last try. */
+  private known: string[] | undefined;
 
   constructor(
     private readonly services: Pick<AppServices, "paths" | "inbox">,
@@ -54,7 +56,7 @@ export class DatabaseBackupService {
       run();
       this.timer = setInterval(run, EVERY_MS).unref();
     }, FIRST_MS).unref();
-    // The server is up, so the next start needs no full check on account of this one.
+    // The database is open and upgraded: the next start needs no full check on account of this one.
     forgetStart(this.services.paths);
   }
 
@@ -92,11 +94,15 @@ export class DatabaseBackupService {
 
   private async runDaily(): Promise<void> {
     const today = localDay(new Date().toISOString());
-    if (this.running || this.triedOn === today) return;
+    if (this.running) return;
+    if (this.triedOn === today) return this.closeIfCopied();
     this.triedOn = today;
+    this.known = undefined;
     try {
       // Inside the try: a folder that can't be listed is a failed copy too.
-      const isMade = listCopies(this.services.paths).some(
+      const copies = listCopies(this.services.paths);
+      this.known = copies.map(({ name }) => name);
+      const isMade = copies.some(
         ({ kind, createdAt }) => kind === "daily" && localDay(createdAt) === today,
       );
       if (!isMade) await this.backUp("daily");
@@ -105,6 +111,16 @@ export class DatabaseBackupService {
       console.warn(`The daily copy of the database failed: ${errorMessage(error)}`);
       this.raiseNotice(error);
     }
+  }
+
+  /** The command line makes copies too, and this service doesn't hear of them. */
+  private closeIfCopied(): void {
+    const { known } = this;
+    const copies = listCopies(this.services.paths);
+    // At the last try the folder couldn't be listed. Now it can, so today's copy is still to come.
+    if (!known) this.triedOn = undefined;
+    // By name: the time of a copy may be from a clock that was ahead.
+    else if (copies.some(({ name }) => !known.includes(name))) this.closeNotice();
   }
 
   private closeNotice(): void {

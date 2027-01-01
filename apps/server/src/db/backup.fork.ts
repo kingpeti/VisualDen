@@ -5,6 +5,7 @@
  */
 import { once } from "node:events";
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   renameSync,
@@ -225,10 +226,10 @@ async function checkCopied({ to, signal }: CopyJob, { names }: Contents): Promis
 }
 
 /**
- * Copies a database that may be in use to a new file, checks the copy and gives the names of its
- * migrations. On any error nothing stays behind.
+ * Copies a database that may be in use to a new file, checks the copy and says what is in it. On
+ * any error nothing stays behind.
  */
-export async function copyDatabase(job: CopyJob): Promise<string[]> {
+export async function copyDatabase(job: CopyJob): Promise<Contents> {
   const { from, to, signal } = job;
   signal?.throwIfAborted();
   // Made first and empty: backup() alone gives it the rights of any other file, and overwrites.
@@ -247,7 +248,7 @@ export async function copyDatabase(job: CopyJob): Promise<string[]> {
     }
     finishCopy(job);
     await checkCopied(job, copied);
-    return copied.names;
+    return copied;
   } catch (error) {
     for (const suffix of DATABASE_FILES) discard(to + suffix);
     if (codeOf(error) === FULL)
@@ -333,6 +334,38 @@ function keepNewest(paths: HomePaths, name: string): DatabaseBackup {
   return made;
 }
 
+const endingOf = ({ names }: Contents) => `-v${CODEDEN_VERSION}-${names.at(-1)}.db`;
+
+/** Names have whole seconds. A second copy in the same one gets the next that is free. */
+function freeName(paths: HomePaths, kind: BackupKind, now: Date, copied: Contents): string {
+  for (let time = now.getTime(); ; time += 1000) {
+    const createdAt = new Date(time).toISOString().replace(/[-:]|\.\d+/g, "");
+    const name = `${kind}-${createdAt}${endingOf(copied)}`;
+    if (!existsSync(join(backupFolder(paths), name))) return name;
+  }
+}
+
+/**
+ * The good copy that an earlier try of the same upgrade made, if the database is still the same. A
+ * service manager starts a failing upgrade again every few seconds, without end.
+ */
+async function earlierCopy(
+  paths: HomePaths,
+  current: Contents,
+  changed: Date,
+  signal?: AbortSignal,
+): Promise<DatabaseBackup | undefined> {
+  const ending = endingOf(current);
+  const isSame = ({ kind, name }: DatabaseBackup) => kind === "upgrade" && name.endsWith(ending);
+  const earlier = listCopies(paths).find(isSame);
+  if (!earlier) return undefined;
+  const file = join(backupFolder(paths), earlier.name);
+  if (changedAt(file).getTime() !== changed.getTime()) return undefined;
+  // Whatever is wrong with it, a new one takes its place.
+  const found = await checkFile(file, signal).catch(() => []);
+  return found.join() === current.names.join() ? earlier : undefined;
+}
+
 /** Copies the home's database into the folder of the copies and deletes the ones too many. */
 export async function makeCopy(
   paths: HomePaths,
@@ -343,26 +376,21 @@ export async function makeCopy(
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   discardUnfinished(paths);
 
-  const createdAt = (options.now ?? new Date()).toISOString().replace(/[-:]|\.\d+/g, "");
+  const now = options.now ?? new Date();
   const changed = changedAt(paths.db);
-  const { names, bytes } = await whenFree(() => contentsNow(paths), paths.db);
-  const ending = `-v${CODEDEN_VERSION}-${names.at(-1)}.db`;
-  if (kind === "upgrade") {
-    // A service manager starts a failing upgrade again every few seconds, without end.
-    const earlier = listCopies(paths).find(
-      (copy) => copy.kind === kind && copy.name.endsWith(ending),
-    );
-    if (earlier && changedAt(join(folder, earlier.name)).getTime() === changed.getTime())
-      return earlier;
-  }
+  const current = await whenFree(() => contentsNow(paths), paths.db);
+  const earlier =
+    kind === "upgrade" ? await earlierCopy(paths, current, changed, options.signal) : undefined;
+  if (earlier) return earlier;
 
   // Twice, because a migration can write as much again into its -wal.
-  await roomFor(paths, 2 * bytes, options.freeBytes);
+  await roomFor(paths, 2 * current.bytes, options.freeBytes);
   const temp = join(folder, `copy.${process.pid}.tmp`);
-  await whenFree(() => copyDatabase({ ...options, from: paths.db, to: temp }), paths.db);
+  const job = { ...options, from: paths.db, to: temp };
+  const copied = await whenFree(() => copyDatabase(job), paths.db);
   // Says which state of the database it holds, for the next upgrade.
   utimesSync(temp, changed, changed);
-  const name = `${kind}-${createdAt}${ending}`;
+  const name = freeName(paths, kind, now, copied);
   await whenFree(() => renameSync(temp, join(folder, name)), temp);
   return keepNewest(paths, name);
 }
@@ -393,8 +421,11 @@ export function showProgress(bytes: number): (percent: number) => void {
  * one of a CODEDEN_HOME that this process and the terminal need not share.
  */
 export function commandFor(paths: HomePaths, command: string): string {
-  const isDefault = !process.env.CODEDEN_HOME && paths.home === resolveHome();
-  return `${SLUG} ${command}${isDefault ? "" : ` --home "${paths.home}"`}`;
+  if (!process.env.CODEDEN_HOME && paths.home === resolveHome()) return `${SLUG} ${command}`;
+  // No quoting suits both shells of Windows, where a path can't have a quote in it.
+  const isWindows = process.platform === "win32";
+  const home = isWindows ? paths.home : paths.home.replace(/[\\$`"]/g, "\\$&");
+  return `${SLUG} ${command} --home "${home}"`;
 }
 export const restoreCommand = (paths: HomePaths, name: string): string =>
   commandFor(paths, `backup restore ${name}`);

@@ -109,7 +109,7 @@ describe("how long the server may take to start", () => {
     expect(startLimit(308 * MB)).toBe(7 * 60_000);
   });
 
-  it("counts the database, its log and the largest copy", { timeout: 30_000 }, async () => {
+  it("counts the database, its logs and the largest copy", { timeout: 30_000 }, async () => {
     const home = makeHome();
     const copies = join(home, "backups", "database");
     mkdirSync(copies, { recursive: true });
@@ -118,7 +118,8 @@ describe("how long the server may take to start", () => {
       truncateSync(path, bytes);
     };
     file(join(home, "codeden.db"), 60 * MB);
-    file(join(home, "codeden.db-wal"), 50 * MB);
+    file(join(home, "codeden.db-wal"), 25 * MB);
+    file(join(home, "codeden.db-journal"), 25 * MB);
     file(join(copies, "daily.db"), 100 * MB);
     file(join(copies, "manual.db"), 95 * MB);
     process.env.STUCK_SERVER_MODE = "record-path";

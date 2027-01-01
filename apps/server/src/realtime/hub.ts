@@ -14,14 +14,13 @@ import type { RunnersStatus } from "../runner/hub";
 import { type ArtifactLookup, clientEvent } from "../services/sessions/client-items";
 import { actIn, actNow } from "./acts";
 import { coalesceEvents } from "./coalesce";
+import { isLostCursor } from "./lost-cursor.fork";
 import { collectDirty, type Dirty, emptyDirty, isDirty, loadTranscript } from "./transcript";
 
 /** Clients further behind than this must reload the snapshot instead of replaying. */
 const MAX_CATCH_UP = 50_000;
 /** A watch replaying more events than this reloads the transcript over HTTP instead. */
 const MAX_WATCH_REPLAY = 20_000;
-/** Only a restore of the database leaves such a gap: `settleRestored` numbers on from the time. */
-const RESTORED_GAP = 10_000_000;
 /** A client with this many undelivered events is told to resync (it cannot keep up). */
 const MAX_PENDING = 10_000;
 const BATCH = 500;
@@ -209,7 +208,7 @@ export class WsHub {
       dirty: emptyDirty(),
     };
     client.watches.set(sessionId, watch);
-    if (fromSeq > head || head - fromSeq > RESTORED_GAP) {
+    if (fromSeq > head || isLostCursor(this.store, fromSeq)) {
       send(client.ws, { type: "transcript_resync", sessionId, seq: head });
       return;
     }

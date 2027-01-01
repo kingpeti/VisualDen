@@ -11,7 +11,7 @@ import { PRODUCT_NAME, SLUG } from "@codeden/contracts/identity";
 import { z } from "zod";
 import { readJsonFile, writeJsonFile } from "../json-file";
 import type { HomePaths } from "../paths";
-import { isProcessAlive, probeRunnerLock, readLiveRunnerLock } from "../runner/lock";
+import { readLiveRunnerLock } from "../runner/lock";
 import { errorMessage } from "../services/errors";
 import { FILE_RESET_NOTICES, fileResetMessage } from "../services/file-reset-notice";
 import { SettingsStore } from "../settings-store";
@@ -93,11 +93,15 @@ export async function endRunner(paths: HomePaths): Promise<void> {
   if (!lock) return;
   console.log("Stopping the runner and its agents.");
   // Only here: the package is no dependency of the server, the apps bundle the two.
-  const { stopRunner } = await import("@codeden/runner");
-  await stopRunner(paths.runnerLock);
-  // Without an answer it is another program, which got the pid of a runner that crashed.
-  if (isProcessAlive(lock.pid) && (await probeRunnerLock(lock)))
-    throw new DatabaseRefusal(`The runner (pid ${lock.pid}) did not stop. End it, then try again.`);
+  const { isRunnerLeft, stopRunner } = await import("@codeden/runner");
+  // Twice, because a busy computer may not show it in time.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await stopRunner(paths.runnerLock, { lock });
+    if (!(await isRunnerLeft(paths.runnerLock, lock))) return;
+  }
+  throw new DatabaseRefusal(
+    `The runner (pid ${lock.pid}) did not stop. End it, then try again. If that is another program, delete ${paths.runnerLock} instead.`,
+  );
 }
 
 /**
@@ -235,9 +239,14 @@ async function rememberAgain(paths: HomePaths, before: Restored | null): Promise
   }
 }
 
+interface Move {
+  from: string;
+  to: string;
+}
+
 /** Renames all or none. */
-async function moveAll(moves: { from: string; to: string }[], { aside }: Restored): Promise<void> {
-  const done: typeof moves = [];
+async function moveAll(moves: Move[], restored: Restored): Promise<void> {
+  const done: Move[] = [];
   try {
     for (const move of moves) {
       if (isThere(move.to))
@@ -246,13 +255,17 @@ async function moveAll(moves: { from: string; to: string }[], { aside }: Restore
       done.push(move);
     }
   } catch (error) {
-    try {
-      for (const { from, to } of done.reverse()) await whenFree(() => renameSync(to, from), to);
-    } catch (again) {
-      throw new DatabaseRefusal(
-        `The restore did not finish (${reasonOf(error)}; ${reasonOf(again)}).${aside ? ` The database from before is ${aside}.` : ""} Start ${PRODUCT_NAME} again: it offers the copy once more.`,
-      );
-    }
+    await moveBack(done, error, restored);
     throw error;
+  }
+}
+
+async function moveBack(done: Move[], error: unknown, { aside }: Restored): Promise<void> {
+  try {
+    for (const { from, to } of done.reverse()) await whenFree(() => renameSync(to, from), to);
+  } catch (again) {
+    throw new DatabaseRefusal(
+      `The restore did not finish (${reasonOf(error)}; ${reasonOf(again)}).${aside ? ` The database from before is ${aside}.` : ""} Start ${PRODUCT_NAME} again: it offers the copy once more.`,
+    );
   }
 }
