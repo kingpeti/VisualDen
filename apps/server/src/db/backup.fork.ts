@@ -515,9 +515,9 @@ export async function makeCopy(
     return earlier;
   }
 
-  // Twice, because a migration can write as much again into its -wal.
-  const bytes = current.bytes + sizeOf(storeFile(paths));
-  await roomFor(paths, 2 * bytes, options.freeBytes);
+  // Twice, because a migration can write as much again into its -wal. Without VisualDen's own data: it
+  // is small, and too little room for it is no reason to have no copy of `codeden.db`.
+  await roomFor(paths, 2 * current.bytes, options.freeBytes);
   const { copied, hasStore } = await copyBoth(paths, temp, options);
   // Says which state of the database it holds, for the next upgrade.
   utimesSync(temp, changed, changed);

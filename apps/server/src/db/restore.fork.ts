@@ -369,12 +369,15 @@ async function exchange(
   const unfinished = unfinishedRestore(paths);
   const store = storeFile(paths);
   if (!withStore) await bringStoreBack(paths, unfinished, now);
+  // `null` stays: there was none before, so what is here came with the restore that was cut off.
+  const storeAside =
+    unfinished?.storeAside === undefined ? asideOf(store, now) : unfinished.storeAside;
   const restored: Restored = {
     copy: copy.name,
     copiedAt: copy.createdAt,
     restoredAt: now.toISOString(),
     aside: unfinished?.aside ?? asideOf(paths.db, now),
-    storeAside: withStore ? (unfinished?.storeAside ?? asideOf(store, now)) : undefined,
+    storeAside: withStore ? storeAside : undefined,
     settingsReset: reset ?? undefined,
   };
   const info = restoredFile(paths);

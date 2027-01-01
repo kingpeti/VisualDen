@@ -318,7 +318,11 @@ describe("the store", () => {
       const insert = database.prepare("INSERT INTO half VALUES (randomblob(3000))");
       for (let i = 0; i < 400; i++) insert.run();
       process.kill(process.pid, "SIGKILL");`;
-    spawnSync(process.execPath, ["-e", script, storeFile(paths)]);
+    const died = spawnSync(process.execPath, ["-e", script, storeFile(paths)], {
+      encoding: "utf8",
+    });
+    expect(died.stderr).toBe("");
+    expect(died.status).not.toBe(0);
     lists.migrations.push(RECIPE);
     expect(names()).toEqual(["0001_record"]);
     await start();
@@ -363,10 +367,12 @@ describe("the store", () => {
     lists.migrations.push(RECIPE);
     const sent = vi.spyOn(WsHub.prototype, "broadcastFork");
     await start();
+    const INSERT = "INSERT INTO recipe_state VALUES (NULL, ?)";
+    const returning = () => store().all(Step, `${INSERT} RETURNING step`, "two");
+    expect(returning).toThrow("readonly database");
     addStep(null, "one");
     expect(sent.mock.calls).toEqual([["recipe"]]);
     store().write("recipe", (run) => run("DELETE FROM recipe_state WHERE step = 'none'"));
-    const INSERT = "INSERT INTO recipe_state VALUES (NULL, ?)";
     const failing = () =>
       store().write("recipe", (run) => {
         run(INSERT, "two");
@@ -379,7 +385,6 @@ describe("the store", () => {
         addStep(null, "inner");
       });
     expect(nested).toThrow("within a transaction");
-    const returning = () => store().all(Step, `${INSERT} RETURNING step`, "two");
     for (const after of [(run: Run) => run(INSERT, "after"), returning]) {
       const caught = () =>
         store().write("recipe", (run) => {
@@ -403,6 +408,11 @@ describe("the store", () => {
     expect(() =>
       store().all(z.object({ step: z.number() }), "SELECT step FROM recipe_state"),
     ).toThrow();
+    const kept = store().write("recipe", (run) => run);
+    for (const outside of [returning, () => kept(INSERT, "late")])
+      expect(outside).toThrow("readonly database");
+    expect(steps()).toEqual(["one", "two"]);
+    expect(sent).toHaveBeenCalledTimes(2);
     const last = store();
     await stop();
     expect(() => last.all(Step, "SELECT step FROM recipe_state")).toThrow("is stopping");

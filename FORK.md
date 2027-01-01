@@ -391,9 +391,10 @@ Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.vis
   `migrations.json`: the test prints the hash. A merged entry is never edited and no number used
   again.
 - **Reading** is `store.all`, which checks every row with zod; **changing** is `store.write`, one
-  call for one operation: all of it or nothing, then the live message. Inside it there is no
-  `append`, no second `write` and no other database: damage in that one would turn this one off.
-  Another feature's tables are read only through that feature's functions.
+  call for one operation: all of it or nothing, then the live message. Outside it SQLite refuses
+  every change. Inside it there is no `append`, no second `write` and no other database: damage in
+  that one would turn this one off. Another feature's tables are read only through that feature's
+  functions.
 - **Read and change in a service's methods,** not in `create`, which only keeps
   `services.fork.get(FORK_STORE)`. While the store can't be used every call throws a 503 with the
   reason, and a service that fails in `create` is off without one.

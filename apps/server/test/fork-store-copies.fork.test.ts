@@ -211,6 +211,14 @@ describe("a copy", () => {
     expect(readdirSync(backupFolder(paths))).toHaveLength(1);
   });
 
+  it("of codeden.db doesn't wait for room for the store", async () => {
+    const needed = 64 * 1024 ** 2 + 2 * statSync(paths.db).size;
+    addRow("x".repeat(100_000), [storeFile(paths)]);
+    const tooFull = makeCopy(paths, "daily", { freeBytes: async () => needed - 1 });
+    await expect(tooFull).rejects.toThrow("Free at least 1 MB");
+    await makeCopy(paths, "daily", { freeBytes: async () => needed });
+  });
+
   it("that can't be made leaves nothing behind", async () => {
     writeFileSync(paths.db, randomBytes(20_000));
     await expect(makeCopy(paths, "daily")).rejects.toThrow();
@@ -436,14 +444,24 @@ describe("a restore", () => {
     const copy = await copyAndCrash();
     for (const suffix of ["", "-wal"]) rmSync(storeFile(paths) + suffix, { force: true });
     const crashed = paths;
-    for (let renames = 1; !existsSync(storeFile(paths)); renames++) {
+    let renames = 0;
+    do {
+      useCopyOf(crashed);
+      await attempt(copy, ++renames, day(2));
+    } while (!existsSync(storeFile(paths)));
+    expect(existsSync(paths.db)).toBe(false);
+
+    // Also when the same restore is tried again and cut off a second time.
+    let second = 0;
+    while ((await attempt(copy, second, day(3))) === "cut") {
+      expect(await attempt(older, 99, day(4))).toBe("done");
+      expect(rowsOf(paths.db)).toEqual([]);
+      expect(existsSync(storeFile(paths))).toBe(false);
       useCopyOf(crashed);
       await attempt(copy, renames, day(2));
+      second++;
     }
-    expect(existsSync(paths.db)).toBe(false);
-    expect(await attempt(older, 99, day(3))).toBe("done");
-    expect(rowsOf(paths.db)).toEqual([]);
-    expect(existsSync(storeFile(paths))).toBe(false);
+    expect(second).toBeGreaterThan(2);
   });
 
   it("is refused while the note about the last one is held, and leaves nothing behind", async () => {

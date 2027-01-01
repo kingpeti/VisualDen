@@ -83,7 +83,8 @@ export function openAndMigrate(file: string, missing: readonly StoreMigration[])
       "PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL",
     );
     if (missing.length > 0) inTransaction(database, () => migrate(database, missing));
-    database.exec("PRAGMA foreign_keys = ON");
+    // Only `ForkStore.write` lifts `query_only`, so nothing changes without a message to the windows.
+    database.exec("PRAGMA foreign_keys = ON; PRAGMA query_only = ON");
     return database;
   } catch (cause) {
     database.close();

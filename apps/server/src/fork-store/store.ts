@@ -103,15 +103,21 @@ export class ForkStore {
       this.use((database) => Number(database.prepare(sql).run(...values).changes));
     const { result, hasChanged } = this.use((database) => {
       const before = changesOf(database);
-      const result = inTransaction(database, () => {
-        this.isWriting = true;
-        try {
-          return change(run);
-        } finally {
-          this.isWriting = false;
-        }
-      });
-      return { result, hasChanged: changesOf(database) > before };
+      database.exec("PRAGMA query_only = OFF");
+      try {
+        const result = inTransaction(database, () => {
+          this.isWriting = true;
+          try {
+            return change(run);
+          } finally {
+            this.isWriting = false;
+          }
+        });
+        return { result, hasChanged: changesOf(database) > before };
+      } finally {
+        // A nested call was refused, and the outer one goes on.
+        if (database.isOpen && !database.isTransaction) database.exec("PRAGMA query_only = ON");
+      }
     });
     if (hasChanged) this.hub?.broadcastFork(feature);
     return result;

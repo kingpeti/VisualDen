@@ -1,7 +1,7 @@
 // Fork (#6): the page's side, the real socket class and startRealtime over a WebSocket of the test's own.
 import type { Snapshot } from "@codeden/contracts";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RealtimeSocket } from "@/lib/api/realtime-socket";
 import { startRealtime } from "@/lib/realtime";
 import { useConnectionStore } from "@/stores/connection";
@@ -36,7 +36,7 @@ class FakeSocket {
   }
 }
 
-const turn = () => new Promise((done) => setTimeout(done, 5));
+const turn = () => vi.advanceTimersByTimeAsync(5);
 const last = () => FakeSocket.all.at(-1) as FakeSocket;
 
 /** A page with one fork query on screen; its snapshot arrives when `snapshot` is called. */
@@ -72,8 +72,13 @@ function page() {
 
 beforeEach(() => {
   FakeSocket.all = [];
+  vi.useFakeTimers();
   vi.stubGlobal("WebSocket", FakeSocket);
   useConnectionStore.setState({ socket: "connecting" });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("the fork's message on the page", () => {
@@ -85,7 +90,7 @@ describe("the fork's message on the page", () => {
     await turn();
     expect(asked).toEqual({ one: 2, two: 2, upstream: 1 });
     last().close();
-    await new Promise((done) => setTimeout(done, 600));
+    await vi.advanceTimersToNextTimerAsync();
     expect(FakeSocket.all).toHaveLength(2);
     last().open();
     await turn();

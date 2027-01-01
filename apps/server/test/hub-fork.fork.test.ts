@@ -46,6 +46,8 @@ it("reaches every window, leaves the log alone and passes the contract", async (
     TestWsClient.connect(server.url, "t".repeat(64)),
   ]);
   subscribed.send({ type: "subscribe", fromSeq: 0, sessionIds: ["some-session"] });
+  subscribed.send({ type: "ping", id: "subscribed" });
+  await subscribed.waitFor((candidate) => candidate.type === "pong");
   const head = server.store.headSeq();
   hub?.broadcastFork("groups");
   for (const client of [subscribed, silent]) {
