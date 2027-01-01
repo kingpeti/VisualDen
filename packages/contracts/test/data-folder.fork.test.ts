@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, parse, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { dataFolder } from "../src/data-folder.fork";
 
 const user = resolve("/people/ada");
@@ -51,7 +51,7 @@ describe("the data folder", () => {
   });
 
   it("may have these characters inside a name", () => {
-    for (const name of ["den~1", "~den", "$", "100%", "a$b", "%", "..den"])
+    for (const name of ["den~1", "~den", "$", "100%", "a$b", "%", "..den", "o'brien"])
       expect(dataFolder(join(user, name), user)).toBe(join(user, name));
   });
 
@@ -71,6 +71,7 @@ describe("the data folder", () => {
 
   it("isn't a link to the user's home folder", () => {
     const root = mkdtempSync(join(tmpdir(), "fork-data-folder-"));
+    onTestFinished(() => rmSync(root, { recursive: true }));
     const home = join(root, "ada");
     mkdirSync(home);
     for (const [link, target] of [
@@ -80,7 +81,6 @@ describe("the data folder", () => {
       symlinkSync(target, join(root, link), "junction");
     expect(() => dataFolder(join(root, "to-home"), home)).toThrow("agents");
     expect(dataFolder(join(root, "to-other"), home)).toBe(join(root, "to-other"));
-    rmSync(root, { recursive: true });
   });
 
   it("knows the home folder of whoever runs it", () => {

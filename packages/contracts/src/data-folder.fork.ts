@@ -11,6 +11,17 @@ const UNFILLED = /^~[^\\/]*|(?<=^|[\\/])\$\w+(?=[\\/]|$)|\$\{[^}]*\}?|\$env:\w+|
 
 const SETTING = "--home or CODEDEN_HOME";
 
+/** What is wrong with the path as it was written, or null. */
+function mistakeIn(chosen: string): string | null {
+  if (!chosen.trim()) return "The data folder's path is empty. Write the full path";
+  const [unfilled] = UNFILLED.exec(chosen) ?? [];
+  if (unfilled)
+    return `The data folder can't be ${chosen}: nothing replaced ${unfilled} with its value. Write the full path`;
+  if (chosen.includes('"'))
+    return `The data folder can't be ${chosen}: it has a quotation mark in it. Write the path without one`;
+  return null;
+}
+
 /** Where a folder really is, past links and other spellings, or its own path when it isn't there yet. */
 function place(folder: string): string {
   try {
@@ -45,20 +56,8 @@ function holds(folder: string, inner: string): boolean {
  * the API, an agent or a file: `scripts/fork/data-folder.test.mjs` lists the callers.
  */
 export function dataFolder(chosen: string, userHome = homedir()): string {
-  if (!chosen.trim()) {
-    throw new Error(`The data folder's path is empty. Write the full path in ${SETTING}.`);
-  }
-  const [unfilled] = UNFILLED.exec(chosen) ?? [];
-  if (unfilled) {
-    throw new Error(
-      `The data folder can't be ${chosen}: nothing replaced ${unfilled} with its value. Write the full path in ${SETTING}.`,
-    );
-  }
-  if (chosen.includes('"')) {
-    throw new Error(
-      `The data folder can't be ${chosen}: it has a quotation mark in it. Write the path without one in ${SETTING}.`,
-    );
-  }
+  const mistake = mistakeIn(chosen);
+  if (mistake) throw new Error(`${mistake} in ${SETTING}.`);
   const folder = resolve(chosen);
   const real = place(folder);
   if (dirname(real) === real || holds(real, place(userHome))) {
