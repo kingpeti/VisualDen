@@ -1,0 +1,80 @@
+apps/server/test/database-start.fork.test.ts
+  s_0203e75f5d36a4::t_903f50a9ad0705 1081-1083,1089-1106,1117
+apps/server/src/db/safe-start.fork.ts
+  s_0203e75f5d36a4::t_1e817b78191576 258-275,300-303,310
+apps/server/test/database-restore-runner.fork.test.ts
+  s_0203e75f5d36a4::t_4c4f8bdbb4a8a7 332
+apps/server/src/realtime/hub.ts
+  s_0203e75f5d36a4::t_84f5770cbe7b61 17,211
+apps/server/src/db/backup.fork.ts
+  s_0203e75f5d36a4::t_808cfb510a5755 8,229-230,232,251,337-368,379,381-384,387,389-390,393,424-428
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_1f633cbe4ad38b 100
+  s_0203e75f5d36a4::t_936d361961bdc5 58,103
+  s_0203e75f5d36a4::t_bb5f3f9fa40546 39
+apps/web/src/lib/api/mock/backup.fork.ts
+  s_0203e75f5d36a4::t_6814fa1fe778a5 4,7,13,21
+changes/5-github-sync.md
+  s_0203e75f5d36a4::t_0991b52035b7c0 1-5
+FORK.md
+  s_0203e75f5d36a4::t_1c5f93f7bbc638 407-408,414-415,417-428,430-431,454-455,460,470-472
+  s_0203e75f5d36a4::t_d4b850a1f204b6 409-410,456,461-463
+apps/server/src/services/github/catch-up.fork.ts
+  s_0203e75f5d36a4::t_621cc1480a410f 1-97
+apps/server/test/github-catch-up.fork.test.ts
+  s_0203e75f5d36a4::t_991c62beba07fb 1-222
+apps/server/src/realtime/lost-cursor.fork.ts
+  s_0203e75f5d36a4::t_b632822721a8c0 1-9
+changes/5-database-backups.md
+  s_0203e75f5d36a4::t_1f0e571885f11c 6
+apps/server/src/db/restore.fork.ts
+  s_0203e75f5d36a4::t_1163fd583fea97 242-246,248-249,258,262-271
+  s_0203e75f5d36a4::t_a627258b00173f 14,96-104
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_7fd919d394d81c 164-170
+apps/desktop/test/server-process.fork.test.ts
+  s_0203e75f5d36a4::t_f01cd3ddeb9fca 112,121-122
+apps/server/test/database-backups.fork.test.ts
+  s_0203e75f5d36a4::t_9979b9b72d7343 134-149
+apps/server/test/database-copies.fork.test.ts
+  s_0203e75f5d36a4::t_117490af3a0a22 12,146-160,265-279,439-440,511-519
+apps/server/src/services/database-backups.fork.ts
+  s_0203e75f5d36a4::t_a84c50a002a659 59
+  s_0203e75f5d36a4::t_e22ec42bc2d71f 103-105
+  s_0203e75f5d36a4::t_9a49388e151eab 97-98,116-123
+  s_0203e75f5d36a4::t_db65bb0831056d 41-42,100
+apps/desktop/test/support/damaged-server.mjs
+  s_0203e75f5d36a4::t_11449b595c0686 10,12,15,22
+apps/server/src/services/github/sync.ts
+  s_0203e75f5d36a4::t_57b9447a9d80be 12,154,157,296
+apps/desktop/src/main/server-process.fork.ts
+  s_0203e75f5d36a4::t_e50d976a19b59d 29,39,56
+apps/server/src/db/restored-cleanup.fork.ts
+  s_0203e75f5d36a4::t_fab2b4fa24cb7e 8,17,26,66,86-87,97-111,378
+apps/server/test/restored-cleanup.fork.test.ts
+  s_0203e75f5d36a4::t_4380b94ae6f980 467-471,530,556,584,625-632,717,726-730,736,743
+apps/runner/src/index.ts
+  s_0203e75f5d36a4::t_4491a8e87b08bd 9
+apps/runner/src/left-over.fork.ts
+  s_0203e75f5d36a4::t_898d976a835b96 1-23
+apps/runner/test/left-over.fork.test.ts
+  s_0203e75f5d36a4::t_548b0f8c713afa 1-44
+apps/server/src/services/github/pull-requests.ts
+  s_0203e75f5d36a4::t_7a1f8cc16b5d39 16,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c55ef4a1ccd744723920eaa2d1ff97c9a792c9cb",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
