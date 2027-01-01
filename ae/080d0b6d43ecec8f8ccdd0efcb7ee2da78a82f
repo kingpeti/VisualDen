@@ -1,0 +1,30 @@
+packages/providers/src/util/retry-fs.fork.ts
+  s_ce7600a1b7e2f4::t_8e01aafdb99cce 10-14
+  s_ce7600a1b7e2f4::t_f8fe4a94549350 25
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_130efc23936ffe 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae080d0b6d43ecec8f8ccdd0efcb7ee2da78a82f",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    },
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
