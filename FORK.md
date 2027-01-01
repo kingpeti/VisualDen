@@ -407,13 +407,13 @@ starts from one only after the owner's yes. The copies are in `backups/database/
   of the database, so the next try sees that nothing has changed and takes the same one, if it still
   passes the check.
 - **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
-  counts as stopped only when its pid is free or belongs to a program that started later), turn the
-  switches in `settings.json` off and set the old file aside as `codeden.db.damaged-<time>`. The
-  copy carries a mark (`PRAGMA user_version`), and a start that finds it cleans up
-  (`restored-cleanup.fork.ts`) before any service exists: factories, automatic merging, automations
-  and messages to sessions about their pull requests are off, sessions at work stopped, queued
-  messages and wake-ups dropped and the runner's event number taken over. Every step can be
-  repeated; the mark goes last.
+  counts as stopped only when its pid is free or belongs to another program that started later),
+  turn the switches in `settings.json` off and set the old file aside as
+  `codeden.db.damaged-<time>`. The copy carries a mark (`PRAGMA user_version`), and a start that
+  finds it cleans up (`restored-cleanup.fork.ts`) before any service exists: factories, automatic
+  merging, automations and messages to sessions about their pull requests are off, sessions at work
+  stopped, queued messages and wake-ups dropped and the runner's event number taken over. Every step
+  can be repeated; the mark goes last.
 - **After it,** a session that was queued starts with its request at the next message, and a worktree
   made or removed after the copy is taken as the disk has it. A tab that was open loads everything
   again: the event numbers go on from the time of the restore in microseconds, so none comes twice,

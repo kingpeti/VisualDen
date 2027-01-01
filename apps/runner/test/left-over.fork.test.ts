@@ -30,6 +30,7 @@ const row = (over: Partial<ProcessRow>): ProcessRow => ({
   ...over,
 });
 const other = row({ commandLine: "notepad", startedAt: STARTED + HOUR });
+const sibling = { ...other, commandLine: `node runner.js --home ${HOME}-dev` };
 
 it.each([
   ["is there, though it doesn't answer", async () => [row({})], true],
@@ -43,6 +44,7 @@ it.each([
   ["is not in the list", async () => [{ ...other, pid: lock.pid + 1 }], true],
   ["can't be listed", () => Promise.reject(new Error("timed out")), true],
   ["is another program, which started later", async () => [other], false],
+  ["is the later runner of another home", async () => [sibling], false],
 ])("a process that %s", async (_what, round: () => Promise<ProcessRow[]>, isLeft) => {
   expect(await isRunnerLeft(LOCK_FILE, lock, round)).toBe(isLeft);
 });

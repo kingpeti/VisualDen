@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
 import type { RunnerLock } from "@codeden/contracts";
-import { probeRunner } from "./lock";
+import { isLockOwner, probeRunner } from "./lock";
 import { endThenList, type Round } from "./process/end";
 import { isAlive } from "./process/tree";
 
@@ -22,7 +22,9 @@ export async function isRunnerLeft(
   if (await probeRunner(lock)) return true;
   const rows = await round([]).catch(() => []);
   const row = rows.find(({ pid }) => pid === lock.pid);
-  const isLater = (row?.startedAt ?? 0) > Date.parse(lock.startedAt) + START_SLACK_MS;
-  const home = dirname(dirname(lockFile));
-  return !isLater || Boolean(row?.commandLine?.includes(home));
+  const startedAt = row?.startedAt ?? 0;
+  if (startedAt <= Date.parse(lock.startedAt) + START_SLACK_MS) return true;
+  // Here only its home counts.
+  const sameStart = { ...lock, startedAt: new Date(startedAt).toISOString() };
+  return isLockOwner(row, sameStart, dirname(dirname(lockFile)));
 }

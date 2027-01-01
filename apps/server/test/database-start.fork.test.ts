@@ -1120,7 +1120,7 @@ describe("the runner", () => {
     const elsewhere = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
     onTestFinished(() => void elsewhere.kill());
     const { pid } = elsewhere;
-    const crashed = { ...lock, pid, port: 1, startedAt: "2026-01-01T00:00:00.000Z" };
+    const crashed = { ...lock, pid, port: 1, startedAt: new Date(0).toISOString() };
     writeFileSync(paths.runnerLock, JSON.stringify(crashed));
 
     // What it answers when it can't end the process, without its wait of 5 seconds.
