@@ -189,8 +189,10 @@ export const FEATURES = [
       ["apps/server/src/json-file.ts", "const text = readTextFile(file);"],
       ["apps/server/src/json-file.ts", "renameOver(tmp, file);"],
       ["apps/server/src/user-json-file.ts", "const text = readTextFile(file);"],
-      ["apps/server/src/execution/limits.ts", '"runner_usage_unreadable"'],
-      ["apps/server/src/execution/limits.ts", "if (this.unreadable) return;"],
+      ["apps/server/src/execution/ledger-file.fork.ts", '"runner_usage_unreadable"'],
+      ["apps/server/src/execution/limits.ts", 'new LedgerFile(join(home, "runner-usage.json"))'],
+      ["apps/server/src/execution/limits.ts", "this.readAgain(kind);"],
+      ["apps/server/src/execution/limits.ts", "this.ledger.hold([id, backend, running, now]);"],
       [
         "apps/server/src/runner/launcher.ts",
         "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",

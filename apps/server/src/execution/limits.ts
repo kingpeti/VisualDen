@@ -6,9 +6,9 @@ import type {
   Settings,
 } from "@codeden/contracts";
 import { z } from "zod";
-import { readJsonFile, writeJsonFile } from "../json-file";
-import { UnreadableFileError } from "../json-file.fork";
+import { writeJsonFile } from "../json-file";
 import { ServiceError } from "../services/errors";
+import { LedgerFile } from "./ledger-file.fork";
 
 type Policy = Settings["worktrees"];
 /** Provider secrets are deliberately opt-in for each provider. Only the selected
@@ -62,48 +62,30 @@ const Ledger = z.record(
 export class RunnerLimits {
   private data: z.infer<typeof Ledger> = {};
   private pending = new Map<string, number>();
-  /** Set while the ledger exists but can't be read: nothing writes it and no paid runner starts. */
-  private unreadable: UnreadableFileError | null = null;
-  /** Records made meanwhile, with their time, applied once the ledger can be read again. */
-  private missed: [id: string, backend: string, running: boolean, now: number][] = [];
+  private ledger?: LedgerFile;
   constructor(
     private policy?: () => Policy,
     private home?: string,
   ) {
+    if (home) this.ledger = new LedgerFile(join(home, "runner-usage.json"));
     this.load();
   }
+  /** Reads the ledger; once it can be read, applies the records held while it couldn't. */
   private load() {
-    if (!this.home) return;
-    try {
-      this.data = Ledger.parse(readJsonFile(join(this.home, "runner-usage.json")) ?? {});
-      this.unreadable = null;
-    } catch (error) {
-      if (!(error instanceof UnreadableFileError)) throw error;
-      this.unreadable = error;
-    }
-    if (this.unreadable) return;
-    // Each record is applied before its write, so one failed write loses none of the others.
-    let failure: unknown;
-    for (const missed of this.missed.splice(0)) {
-      try {
-        this.record(...missed);
-      } catch (error) {
-        failure ??= error;
-      }
-    }
-    if (failure) throw failure;
+    const saved = this.ledger?.read();
+    if (!saved) return;
+    this.data = Ledger.parse(saved.value ?? {});
+    this.ledger?.replay((...record) => this.record(...record));
   }
-  /** Reads the ledger again while it couldn't be; no paid runner starts while it still can't. */
   private readAgain(kind: string) {
-    if (this.unreadable) this.load();
-    if (kind === "upstash-box" && this.unreadable)
-      throw new ServiceError(503, "runner_usage_unreadable", this.unreadable.message);
+    if (this.ledger?.locked) this.load();
+    this.ledger?.refusePaid(kind);
   }
   record(id: string, backend: string, running: boolean, now = Date.now()) {
     if (backend !== "docker" && backend !== "upstash-box") return;
-    if (this.unreadable) {
-      // Queued first: once the ledger can be read, `load` applies it after the earlier ones.
-      this.missed.push([id, backend, running, now]);
+    if (this.ledger?.locked) {
+      // Held first: once the ledger can be read, `load` applies it after the earlier ones.
+      this.ledger.hold([id, backend, running, now]);
       this.load();
       return;
     }

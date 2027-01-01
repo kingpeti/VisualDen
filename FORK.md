@@ -506,7 +506,8 @@ final rename hits the lock is tried again.
   whole. If the temporary file is held too, it stays, and the rename's error is the one thrown.
 - **Branch:** `fix/locked-files` (issue #31). #44 uses the same helper for the runner's journal and
   lock file.
-- **Key files:** `packages/providers/src/util/retry-fs.fork.ts`, `apps/server/src/json-file.fork.ts`.
+- **Key files:** `packages/providers/src/util/retry-fs.fork.ts`; `json-file.fork.ts` and
+  `execution/ledger-file.fork.ts` in `apps/server/src/`.
 - **Tests:** `apps/server/test/locked-files.fork.test.ts`, with a `node:fs` that holds files for a
   while or for good.
 - **Check by hand:** in `retry-fs.fork.ts` let it retry never (`attempt >= 0`) and run the test: the
@@ -514,8 +515,8 @@ final rename hits the lock is tried again.
 - **From MylesThePro1/codeden:** `retryTransientFs` in `apps/runner/src/journal.ts` (commit
   1767718f0), taken over by hand.
 
-**Footprint:** `json-file.ts` and `user-json-file.ts` a few lines each, `limits.ts` about thirty,
-one export in the providers' `index.ts`.
+**Footprint:** `json-file.ts` and `user-json-file.ts` a few lines each, `limits.ts` about
+twenty-five, two in the runner's `launcher.ts`, one export in the providers' `index.ts`.
 
 ---
 
