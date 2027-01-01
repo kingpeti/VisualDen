@@ -181,6 +181,22 @@ export const FEATURES = [
       [LISTS.cards, "BackupCard"],
     ],
   },
+  {
+    name: "A locked file never counts as empty",
+    anchors: [
+      ["packages/providers/src/util/retry-fs.fork.ts", "export function retryTransientFs"],
+      ["packages/providers/src/index.ts", 'from "./util/retry-fs.fork"'],
+      ["apps/server/src/json-file.ts", "const text = readTextFile(file);"],
+      ["apps/server/src/json-file.ts", "renameOver(tmp, file);"],
+      ["apps/server/src/user-json-file.ts", "const text = readTextFile(file);"],
+      ["apps/server/src/execution/limits.ts", '"runner_usage_unreadable"'],
+      ["apps/server/src/execution/limits.ts", "if (this.unreadable) return;"],
+      [
+        "apps/server/src/runner/launcher.ts",
+        "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",
+      ],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",

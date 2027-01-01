@@ -7,6 +7,7 @@ import type {
 } from "@codeden/contracts";
 import { z } from "zod";
 import { readJsonFile, writeJsonFile } from "../json-file";
+import { UnreadableFileError } from "../json-file.fork";
 import { ServiceError } from "../services/errors";
 
 type Policy = Settings["worktrees"];
@@ -61,16 +62,46 @@ const Ledger = z.record(
 export class RunnerLimits {
   private data: z.infer<typeof Ledger> = {};
   private pending = new Map<string, number>();
+  /** Set while the ledger exists but can't be read: nothing writes it and no paid runner starts. */
+  private unreadable: UnreadableFileError | null = null;
+  /** Records made meanwhile, with their time, applied once the ledger can be read again. */
+  private missed: [id: string, backend: string, running: boolean, now: number][] = [];
   constructor(
     private policy?: () => Policy,
     private home?: string,
   ) {
-    if (home) this.data = Ledger.parse(readJsonFile(join(home, "runner-usage.json")) ?? {});
+    this.load();
   }
-  record(id: string, backend: string, running: boolean) {
+  private load() {
+    if (!this.home) return;
+    try {
+      this.data = Ledger.parse(readJsonFile(join(this.home, "runner-usage.json")) ?? {});
+      this.unreadable = null;
+    } catch (error) {
+      if (!(error instanceof UnreadableFileError)) throw error;
+      this.unreadable = error;
+    }
+    if (this.unreadable) return;
+    // Each record is applied before its write, so one failed write loses none of the others.
+    let failure: unknown;
+    for (const missed of this.missed.splice(0)) {
+      try {
+        this.record(...missed);
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+    if (failure) throw failure;
+  }
+  record(id: string, backend: string, running: boolean, now = Date.now()) {
     if (backend !== "docker" && backend !== "upstash-box") return;
-    const now = Date.now(),
-      month = new Date(now).toISOString().slice(0, 7);
+    if (this.unreadable) {
+      // Queued first: once the ledger can be read, `load` applies it after the earlier ones.
+      this.missed.push([id, backend, running, now]);
+      this.load();
+      return;
+    }
+    const month = new Date(now).toISOString().slice(0, 7);
     const entry = this.data[id];
     const ms = entry ? this.elapsed(entry, now) : 0;
     this.data[id] = {
@@ -86,6 +117,7 @@ export class RunnerLimits {
   /** Keep high-water marks even after deletion. A counter that straddles
    * midnight UTC has no exact split, so baseline it at the first new sample. */
   observe(records: RunnerRecord[], items: SandboxSummary[]) {
+    if (this.unreadable) return;
     const month = new Date().toISOString().slice(0, 7);
     let changed = false;
     for (const item of items) {
@@ -169,6 +201,9 @@ export class RunnerLimits {
     });
   }
   check(kind: string, records: RunnerRecord[], create: boolean) {
+    if (this.unreadable) this.load();
+    if (kind === "upstash-box" && this.unreadable)
+      throw new ServiceError(503, "runner_usage_unreadable", this.unreadable.message);
     const pending = this.pending.get(kind) ?? 0;
     const policy = this.policy?.();
     if (policy) {
