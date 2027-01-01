@@ -1,0 +1,58 @@
+scripts/fork/check-features.mjs
+  s_ce7600a1b7e2f4::t_68b00d8ff5467c 151-162
+apps/server/src/json-file.fork.ts
+  s_ce7600a1b7e2f4::t_a443c961e58bf0 1-37
+apps/server/test/locked-files.fork.test.ts
+  s_ce7600a1b7e2f4::t_68af28f8bf5ecc 1-112
+FORK.md
+  s_ce7600a1b7e2f4::t_711e67e77c3815 131
+  s_ce7600a1b7e2f4::t_25bd589fe406d7 376-405,407-408
+  s_ce7600a1b7e2f4::t_44c86d3b956162 406
+packages/providers/src/util/retry-fs.fork.ts
+  s_ce7600a1b7e2f4::t_933dc83be8649f 1-21,23-32
+  s_ce7600a1b7e2f4::t_6872d7ea404082 22
+changes/31-locked-files.md
+  s_ce7600a1b7e2f4::t_e9ef157b84acda 1-5
+scripts/fork/footprint.json
+  s_ce7600a1b7e2f4::t_05dd91809d2348 45
+  s_ce7600a1b7e2f4::t_3a8c42e2cec01a 262
+  s_ce7600a1b7e2f4::t_69ff43826d8d3d 128
+  s_ce7600a1b7e2f4::t_c8f54fe7448178 43
+apps/server/src/user-json-file.ts
+  s_ce7600a1b7e2f4::t_d9c68894447f15 1,5
+  s_ce7600a1b7e2f4::t_9c1345db4cfa68 33
+  s_ce7600a1b7e2f4::t_e16ddf5e0dc68a 41-42,45
+apps/server/src/execution/limits.ts
+  s_ce7600a1b7e2f4::t_5ca41c583d3965 65-66,71-81,85-86
+  s_ce7600a1b7e2f4::t_4975eec4b71513 104
+  s_ce7600a1b7e2f4::t_a62c40d0e3e0fb 188-190
+  s_ce7600a1b7e2f4::t_25249ee5efba29 10
+apps/server/src/json-file.ts
+  s_ce7600a1b7e2f4::t_56a30beb092667 1,3,7,9,20
+packages/providers/src/index.ts
+  s_0203e75f5d36a4::t_bdcc6067b8c6d3 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c3836bbebbb0b9895f92e7df7779fbfe47b656c",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    },
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
