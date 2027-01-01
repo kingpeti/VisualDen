@@ -53,7 +53,7 @@ async function askInWindow(message: string): Promise<boolean> {
     type: "question",
     title: PRODUCT_NAME,
     message: "Start from a copy of the database?",
-    detail: `${message} Nothing is deleted. Factories, automatic merging, automations and messages to sessions about their pull requests are off until you turn them on.`,
+    detail: `${message} The old database file is kept, if there is one. Queued messages and scheduled wake-ups are dropped. Factories, automatic merging, automations and messages to sessions about their pull requests are off until you turn them on.`,
     buttons: [FROM_COPY, "Don't start"],
     defaultId: 1,
     cancelId: 1,

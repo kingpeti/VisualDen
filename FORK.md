@@ -407,12 +407,13 @@ starts from one only after the owner's yes. The copies are in `backups/database/
   of the database, so the next try sees that nothing has changed and takes the same one, if it still
   passes the check.
 - **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
-  counts as stopped only when the list of processes shows that it is gone), turn the switches in
-  `settings.json` off and set the old file aside as `codeden.db.damaged-<time>`. The copy carries a
-  mark (`PRAGMA user_version`), and a start that finds it cleans up (`restored-cleanup.fork.ts`)
-  before any service exists: factories, automatic merging, automations and messages to sessions about
-  their pull requests are off, sessions at work stopped, queued messages and wake-ups dropped and the
-  runner's event number taken over. Every step can be repeated; the mark goes last.
+  counts as stopped only when its pid is free or belongs to a program that started later), turn the
+  switches in `settings.json` off and set the old file aside as `codeden.db.damaged-<time>`. The
+  copy carries a mark (`PRAGMA user_version`), and a start that finds it cleans up
+  (`restored-cleanup.fork.ts`) before any service exists: factories, automatic merging, automations
+  and messages to sessions about their pull requests are off, sessions at work stopped, queued
+  messages and wake-ups dropped and the runner's event number taken over. Every step can be
+  repeated; the mark goes last.
 - **After it,** a session that was queued starts with its request at the next message, and a worktree
   made or removed after the copy is taken as the disk has it. A tab that was open loads everything
   again: the event numbers go on from the time of the restore in microseconds, so none comes twice,
@@ -425,7 +426,7 @@ starts from one only after the owner's yes. The copies are in `backups/database/
   issue or a pull request can read it before the sync does, so it is silent there too.
 - **A look that fails halfway** starts again from the same place, for every project and not only after
   a restore. Upstream's goes on after it and misses what it had listed. After five in a row this one
-  does so too, or one pull request that can't be read would stop the sync.
+  goes on too, so that one pull request that can't be read doesn't stop the sync.
 - **The first read of a project from GitHub** wakes no project manager for a pull request that one of
   its sessions opened before (`imported-pr.fork.ts`), and no more does the catching up after a
   restore. The notice waits for the next turn.

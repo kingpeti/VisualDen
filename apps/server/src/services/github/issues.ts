@@ -37,9 +37,9 @@ async function project(
 ): Promise<GithubIssue> {
   const next = GithubIssue.parse(toGithubIssue(projectId, raw));
   const events = diffIssue(deps.store.issue(projectId, raw.number), next);
-  silenceRead(deps.store, next, events);
   // The stored row moves forward here, so its new comments are read now or never.
   await fillNewComments(deps, repo, events);
+  silenceRead(deps.store, next, events);
   const fresh = unapplied(deps.store, events);
   if (fresh.length > 0) deps.events.append(fresh);
   return deps.store.issue(projectId, raw.number) ?? next;

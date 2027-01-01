@@ -467,7 +467,7 @@ describe("the clean-up after a restore", () => {
     // The sync goes on from the copy's own place, and silently (github-catch-up.fork.test.ts).
     const [sync] = db.select().from(githubSyncState).all();
     expect(sync).toMatchObject({ projectId: "archived", since: OLD });
-    expect(sync?.baselineAt).not.toBe(OLD);
+    expect(sync?.baselineAt).toMatch(/^9999/);
     expect(db.select().from(githubIssues).all()).toHaveLength(3);
   });
 

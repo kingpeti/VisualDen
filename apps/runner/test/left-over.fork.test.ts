@@ -18,27 +18,36 @@ const lock: RunnerLock = {
   startedAt: new Date().toISOString(),
   providers: [],
 };
-const row = (commandLine: string, pid = lock.pid): ProcessRow => ({
-  pid,
+const STARTED = Date.parse(lock.startedAt);
+const HOUR = 3_600_000;
+const row = (over: Partial<ProcessRow>): ProcessRow => ({
+  pid: lock.pid,
   ppid: 1,
   exe: null,
-  commandLine,
+  commandLine: `node runner.js --home ${HOME}`,
   cwd: null,
-  startedAt: Date.parse(lock.startedAt),
+  startedAt: STARTED,
+  ...over,
 });
-const mine = row(`node runner.js --home ${HOME}`);
+const other = row({ commandLine: "notepad", startedAt: STARTED + HOUR });
 
 it.each([
-  ["is there, though it doesn't answer", async () => [mine], true],
-  ["is another program", async () => [row("notepad")], false],
-  ["has ended meanwhile", async () => [row("notepad", lock.pid + 1)], false],
-  ["can't be seen", () => Promise.reject(new Error("timed out")), true],
-  ["can't be seen in an empty list", async () => [], true],
-])("the process %s", async (_what, round: () => Promise<ProcessRow[]>, isLeft) => {
+  ["is there, though it doesn't answer", async () => [row({})], true],
+  ["got its home from the environment", async () => [row({ commandLine: "node main.js" })], true],
+  [
+    "started later by a clock that was changed",
+    async () => [row({ startedAt: STARTED + HOUR })],
+    true,
+  ],
+  ["doesn't say when it started", async () => [{ ...other, startedAt: null }], true],
+  ["is not in the list", async () => [{ ...other, pid: lock.pid + 1 }], true],
+  ["can't be listed", () => Promise.reject(new Error("timed out")), true],
+  ["is another program, which started later", async () => [other], false],
+])("a process that %s", async (_what, round: () => Promise<ProcessRow[]>, isLeft) => {
   expect(await isRunnerLeft(LOCK_FILE, lock, round)).toBe(isLeft);
 });
 
 it("is gone when its process is", async () => {
   const gone = { ...lock, pid: 2 ** 30 };
-  expect(await isRunnerLeft(LOCK_FILE, gone, async () => [mine])).toBe(false);
+  expect(await isRunnerLeft(LOCK_FILE, gone, async () => [row({})])).toBe(false);
 });

@@ -30,7 +30,17 @@ import {
 } from "@codeden/contracts";
 import { PRODUCT_NAME, SLUG } from "@codeden/contracts/identity";
 import { stopRunner } from "@codeden/runner";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { startServer } from "../src";
 import {
   backupFolder,
@@ -1089,6 +1099,7 @@ describe("the runner", () => {
   it("is ended by a second try when it was too busy for the first one", async () => {
     const idle = "setInterval(() => {}, 1000)";
     const busy = spawn(process.execPath, ["-e", idle, "--", "--home", paths.home]);
+    onTestFinished(() => void busy.kill());
     const ended = once(busy, "exit");
     const lock: RunnerLock = JSON.parse(readFileSync(paths.runnerLock, "utf8"));
     const startedAt = new Date().toISOString();
@@ -1107,18 +1118,18 @@ describe("the runner", () => {
   it("isn't a program that got the pid of one that crashed", async () => {
     const lock: RunnerLock = JSON.parse(readFileSync(paths.runnerLock, "utf8"));
     const elsewhere = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
-    writeFileSync(paths.runnerLock, JSON.stringify({ ...lock, pid: elsewhere.pid, port: 1 }));
+    onTestFinished(() => void elsewhere.kill());
+    const { pid } = elsewhere;
+    const crashed = { ...lock, pid, port: 1, startedAt: "2026-01-01T00:00:00.000Z" };
+    writeFileSync(paths.runnerLock, JSON.stringify(crashed));
 
     // What it answers when it can't end the process, without its wait of 5 seconds.
     vi.mocked(stopRunner).mockResolvedValueOnce(undefined);
 
     await endRunner(paths);
 
-    expect(stopRunner).toHaveBeenCalledOnce();
-    expect(isProcessAlive(Number(elsewhere.pid))).toBe(true);
-    const ended = once(elsewhere, "exit");
-    elsewhere.kill();
-    await ended;
+    expect(stopRunner).toHaveBeenCalledExactlyOnceWith(paths.runnerLock, { lock: crashed });
+    expect(isProcessAlive(Number(pid))).toBe(true);
   });
 });
 

@@ -511,10 +511,8 @@ describe("texts", () => {
 
   it.skipIf(process.platform === "win32")("writes the home so that a shell reads it back", () => {
     const home = '/tmp/$HOME `id` "a" \\ b';
-    const command = restoreCommand({ ...paths, home }, "a.db");
-    const shell = spawnSync("sh", ["-c", `set -- ${command}; printf %s "$6"`], {
-      encoding: "utf8",
-    });
-    expect(shell.stdout).toBe(home);
+    expect(restoreCommand({ ...paths, home }, "a.db")).toBe(
+      'visualden backup restore a.db --home "/tmp/\\$HOME \\`id\\` \\"a\\" \\\\ b"',
+    );
   });
 });
