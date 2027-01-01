@@ -575,8 +575,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`${missing.length ? "MISSING" : "OK     "} ${name}`);
     for (const line of missing) console.log(`        ${line}`);
   }
-  if (results.some((r) => r.missing.length)) {
+  if (results.some((result) => result.missing.length)) {
     console.log("\nA fork feature lost its anchor. See FORK.md: restore it, or update its anchor.");
-    process.exit(1);
+    // Not process.exit: on Linux a pipe takes stdout asynchronously, and exiting at once cut the
+    // list short once it grew past what the pipe took in one go.
+    process.exitCode = 1;
   }
 }
