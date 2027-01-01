@@ -67,8 +67,7 @@ export async function settleRestored({ db, client }: Database, paths: HomePaths)
 
   // Before the messages and sessions change: afterwards nobody knows what to tell.
   const goingOn = sessionsGoingOn(db);
-  const hasOwnData = hasContent(storeFile(paths));
-  tellOwner(services, restored, { projects: known, goingOn, hasOwnData }, at);
+  tellOwner(services, restored, { projects: known, goingOn, hasOwnData: hasOwnData(paths) }, at);
 
   dropMessages(services);
   stopSessions(services, goingOn, at);
@@ -89,6 +88,15 @@ export async function settleRestored({ db, client }: Database, paths: HomePaths)
   console.log(
     `${TITLE}${restored ? ` (${dateText(restored.copiedAt)})` : ""}. ${OFF} The inbox says what to look at.`,
   );
+}
+
+/** Yes when the disk can't say: the owner had better look, and the clean-up must not fail for it. */
+function hasOwnData(paths: HomePaths): boolean {
+  try {
+    return hasContent(storeFile(paths));
+  } catch {
+    return true;
+  }
 }
 
 /**

@@ -53,7 +53,7 @@ export function missingIn(
 ): readonly StoreMigration[] {
   const names = hasContent(file) ? readUndone(file, applied) : [];
   const unknown = names.find((name) => !migrations.some((known) => known.name === name));
-  if (unknown)
+  if (unknown !== undefined)
     throw new UnusableFile(
       `${file} was last used by a newer version of ${PRODUCT_NAME}: it has the change ${unknown}, which this version doesn't know. Start the newer version again.`,
     );
@@ -79,17 +79,17 @@ export function openAndMigrate(file: string, missing: readonly StoreMigration[])
   try {
     // FULL, where upstream has NORMAL: that can lose the last writes when the power goes, and a hold
     // that the owner has set must not be undone by it. It costs about 2 ms for each write.
-    database.exec(
-      "PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL",
-    );
+    database.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = FULL");
     if (missing.length > 0) inTransaction(database, () => migrate(database, missing));
-    // Only `ForkStore.write` lifts `query_only`, so nothing changes without a message to the windows.
-    database.exec("PRAGMA foreign_keys = ON; PRAGMA query_only = ON");
+    // Not before the migrations: it changes the file, and the copy for the next try would be made anew.
+    database.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON");
+    // Only `ForkStore.write` lifts it, so nothing changes without a message to the windows.
+    database.exec("PRAGMA query_only = ON");
     return database;
   } catch (cause) {
     database.close();
     const refusal = new DatabaseRefusal(
-      `${file} could not be opened or upgraded: ${errorMessage(cause)}. What was in it is unchanged.`,
+      `${file} could not be opened or upgraded: ${errorMessage(cause)}. Nothing in it is lost.`,
     );
     throw Object.assign(refusal, { cause });
   }

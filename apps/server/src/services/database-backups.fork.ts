@@ -1,6 +1,6 @@
 /**
  * The daily copy of the database (#5) and the one made by hand. A daily copy that fails becomes an
- * inbox item, which the next good copy closes.
+ * inbox item, which the next good copy closes. One without VisualDen's own data (#6) becomes another.
  */
 import {
   type BackupKind,
@@ -13,9 +13,13 @@ import {
   backupFolder,
   DamagedDatabase,
   DatabaseRefusal,
+  isDamage,
+  isDiskError,
   listCopies,
   makeCopy,
   restoreCommand,
+  storeCopies,
+  storeNameOf,
 } from "../db/backup.fork";
 import { forgetStart } from "../db/safe-start.fork";
 import type { AppServices } from "./container";
@@ -26,6 +30,7 @@ import { ownNotice } from "./own-notice.fork";
 const FIRST_MS = 10 * 60_000;
 const EVERY_MS = 60 * 60_000;
 const NOTICE = "inbox:database-backup";
+const STORE_NOTICE = "inbox:fork-store-backup";
 
 const localDay = (at: string) => dateText(at).slice(0, 10);
 
@@ -85,10 +90,10 @@ export class DatabaseBackupService {
     const { signal } = this.stopping;
     this.running ??= this.copy(this.services.paths, kind, { signal, onStoreLeftOut })
       .then((made) => {
-        // It is no later copy than the try, for `closeIfCopied`.
-        this.known?.push(made.name);
+        // For `closeIfCopied`: none of these is later than what an item says from now on.
+        this.known &&= listCopies(this.services.paths).map(({ name }) => name);
+        this.closeNotices([made]);
         if (leftOut) this.raiseStoreNotice(leftOut);
-        else this.closeNotice();
         return made;
       })
       .catch((error: unknown) => {
@@ -114,6 +119,8 @@ export class DatabaseBackupService {
         ({ kind, createdAt }) => kind === "daily" && localDay(createdAt) === today,
       );
       if (!isMade) await this.backUp("daily");
+      // One from the command line, made while no server ran, can have what today's missed.
+      else this.closeNotices(copies.slice(0, 1));
     } catch (error) {
       if (this.stopping.signal.aborted) return;
       console.warn(`The daily copy of the database failed: ${errorMessage(error)}`);
@@ -128,11 +135,18 @@ export class DatabaseBackupService {
     // At the last try the folder couldn't be listed. Now it can, so today's copy is still to come.
     if (!known) this.triedOn = undefined;
     // By name: the time of a copy may be from a clock that was ahead.
-    else if (copies.some(({ name }) => !known.includes(name))) this.closeNotice();
+    else this.closeNotices(copies.filter(({ name }) => !known.includes(name)));
   }
 
-  private closeNotice(): void {
-    const item = this.services.inbox.find(NOTICE);
+  /** Each only for a copy that has what the item misses. */
+  private closeNotices(made: DatabaseBackup[]): void {
+    const stores = storeCopies(this.services.paths).map(({ name }) => name);
+    if (made.length > 0) this.closeNotice(NOTICE);
+    if (made.some(({ name }) => stores.includes(storeNameOf(name)))) this.closeNotice(STORE_NOTICE);
+  }
+
+  private closeNotice(id: string): void {
+    const item = this.services.inbox.find(id);
     if (item) this.services.inbox.close(item, "resolved", { note: "A later copy was made" });
   }
 
@@ -151,8 +165,10 @@ export class DatabaseBackupService {
   private raiseStoreNotice(error: unknown): void {
     const title = `The last copy has none of ${PRODUCT_NAME}'s own data`;
     const reason = errorMessage(error).replace(/\.$/, "");
-    const body = `The reason: ${reason}. The newest copy that has it stays. Start ${PRODUCT_NAME} again: it checks the file and says what to do.`;
-    this.services.inbox.put(ownNotice({ id: NOTICE, title, body }));
+    const isBroken = isDamage(error) || isDiskError(error);
+    const wayOut = `Start ${PRODUCT_NAME} again: it checks the file and says what to do.`;
+    const body = `The reason: ${reason}. The newest copy that has it stays.${isBroken ? ` ${wayOut}` : ""}`;
+    this.services.inbox.put(ownNotice({ id: STORE_NOTICE, title, body }));
   }
 
   private damagedBody(reason: string): string {

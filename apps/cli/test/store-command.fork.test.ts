@@ -1,10 +1,10 @@
 // Fork (#6): going back to a copy of VisualDen's own data alone.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { dateText } from "@codeden/contracts";
-import { listCopies, storeCopies } from "@codeden/server";
+import { backupFolder, listCopies, storeCopies } from "@codeden/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { homePaths } from "../../server/src/paths";
 import { backupCommand } from "../src/backup-command.fork";
@@ -35,7 +35,9 @@ afterEach(() => {
 });
 
 it("puts only VisualDen's own data back, and says what to do next", async () => {
-  const [copy] = storeCopies(homePaths(home));
+  const paths = homePaths(home);
+  const [copy] = storeCopies(paths);
+  const copied = readFileSync(join(backupFolder(paths), copy?.name ?? ""));
   const main = readFileSync(join(home, "codeden.db"));
   writeFileSync(store(), "damaged");
   lines = [];
@@ -50,7 +52,7 @@ it("puts only VisualDen's own data back, and says what to do next", async () => 
   ]);
   expect(readFileSync(aside, "utf8")).toBe("damaged");
   expect(readFileSync(join(home, "codeden.db")).equals(main)).toBe(true);
-  expect(existsSync(store())).toBe(true);
+  expect(readFileSync(store()).equals(copied)).toBe(true);
 });
 
 it("refuses while a server has the data folder", async () => {
@@ -58,10 +60,13 @@ it("refuses while a server has the data folder", async () => {
   const server = new DatabaseSync(join(home, "codeden.db.owner"));
   server.exec("BEGIN IMMEDIATE");
   const before = readFileSync(store());
-  await expect(backupCommand(["restore", copy?.name ?? ""], home)).rejects.toThrow(
-    "VisualDen is running on this data folder.",
-  );
-  server.close();
+  try {
+    await expect(backupCommand(["restore", copy?.name ?? ""], home)).rejects.toThrow(
+      "VisualDen is running on this data folder.",
+    );
+  } finally {
+    server.close();
+  }
   expect(readFileSync(store()).equals(before)).toBe(true);
 });
 

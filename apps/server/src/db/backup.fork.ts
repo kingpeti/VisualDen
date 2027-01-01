@@ -33,6 +33,9 @@ const KEEP: Record<BackupKind, number> = { upgrade: 3, daily: 7, manual: 3 };
 const NAME =
   /^(?<kind>[a-z]+)-(?<at>\d{8}T\d{6}Z)-v(?<version>[\w.+-]+?)-(?<lastMigration>\d{14}_[\w-]+)\.db$/;
 
+/** With the id of the process that makes the copy. */
+const TEMPORARY = /^copy\.(\d+)\.tmp/;
+
 /** What SQLite keeps beside a database, and the database itself: they are only ever moved together. */
 export const DATABASE_FILES = ["", "-wal", "-shm", "-journal"] as const;
 /** "-wal, -shm and -journal" */
@@ -333,14 +336,15 @@ export function changedAt(file: string): Date {
 }
 
 /** A copy has the time of its source, which says what state it holds. */
-const isSameState = (copy: string, source: string) =>
-  changedAt(copy).getTime() === changedAt(source).getTime();
+const isStoreState = (paths: HomePaths, copy: string) =>
+  changedAt(copy).getTime() === changedAt(storeFile(paths)).getTime();
+
+const isGood = async (copy: string) => (await checkFile(copy).catch(() => [])).length > 0;
 
 /** Whether this copy has VisualDen's own data as it is now, and is good. */
 async function hasStoreNow(paths: HomePaths, name: string): Promise<boolean> {
   const copy = join(backupFolder(paths), name);
-  if (!existsSync(copy) || !isSameState(copy, storeFile(paths))) return false;
-  return (await checkFile(copy).catch(() => [])).length > 0;
+  return existsSync(copy) && isStoreState(paths, copy) && (await isGood(copy));
 }
 
 /** The same for any copy from before an upgrade. */
@@ -354,7 +358,7 @@ export async function isStoreCopied(paths: HomePaths): Promise<boolean> {
 function discardUnfinished(paths: HomePaths): void {
   const folder = backupFolder(paths);
   for (const name of readdirSync(folder)) {
-    const pid = Number(/^copy\.(\d+)\.tmp/.exec(name)?.[1]);
+    const pid = Number(TEMPORARY.exec(name)?.[1]);
     if (!pid) continue;
     // The terminal and the server may copy at the same time, so a live process keeps its file.
     if (pid === process.pid || !isProcessAlive(pid)) discard(join(folder, name));
@@ -372,8 +376,25 @@ function contentsNow(paths: HomePaths): Contents {
   }
 }
 
+/**
+ * VisualDen's own data goes with its copy. The newest good one stays: while the file can't be copied,
+ * that is its last good state.
+ */
+async function keepStores(paths: HomePaths): Promise<void> {
+  const folder = backupFolder(paths);
+  // The terminal and the server may copy at the same time. While the other one still has a temporary
+  // file, a second file without its first can be one that it has just named.
+  if (readdirSync(folder).some((name) => TEMPORARY.test(name))) return;
+  let hasGood = false;
+  for (const { name } of storeCopies(paths)) {
+    const isAlone = !existsSync(join(folder, name.replace(STORE_END, ".db")));
+    if (isAlone && hasGood) discard(join(folder, name));
+    hasGood ||= await isGood(join(folder, name));
+  }
+}
+
 /** Deletes the copies too many and gives the one just made. */
-function keepNewest(paths: HomePaths, name: string): DatabaseBackup {
+async function keepNewest(paths: HomePaths, name: string): Promise<DatabaseBackup> {
   const folder = backupFolder(paths);
   const copies = listCopies(paths);
   const made = copies.find((copy) => copy.name === name);
@@ -382,10 +403,7 @@ function keepNewest(paths: HomePaths, name: string): DatabaseBackup {
   // It stays also when the clock went back and the others look newer.
   const others = copies.filter((copy) => copy.kind === made.kind && copy !== made);
   for (const copy of others.slice(KEEP[made.kind] - 1)) discard(join(folder, copy.name));
-  // VisualDen's own data goes with its copy. The newest stays: while the file can't be copied, that
-  // is its last good state.
-  for (const { name: half } of storeCopies(paths).slice(1))
-    if (!existsSync(join(folder, half.replace(STORE_END, ".db")))) discard(join(folder, half));
+  await keepStores(paths);
   return made;
 }
 
@@ -418,7 +436,7 @@ async function earlierCopy(
   const file = join(backupFolder(paths), earlier.name);
   if (changedAt(file).getTime() !== changed.getTime()) return undefined;
   const store = storeNameOf(file);
-  if (existsSync(store) && !isSameState(store, storeFile(paths))) return undefined;
+  if (existsSync(store) && !isStoreState(paths, store)) return undefined;
   // Whatever is wrong with it, a new one takes its place.
   const found = await checkFile(file, signal).catch(() => []);
   return found.join() === current.names.join() ? earlier : undefined;
@@ -432,6 +450,22 @@ function leaveOut({ signal, onStoreLeftOut }: CopyOptions, error: unknown): fals
   );
   onStoreLeftOut?.(error);
   return false;
+}
+
+/** Too little room for both is no reason to have no copy of `codeden.db`. */
+async function storeFits(
+  paths: HomePaths,
+  { bytes }: Contents,
+  options: CopyOptions,
+): Promise<boolean> {
+  const store = storeFile(paths);
+  try {
+    const both = bytes + sizeOf(store) + sizeOf(`${store}-wal`);
+    await roomFor(paths, 2 * both, options.freeBytes);
+    return true;
+  } catch (error) {
+    return leaveOut(options, error);
+  }
 }
 
 /** Says whether it is there. Never throws. */
@@ -452,12 +486,12 @@ async function copyStore(paths: HomePaths, to: string, options: CopyOptions): Pr
 async function copyBoth(
   paths: HomePaths,
   to: string,
-  options: CopyOptions,
+  { withStore, ...options }: CopyOptions & { withStore: boolean },
 ): Promise<{ copied: Contents; hasStore: boolean }> {
   // Both begin in this step, without a wait in between: what this server writes is in both or in
   // neither. For a copy from the terminal the server goes on writing. With `store` first, an event can
   // be there without its row, but no row without its event.
-  const store = copyStore(paths, to + STORE_END, options);
+  const store = withStore ? copyStore(paths, to + STORE_END, options) : false;
   const database = whenFree(() => copyDatabase({ ...options, from: paths.db, to }), paths.db);
   try {
     const copied = await database;
@@ -479,9 +513,10 @@ async function nameStore(
   { name, options }: { name: string; options: CopyOptions },
 ): Promise<void> {
   const to = join(backupFolder(paths), storeNameOf(name));
-  await whenFree(() => renameSync(from, to), from).catch((error: unknown) =>
-    leaveOut(options, error),
-  );
+  await whenFree(() => renameSync(from, to), from).catch((error: unknown) => {
+    discard(from);
+    leaveOut(options, error);
+  });
 }
 
 /** An earlier copy can lack VisualDen's own data, because it was held then, or have it damaged. */
@@ -512,13 +547,13 @@ export async function makeCopy(
   const temp = join(folder, `copy.${process.pid}.tmp`);
   if (earlier) {
     await completeCopy(paths, temp + STORE_END, { name: earlier.name, options });
-    return earlier;
+    return listCopies(paths).find(({ name }) => name === earlier.name) ?? earlier;
   }
 
-  // Twice, because a migration can write as much again into its -wal. Without VisualDen's own data: it
-  // is small, and too little room for it is no reason to have no copy of `codeden.db`.
+  // Twice, because a migration can write as much again into its -wal.
   await roomFor(paths, 2 * current.bytes, options.freeBytes);
-  const { copied, hasStore } = await copyBoth(paths, temp, options);
+  const withStore = await storeFits(paths, current, options);
+  const { copied, hasStore } = await copyBoth(paths, temp, { ...options, withStore });
   // Says which state of the database it holds, for the next upgrade.
   utimesSync(temp, changed, changed);
   const name = freeName(paths, kind, now, copied);

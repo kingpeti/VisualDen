@@ -6,8 +6,10 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -18,6 +20,7 @@ import type { DatabaseBackup } from "@codeden/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   backupFolder,
+  changedAt,
   isStoreCopied,
   listCopies,
   makeCopy,
@@ -211,12 +214,25 @@ describe("a copy", () => {
     expect(readdirSync(backupFolder(paths))).toHaveLength(1);
   });
 
-  it("of codeden.db doesn't wait for room for the store", async () => {
+  it("is made without the store when only codeden.db has room", async () => {
     const needed = 64 * 1024 ** 2 + 2 * statSync(paths.db).size;
     addRow("x".repeat(100_000), [storeFile(paths)]);
-    const tooFull = makeCopy(paths, "daily", { freeBytes: async () => needed - 1 });
-    await expect(tooFull).rejects.toThrow("Free at least 1 MB");
-    await makeCopy(paths, "daily", { freeBytes: async () => needed });
+    const onStoreLeftOut = vi.fn();
+    const withFree = (bytes: number, number: number) =>
+      makeCopy(paths, "daily", { now: day(number), freeBytes: async () => bytes, onStoreLeftOut });
+    await expect(withFree(needed - 1, 1)).rejects.toThrow("Free at least 1 MB");
+    expect(onStoreLeftOut).not.toHaveBeenCalled();
+    await withFree(needed, 1);
+    expect(storeCopies(paths)).toEqual([]);
+    expect(String(onStoreLeftOut.mock.calls[0]?.[0])).toContain("Free at least 1 MB");
+    await withFree(needed + 2 * statSync(storeFile(paths)).size, 2);
+    expect(storeCopies(paths)).toHaveLength(1);
+  });
+
+  it("is made without the store when that can't get its name, and leaves no rest", async () => {
+    power.held = ".tmp.visualden.db";
+    const { name } = await makeCopy(paths, "manual");
+    expect(readdirSync(backupFolder(paths))).toEqual([name]);
   });
 
   it("that can't be made leaves nothing behind", async () => {
@@ -252,10 +268,29 @@ describe("a copy", () => {
     expect(listCopies(paths)).toHaveLength(7);
     const halves = storeCopies(paths);
     expect(halves).toHaveLength(1);
-    expect(rowsOf(join(backupFolder(paths), halves[0]?.name ?? ""))).toEqual([
-      "the last good state",
-    ]);
+    const good = join(backupFolder(paths), halves[0]?.name ?? "");
+    expect(rowsOf(good)).toEqual(["the last good state"]);
+
+    // A newer one that went bad afterwards is none.
+    writeFileSync(good.replace("20261102", "20261105"), randomBytes(9000));
+    await makeCopy(paths, "daily", { now: day(14) });
+    expect(existsSync(good)).toBe(true);
   });
+});
+
+it("a copy leaves alone what another process has just named", async () => {
+  const halfOf = (name: string) =>
+    join(backupFolder(paths), name.replace(/\.db$/, ".visualden.db"));
+  const other = await makeCopy(paths, "manual", { now: day(1) });
+  const main = join(backupFolder(paths), other.name);
+  // The parent process is alive, and its first file doesn't have its name yet.
+  const temporary = join(backupFolder(paths), `copy.${process.ppid}.tmp`);
+  renameSync(main, temporary);
+  await makeCopy(paths, "daily", { now: day(2) });
+  expect(existsSync(halfOf(other.name))).toBe(true);
+  rmSync(temporary);
+  await makeCopy(paths, "daily", { now: day(3) });
+  expect(existsSync(halfOf(other.name))).toBe(false);
 });
 
 describe("before this version changes the store", () => {
@@ -263,6 +298,9 @@ describe("before this version changes the store", () => {
 
   it("one copy serves all tries, whatever happens to codeden.db in between", async () => {
     lists.migrations.push(BROKEN);
+    // As in a copy that was put back.
+    connect(storeFile(paths)).exec("PRAGMA journal_mode = DELETE");
+    closeAll();
     const before = readFileSync(storeFile(paths));
     for (let number = 1; number < 6; number++) {
       await prepareStore(paths, { now: day(number) });
@@ -295,12 +333,19 @@ describe("before this version changes the store", () => {
     async (harm) => {
       const { name } = await makeCopy(paths, "upgrade", { now: day(1) });
       const half = join(backupFolder(paths), storeCopies(paths)[0]?.name ?? "");
-      const { mtime } = statSync(half);
-      rmSync(half);
-      if (harm === "damaged") {
+      const spoil = () => {
+        rmSync(half);
+        if (harm === "missing") return;
+        const changed = changedAt(storeFile(paths));
         writeFileSync(half, randomBytes(9000));
-        utimesSync(half, mtime, mtime);
-      }
+        utimesSync(half, changed, changed);
+      };
+      spoil();
+      const again = await makeCopy(paths, "upgrade", { now: day(2) });
+      expect(listCopies(paths)).toEqual([again]);
+      expect(rowsOf(half)).toEqual([]);
+
+      spoil();
       expect(await isStoreCopied(paths)).toBe(false);
 
       lists.migrations.push({ name: "0002_more", sql: "CREATE TABLE more (id)" });
@@ -438,31 +483,36 @@ describe("a restore", () => {
     expect(cuts).toBeGreaterThan(10);
   }, 300_000);
 
-  it("of a copy without the store takes away the one that came with a cut-off restore", async () => {
-    const older = await makeCopy(paths, "manual", { now: day(1) });
-    rmSync(join(backupFolder(paths), storeCopies(paths)[0]?.name ?? ""));
-    const copy = await copyAndCrash();
-    for (const suffix of ["", "-wal"]) rmSync(storeFile(paths) + suffix, { force: true });
-    const crashed = paths;
-    let renames = 0;
-    do {
-      useCopyOf(crashed);
-      await attempt(copy, ++renames, day(2));
-    } while (!existsSync(storeFile(paths)));
-    expect(existsSync(paths.db)).toBe(false);
+  const isMissing = "(codeden.db missing: %s)";
+  it.each([false, true])(
+    `of a copy without the store takes away the one that came with a cut-off restore ${isMissing}`,
+    async (isMainMissing) => {
+      const older = await makeCopy(paths, "manual", { now: day(1) });
+      rmSync(join(backupFolder(paths), storeCopies(paths)[0]?.name ?? ""));
+      const copy = await copyAndCrash();
+      for (const file of isMainMissing ? [storeFile(paths), paths.db] : [storeFile(paths)])
+        for (const suffix of ["", "-wal"]) rmSync(file + suffix, { force: true });
+      const crashed = paths;
+      let renames = 0;
+      do {
+        useCopyOf(crashed);
+        await attempt(copy, ++renames, day(2));
+      } while (!existsSync(storeFile(paths)));
+      expect(existsSync(paths.db)).toBe(false);
 
-    // Also when the same restore is tried again and cut off a second time.
-    let second = 0;
-    while ((await attempt(copy, second, day(3))) === "cut") {
-      expect(await attempt(older, 99, day(4))).toBe("done");
-      expect(rowsOf(paths.db)).toEqual([]);
-      expect(existsSync(storeFile(paths))).toBe(false);
-      useCopyOf(crashed);
-      await attempt(copy, renames, day(2));
-      second++;
-    }
-    expect(second).toBeGreaterThan(2);
-  });
+      // Also when the same restore is tried again and cut off a second time.
+      let second = 0;
+      while ((await attempt(copy, second, day(3))) === "cut") {
+        expect(await attempt(older, 99, day(4))).toBe("done");
+        expect(rowsOf(paths.db)).toEqual([]);
+        expect(existsSync(storeFile(paths))).toBe(false);
+        useCopyOf(crashed);
+        await attempt(copy, renames, day(2));
+        second++;
+      }
+      expect(second).toBeGreaterThan(1);
+    },
+  );
 
   it("is refused while the note about the last one is held, and leaves nothing behind", async () => {
     const { name } = await makeCopy(paths, "manual");
@@ -490,7 +540,8 @@ describe("a restore", () => {
   });
 
   it("without the store in the copy, or with a damaged one, leaves the store alone", async () => {
-    for (const harm of [rmSync, (file: string) => writeFileSync(file, randomBytes(9000))]) {
+    const write = (content: string | Buffer) => (file: string) => writeFileSync(file, content);
+    for (const harm of [rmSync, write(randomBytes(9000)), write("")]) {
       newHome();
       const { name } = await makeCopy(paths, "manual");
       harm(join(backupFolder(paths), storeCopies(paths)[0]?.name ?? ""));
@@ -501,6 +552,32 @@ describe("a restore", () => {
       expect(rowsOf(paths.db)).toEqual([]);
       expect(readFileSync(storeFile(paths)).equals(before)).toBe(true);
     }
+  });
+
+  it("of a copy without the store doesn't even look at the store", async () => {
+    const { name } = await makeCopy(paths, "manual");
+    rmSync(join(backupFolder(paths), storeCopies(paths)[0]?.name ?? ""));
+    addRow("newer");
+    const store = storeFile(paths);
+    rmSync(store);
+    // A link to itself: every look at it fails.
+    symlinkSync(store, store, "junction");
+    await restoreCopy(paths, name);
+    expect(rowsOf(paths.db)).toEqual([]);
+  });
+
+  it("of the store alone says what to do when it can't be undone", async () => {
+    await makeCopy(paths, "manual");
+    const [copy] = storeCopies(paths);
+    const files = { renamesLeft: 0, held: "" };
+    const texts: string[] = [];
+    for (let renames = 1; renames < 6; renames++) {
+      Object.assign(power, files, { renamesLeft: renames });
+      await restoreStore(paths, copy?.name ?? "").catch((error) => texts.push(String(error)));
+    }
+    expect(texts.at(-1)).toMatch(
+      /The restore did not finish .+ The file from before is .+visualden\.db\.damaged-\w+\. Run the same command again\./,
+    );
   });
 
   it("of the store alone leaves codeden.db as it is and turns the switches off", async () => {

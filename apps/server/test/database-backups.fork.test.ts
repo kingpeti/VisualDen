@@ -9,6 +9,7 @@ import {
   DatabaseRefusal,
   type makeCopy,
   restoreCommand,
+  storeNameOf,
 } from "../src/db/backup.fork";
 import { type Database, openDatabase } from "../src/db/client";
 import { forgetStart } from "../src/db/safe-start.fork";
@@ -29,6 +30,7 @@ vi.mock("../src/db/safe-start.fork", () => ({
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const NOTICE = "inbox:database-backup";
+const STORE_NOTICE = "inbox:fork-store-backup";
 
 let home: string;
 
@@ -48,12 +50,13 @@ describe("the daily copy", () => {
   const copy = vi.fn<typeof makeCopy>();
 
   /** A copy's file, so that the service finds it in the folder afterwards. */
-  const put = (kind: "daily" | "manual") => {
+  const put = (kind: "daily" | "manual", hasStore = false) => {
     const createdAt = new Date().toISOString();
     const at = createdAt.replace(/[-:]|\.\d+/g, "");
     const name = `${kind}-${at}-v1.0.0-20261226093731_shallow_moondragon.db`;
     mkdirSync(backupFolder(paths), { recursive: true });
-    writeFileSync(join(backupFolder(paths), name), "copy");
+    for (const file of hasStore ? [name, storeNameOf(name)] : [name])
+      writeFileSync(join(backupFolder(paths), file), "copy");
     const made = { name, kind, createdAt, version: "1.0.0", lastMigration: "", bytes: 4 };
     return made;
   };
@@ -138,13 +141,42 @@ describe("the daily copy", () => {
     });
     service.start();
     await vi.advanceTimersByTimeAsync(3 * HOUR);
-    expect(inbox.find(NOTICE)).toMatchObject({
+    expect(inbox.find(NOTICE)).toBeUndefined();
+    expect(inbox.find(STORE_NOTICE)).toMatchObject({
       status: "open",
       title: "The last copy has none of VisualDen's own data",
-      body: "The reason: The disk is full. The newest copy that has it stays. Start VisualDen again: it checks the file and says what to do.",
+      body: "The reason: The disk is full. The newest copy that has it stays.",
     });
+    // Neither one from the command line nor the next daily one, as long as they miss it too.
+    put("manual");
     await vi.advanceTimersByTimeAsync(24 * HOUR);
-    expect(inbox.find(NOTICE)?.status).toBe("resolved");
+    expect(copy).toHaveBeenCalledTimes(2);
+    expect(inbox.find(STORE_NOTICE)?.status).toBe("open");
+    put("manual", true);
+    await vi.advanceTimersByTimeAsync(HOUR);
+    expect(inbox.find(STORE_NOTICE)?.status).toBe("resolved");
+
+    // One made by hand misses it, and the copies from before don't speak against that.
+    copy.mockImplementationOnce(async (_paths, _kind, options) => {
+      options?.onStoreLeftOut?.(new DamagedDatabase("page 3 is never used"));
+      return put("manual");
+    });
+    put("manual", true);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    await service.backUp("manual");
+    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    expect(inbox.find(STORE_NOTICE)).toMatchObject({
+      status: "open",
+      body: "The reason: page 3 is never used. The newest copy that has it stays. Start VisualDen again: it checks the file and says what to do.",
+    });
+
+    // While no server runs, the command line makes one that has it.
+    await service.stop();
+    put("manual", true);
+    service = new DatabaseBackupService({ paths, inbox }, copy);
+    service.start();
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    expect(inbox.find(STORE_NOTICE)?.status).toBe("resolved");
   });
 
   it("closes the item within an hour of a good copy from the command line", async () => {

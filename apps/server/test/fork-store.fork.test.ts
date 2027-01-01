@@ -201,6 +201,15 @@ describe("the store", () => {
       },
     ],
     [
+      "a change without a name",
+      "was last used by a newer version of VisualDen",
+      () => {
+        const database = new DatabaseSync(storeFile(paths));
+        database.exec("INSERT INTO __drizzle_migrations VALUES ('', '')");
+        database.close();
+      },
+    ],
+    [
       "another program's",
       "is from another program",
       () => {
@@ -298,13 +307,18 @@ describe("the store", () => {
   it("stays at its version when an upgrade fails, with one copy for all tries", async () => {
     await start();
     await stop();
-    lists.migrations.push(BROKEN);
+    lists.migrations.push(RECIPE, BROKEN);
     for (let i = 0; i < 4; i++) {
       await start();
       expect(store().status().reason).toContain("no such table: nothing_there");
       await stop();
     }
     expect(names()).toEqual(["0001_record"]);
+    const database = new DatabaseSync(storeFile(paths), { readOnly: true });
+    expect(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).toEqual([
+      { name: "__drizzle_migrations" },
+    ]);
+    database.close();
     expect(listCopies(paths)).toHaveLength(1);
   });
 

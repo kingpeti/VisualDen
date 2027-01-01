@@ -167,14 +167,17 @@ export class ForkStore {
     try {
       return run(this.database);
     } catch (error) {
-      if (!isDamage(error)) throw error;
-      // Writing on makes the damage worse.
-      this.close();
-      this.turnOff(offBecause(this.services.paths, error));
-      // Later: this can be inside upstream's `append`, which the inbox would call again.
-      setImmediate(() => this.tellOwner());
-      throw this.refusal();
+      throw isDamage(error) ? this.offAfter(error) : error;
     }
+  }
+
+  /** Writing on would make the damage worse. */
+  private offAfter(damage: unknown): ServiceError {
+    this.close();
+    this.turnOff(offBecause(this.services.paths, damage));
+    // Later: this can be inside upstream's `append`, which the inbox would call again.
+    setImmediate(() => this.tellOwner());
+    return this.refusal();
   }
 
   /** Also called inside upstream's `append`, which an error here would fail. */

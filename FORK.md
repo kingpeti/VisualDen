@@ -418,7 +418,8 @@ Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.vis
   with a row whose project it doesn't know yet: upstream's events wait about 40 ms, this message
   doesn't.
 - **The start** (`start.ts`) looks at the file through a read-only connection. All missing migrations
-  run in one transaction, after a copy of both databases. This never stops the start:
+  run in one transaction, and in a file that is already in use only after a copy of both databases.
+  This never stops the start:
 
 | `visualden.db` | What happens |
 |---|---|
@@ -472,9 +473,9 @@ a day, checks every copy, and starts from one only after the owner's yes. The co
 - **A copy is two files** with one name: `<name>.db` and, for VisualDen's own data,
   `<name>.visualden.db`. An older version neither lists nor deletes the second. Both are from the
   same moment when the server makes them. From the terminal, or when one of the files was held at
-  the first try, a write can fall in between. Without a good `visualden.db` the copy has only the
-  first, and the inbox says so. The newest second file stays when its first is gone: it is the last
-  good state.
+  the first try, a write can fall in between. Without a good `visualden.db`, or without room
+  for it, the copy has only the first, and an inbox item of its own says so until a copy has both.
+  The newest good second file stays when its first is gone: it is the last good state.
 - **The start** (`safe-start.fork.ts`) looks at the file before upstream opens it. Damaged, or missing
   with copies there: it stops and offers the newest good copy. Changed by a newer version: refused.
   Held by another program, the database or the newest copy: tried 5 times, then refused, never taken
@@ -499,13 +500,13 @@ a day, checks every copy, and starts from one only after the owner's yes. The co
 - **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
   counts as stopped only when its pid is free or belongs to another program that started later),
   turn the switches in `settings.json` off and set the old file aside as
-  `codeden.db.damaged-<time>`, `visualden.db` likewise. `codeden.db` goes first and comes back last:
-  while it is missing, the next start knows that the restore was cut off. In any other order a cut
-  can leave one file from now and one from the copy. The copy carries a mark (`PRAGMA
-  user_version`), and a start that finds it cleans up (`restored-cleanup.fork.ts`) before any
-  service exists: factories, automatic merging, automations and messages to sessions about their
-  pull requests are off, sessions at work stopped, queued messages and wake-ups dropped and the
-  runner's event number taken over. Every step can be repeated; the mark goes last.
+  `codeden.db.damaged-<time>`, `visualden.db` likewise when the copy has a good one. `codeden.db`
+  goes first and comes back last: while it is missing, the next start knows that the restore was cut
+  off. In any other order a cut can leave one file from now and one from the copy. The copy carries
+  a mark (`PRAGMA user_version`), and a start that finds it cleans up (`restored-cleanup.fork.ts`)
+  before any service exists: factories, automatic merging, automations and messages to sessions
+  about their pull requests are off, sessions at work stopped, queued messages and wake-ups dropped
+  and the runner's event number taken over. Every step can be repeated; the mark goes last.
 - **After it,** a session that was queued starts with its request at the next message, and a worktree
   made or removed after the copy is taken as the disk has it. A tab that was open loads everything
   again: the event numbers go on from the time of the restore in microseconds, so none comes twice,

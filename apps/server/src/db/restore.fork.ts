@@ -77,12 +77,14 @@ export function discardRestoring(paths: HomePaths): void {
 /** `existsSync` calls a file missing that it only can't look at. */
 const isThere = (file: string) => statSync(file, { throwIfNoEntry: false }) !== undefined;
 
-/** The database is gone and something is set aside: a restore was cut off between its renames. */
+/** The database is gone and a file was moved: a restore was cut off between its renames. */
 export function unfinishedRestore(paths: HomePaths): Restored | undefined {
   if (hasContent(paths.db)) return undefined;
   const restored = readRestored(paths);
-  const isOneThere = [restored?.aside, restored?.storeAside].some((file) => file && isThere(file));
-  return restored && isOneThere ? restored : undefined;
+  if (!restored) return undefined;
+  // `null`: there was none, so one that is there now came with the copy.
+  const store = restored.storeAside === null ? storeFile(paths) : restored.storeAside;
+  return [restored.aside, store].some((file) => file && isThere(file)) ? restored : undefined;
 }
 
 /** What SQLite or the file system said, without the text that drizzle or a refusal puts around it. */
@@ -219,7 +221,10 @@ export async function restoreStore(
     // A hold that is younger than the copy is gone after this, so nothing may go on by itself. It
     // needs no mark: after a stop in between, the file is missing while a copy of it is there.
     await withAllOff(paths, () =>
-      moveAll([...movesAway(store, null, now), moveIn(store)], { aside }),
+      moveAll([...movesAway(store, null, now), moveIn(store)], {
+        aside,
+        wayOut: "Run the same command again.",
+      }),
     );
     return { copiedAt: copy.createdAt, aside };
   } catch (error) {
@@ -278,7 +283,7 @@ async function storeToRestoring(
 ): Promise<boolean> {
   const name = storeNameOf(copy);
   const from = join(backupFolder(paths), name);
-  if (!isThere(from)) return false;
+  if (!hasContent(from)) return false;
   const to = restoringFile(storeFile(paths));
   try {
     await whenFree(() => copyDatabase({ ...options, from, to }), from);
@@ -349,6 +354,17 @@ async function bringStoreBack(
   );
 }
 
+/** Where the store from before is, also when that was an earlier try of the same restore. */
+function storeAsideOf(
+  paths: HomePaths,
+  unfinished: Restored | undefined,
+  now: Date,
+): string | null {
+  const aside = unfinished?.storeAside;
+  // `null` stays: there was none before, so what is here came with the restore that was cut off.
+  return aside === undefined ? asideOf(storeFile(paths), now) : aside;
+}
+
 interface Exchange {
   copy: DatabaseBackup;
   /** The copy has VisualDen's own data too. */
@@ -369,15 +385,12 @@ async function exchange(
   const unfinished = unfinishedRestore(paths);
   const store = storeFile(paths);
   if (!withStore) await bringStoreBack(paths, unfinished, now);
-  // `null` stays: there was none before, so what is here came with the restore that was cut off.
-  const storeAside =
-    unfinished?.storeAside === undefined ? asideOf(store, now) : unfinished.storeAside;
   const restored: Restored = {
     copy: copy.name,
     copiedAt: copy.createdAt,
     restoredAt: now.toISOString(),
     aside: unfinished?.aside ?? asideOf(paths.db, now),
-    storeAside: withStore ? storeAside : undefined,
+    storeAside: withStore ? storeAsideOf(paths, unfinished, now) : undefined,
     settingsReset: reset ?? undefined,
   };
   const info = restoredFile(paths);
@@ -410,8 +423,13 @@ interface Move {
   to: string;
 }
 
+interface Before extends Pick<Restored, "aside"> {
+  /** For the owner, when the files can't go back either. */
+  wayOut?: string;
+}
+
 /** Renames all or none. */
-async function moveAll(moves: Move[], restored: Pick<Restored, "aside">): Promise<void> {
+async function moveAll(moves: Move[], before: Before): Promise<void> {
   const done: Move[] = [];
   try {
     for (const move of moves) {
@@ -421,7 +439,7 @@ async function moveAll(moves: Move[], restored: Pick<Restored, "aside">): Promis
       done.push(move);
     }
   } catch (error) {
-    await moveBack(done, error, restored);
+    await moveBack(done, error, before);
     throw error;
   }
 }
@@ -429,13 +447,13 @@ async function moveAll(moves: Move[], restored: Pick<Restored, "aside">): Promis
 async function moveBack(
   done: Move[],
   error: unknown,
-  { aside }: Pick<Restored, "aside">,
+  { aside, wayOut = `Start ${PRODUCT_NAME} again: it offers the copy once more.` }: Before,
 ): Promise<void> {
   try {
     for (const { from, to } of done.reverse()) await whenFree(() => renameSync(to, from), to);
   } catch (again) {
     throw new DatabaseRefusal(
-      `The restore did not finish (${reasonOf(error)}; ${reasonOf(again)}).${aside ? ` The database from before is ${aside}.` : ""} Start ${PRODUCT_NAME} again: it offers the copy once more.`,
+      `The restore did not finish (${reasonOf(error)}; ${reasonOf(again)}).${aside ? ` The file from before is ${aside}.` : ""} ${wayOut}`,
     );
   }
 }
