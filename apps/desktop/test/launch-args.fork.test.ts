@@ -19,11 +19,14 @@ describe("starting the app", () => {
     const exit = vi.spyOn(process, "exit").mockImplementation((code) => {
       throw new Error(`exit ${code}`);
     });
-    expect(() => launchArgs(["--home", homedir()])).toThrow("exit 1");
-    expect(exit).toHaveBeenCalledOnce();
-    expect(showErrorBox).toHaveBeenCalledWith(
-      "VisualDen",
-      expect.stringContaining(`The data folder can't be ${homedir()}`),
-    );
+    for (const [argv, reason] of [
+      [["--home", homedir()], `The data folder can't be ${homedir()}`],
+      [["--home", ""], "path is empty"],
+      [["--home="], "path is empty"],
+    ] as const) {
+      expect(() => launchArgs(argv)).toThrow("exit 1");
+      expect(showErrorBox).toHaveBeenLastCalledWith("VisualDen", expect.stringContaining(reason));
+    }
+    expect(exit).toHaveBeenCalledTimes(3);
   });
 });

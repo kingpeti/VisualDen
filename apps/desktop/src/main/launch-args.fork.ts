@@ -14,7 +14,11 @@ import { type LaunchArgs, parseLaunchArgs } from "./args";
 export function launchArgs(argv: readonly string[]): LaunchArgs {
   try {
     const args = parseLaunchArgs(argv);
-    return { ...args, home: dataFolder(args.home) };
+    // `--home "$UNSET"`: parseLaunchArgs would go on with the usual folder.
+    const isEmpty = argv.some(
+      (arg, index) => arg === "--home=" || (arg === "--home" && argv[index + 1] === ""),
+    );
+    return { ...args, home: dataFolder(isEmpty ? "" : args.home) };
   } catch (error) {
     dialog.showErrorBox(PRODUCT_NAME, error instanceof Error ? error.message : String(error));
     process.exit(1);

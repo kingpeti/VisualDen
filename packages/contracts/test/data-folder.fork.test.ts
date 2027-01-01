@@ -18,25 +18,26 @@ describe("the data folder", () => {
     expect(dataFolder("den", user)).toBe(resolve("den"));
   });
 
-  it.each([
-    "~/den",
-    "$HOME/den",
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
-    "${HOME}/den",
-    "$env:USERPROFILE/den",
-    "%USERPROFILE%/den",
-    "/srv/%NAME%",
-    "/srv/den-%NAME%",
-    "%HOMEDRIVE%%HOMEPATH%/den",
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as PowerShell writes it
-    "${env:USERPROFILE}/den",
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
-    "${XDG_DATA_HOME:-$HOME/.local/share}/den",
-    // `..` would take the variable out of the full path.
-    "~/../den",
-    "$HOME/../den",
-  ])("isn't a path that still has a variable in it: %s", (chosen) => {
-    expect(() => dataFolder(chosen, user)).toThrow(/nothing replaced (?:~|\$|%).*full path/);
+  it("isn't a path that still has a variable in it", () => {
+    for (const chosen of [
+      "~/den",
+      "$HOME/den",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
+      "${HOME}/den",
+      "$env:USERPROFILE/den",
+      "%USERPROFILE%/den",
+      "/srv/%NAME%",
+      "/srv/den-%NAME%",
+      "%HOMEDRIVE%%HOMEPATH%/den",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as PowerShell writes it
+      "${env:USERPROFILE}/den",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
+      "${XDG_DATA_HOME:-$HOME/.local/share}/den",
+      // `..` would take the variable out of the full path.
+      "~/../den",
+      "$HOME/../den",
+    ])
+      expect(() => dataFolder(chosen, user)).toThrow(/nothing replaced (?:~|\$|%).*full path/);
   });
 
   it("isn't empty, as from a variable that isn't set", () => {

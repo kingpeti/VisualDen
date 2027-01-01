@@ -553,13 +553,14 @@ A relative path stays allowed, as in upstream.
   returns: it finds no path that comes in through the API.
 - **Only for the owner's setting:** CodeQL trusts whatever `dataFolder()` returns, also through the
   functions above, so calling one of them with any other path would hide a real fault.
-  `scripts/fork/data-folder.test.mjs` lists the files that call them and fails for a new one. After a
-  sync, look at what a new file hands over and add it.
+  `scripts/fork/data-folder.test.mjs` lists the files outside the tests that call them and fails for
+  a new one. After a sync, look at what a new file hands over and add it.
 - **Branch:** `fix/check-data-folder` (issue #332).
 - **Key files:** `packages/contracts/src/data-folder.fork.ts`; `launch-args.fork.ts` in
   `apps/desktop/src/main/`; `.github/codeql/extensions/visualden-javascript/`.
-- **Tests:** `data-folder.fork.test.ts` in the contracts and the server, `launch-args.fork.test.ts` in
-  the desktop app, `scripts/fork/data-folder.test.mjs`.
+- **Tests:** `data-folder.fork.test.ts` in the contracts and the server, `identity.fork.test.ts` in the
+  command line, `launch-args.fork.test.ts` in the desktop app, `scripts/fork/data-folder.test.mjs`.
+  For the runner only the feature checker's anchor watches, because a test would start a process.
 - **Check by hand:** with the CodeQL bundle, `codeql database create <folder>
   --language=javascript-typescript --source-root .`, then `codeql database analyze <folder>
   codeql/javascript-queries:Security/CWE-022/TaintedPath.ql --format=sarif-latest --output=<file>

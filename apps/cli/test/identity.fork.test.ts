@@ -5,7 +5,7 @@ import { NO_RELEASES } from "@codeden/contracts/identity";
 import { writePointer } from "@codeden/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HELP } from "../src/args";
-import { decideLaunch, type LaunchInfo, restartCommandFor } from "../src/launcher";
+import { decideLaunch, homeFromArgs, type LaunchInfo, restartCommandFor } from "../src/launcher";
 import { startsNext } from "../src/launcher.fork";
 import { homeHint } from "../src/old-home.fork";
 import { updateCommand } from "../src/update-command";
@@ -18,6 +18,15 @@ describe("the launcher", () => {
     writeFileSync(join(folder, "dist", "cli.js"), "");
     return join(folder, "dist", "cli.js");
   }
+
+  it("refuses a data folder that can't be one", () => {
+    for (const args of [["--home", "~/den"], ["--home=~/den"]])
+      expect(() => homeFromArgs(args, {})).toThrow("nothing replaced ~");
+    expect(() => homeFromArgs([], { CODEDEN_HOME: "~/den" })).toThrow("nothing replaced ~");
+    // `--home "$UNSET"` must not go on with the usual folder, nor with the current one.
+    for (const args of [["--home", ""], ["--home="]])
+      expect(() => homeFromArgs(args, {})).toThrow("path is empty");
+  });
 
   it("never starts the official CodeDen from a folder given with --home", () => {
     const base = mkdtempSync(join(tmpdir(), "fork-launcher-"));

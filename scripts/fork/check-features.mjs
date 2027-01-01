@@ -229,7 +229,7 @@ export const FEATURES = [
       ["apps/cli/src/launcher.ts", 'return dataFolder(arg.slice("--home=".length));'],
       ["apps/cli/src/launcher.ts", "dataFolder(env.CODEDEN_HOME)"],
       ["apps/runner/src/main.ts", "home: dataFolder(home),"],
-      ["apps/desktop/src/main/launch-args.fork.ts", "home: dataFolder(args.home)"],
+      ["apps/desktop/src/main/launch-args.fork.ts", 'dataFolder(isEmpty ? "" : args.home)'],
       ["apps/desktop/src/main/main.ts", "launchArgs(process.argv.slice(1))"],
       [".github/codeql/extensions/visualden-javascript/codeql-pack.yml", "models/*.model.yml"],
       [
