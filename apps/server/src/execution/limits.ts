@@ -93,6 +93,12 @@ export class RunnerLimits {
     }
     if (failure) throw failure;
   }
+  /** Reads the ledger again while it couldn't be; no paid runner starts while it still can't. */
+  private readAgain(kind: string) {
+    if (this.unreadable) this.load();
+    if (kind === "upstash-box" && this.unreadable)
+      throw new ServiceError(503, "runner_usage_unreadable", this.unreadable.message);
+  }
   record(id: string, backend: string, running: boolean, now = Date.now()) {
     if (backend !== "docker" && backend !== "upstash-box") return;
     if (this.unreadable) {
@@ -200,9 +206,7 @@ export class RunnerLimits {
     });
   }
   check(kind: string, records: RunnerRecord[], create: boolean) {
-    if (this.unreadable) this.load();
-    if (kind === "upstash-box" && this.unreadable)
-      throw new ServiceError(503, "runner_usage_unreadable", this.unreadable.message);
+    this.readAgain(kind);
     const pending = this.pending.get(kind) ?? 0;
     const policy = this.policy?.();
     if (policy) {
