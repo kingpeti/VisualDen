@@ -1,0 +1,23 @@
+apps/server/src/db/backup.fork.ts
+  s_0203e75f5d36a4::t_be84b42956bce2 385,387-388,391
+apps/server/src/db/restore.fork.ts
+  s_0203e75f5d36a4::t_06d4129bcd0ff1 214-218
+apps/server/test/fork-store-copies.fork.test.ts
+  s_0203e75f5d36a4::t_058d807c6d9a1b 530-540
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f429d0924042cb77571038adb187cceb03927dfe",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
