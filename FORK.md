@@ -494,14 +494,16 @@ final rename hits the lock is tried again.
   until it can tell which one is pinned; the last update's result waits for the next start. The
   error carries the file's code, so `whenFree` of "Database backups" waits for it like for any held
   file. A file of `loadUserJsonFile` that can be read but isn't valid is still copied aside and
-  replaced by defaults with a notice; the ledger keeps upstream's handling of a damaged file.
+  replaced by defaults with a notice; a damaged ledger counts as unreadable (below).
 - **The spending ledger** (`runner-usage.json`): while it can't be read, `RunnerLimits` writes
   nothing and no paid runner (`upstash-box`) starts; the 503 names the file. Each runner check,
-  record and cost sample tries to read it again. It stays unreadable until it passes the ledger's
-  schema, so a file that can be read but isn't a ledger takes no writes either. Runners that start
-  or stop meanwhile are kept with their time and recorded once it can be read, all of them even
-  when a write fails, so a stopped runner doesn't go on counting. Cost samples of that time are
-  skipped; the next one catches up, because they are high-water marks.
+  record and cost sample tries to read it again. A ledger that isn't JSON or doesn't pass its schema
+  counts the same and is left as it is, with a 503 that says so: upstream took one that wasn't JSON
+  for empty, which started the month's spending from zero, and didn't start with one that failed
+  the schema. Runners that start or stop meanwhile are kept with their time and recorded once it
+  can be read, all of them even when a write fails, so a stopped runner doesn't go on counting.
+  Cost samples of that time are skipped; the next one catches up, because they are high-water
+  marks.
 - **Not changed:** while the ledger can't be read, `paused()` and `usage()` see no entries and a
   Docker check counts every kept runner as running, as before #31. Each check and record waits out
   the retries again, about half a second on the server's thread.

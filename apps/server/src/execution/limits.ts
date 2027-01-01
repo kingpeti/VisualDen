@@ -78,7 +78,7 @@ export class RunnerLimits {
     this.ledger?.replay((...record) => this.record(...record));
   }
   private reload() {
-    if (this.ledger?.locked) this.load();
+    if (this.ledger?.unreadable) this.load();
   }
   private readAgain(kind: string) {
     this.reload();
@@ -87,7 +87,7 @@ export class RunnerLimits {
   /** True while the ledger can't be read: the record is held, and `load` applies it after the
    * earlier ones once it can. */
   private holds(record: HeldRecord): boolean {
-    if (!this.ledger?.locked) return false;
+    if (!this.ledger?.unreadable) return false;
     this.ledger.hold(record);
     this.load();
     return true;

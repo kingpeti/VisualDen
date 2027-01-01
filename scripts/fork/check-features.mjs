@@ -197,7 +197,11 @@ export const FEATURES = [
         "apps/server/src/execution/limits.ts",
         "if (this.holds([id, backend, running, now])) return;",
       ],
-      ["apps/server/src/execution/limits.ts", "this.reload();"],
+      ["apps/server/src/execution/limits.ts", "this.reload();\n    this.ledger?.refusePaid(kind);"],
+      [
+        "apps/server/src/execution/limits.ts",
+        "observe(records: RunnerRecord[], items: SandboxSummary[]) {\n    this.reload();",
+      ],
       [
         "apps/server/src/runner/launcher.ts",
         "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",

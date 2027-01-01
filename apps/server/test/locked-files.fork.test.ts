@@ -138,16 +138,19 @@ describe("files another program holds", () => {
     );
     expect(JSON.parse(readFileSync(ledger, "utf8")).r1.usd).toBe(2);
 
-    // One that can be read again but isn't a ledger stays unreadable: no paid runner, no write.
-    locks.forever.add(ledger);
-    const invalid = new RunnerLimits(undefined, dir);
-    const notLedger = `${JSON.stringify({ r9: { backend: "gpu" } })}\n`;
-    writeFileSync(ledger, notLedger);
-    locks.forever.clear();
-    expect(() => invalid.check("upstash-box", [], true)).toThrow();
-    expect(() => invalid.check("upstash-box", [], true)).toThrow();
-    expect(() => invalid.record("r4", "docker", false)).toThrow();
-    expect(readFileSync(ledger, "utf8")).toBe(notLedger);
+    // A damaged one, not JSON or not a ledger, counts the same: no paid runner, no write.
+    for (const damaged of ["{", `${JSON.stringify({ r9: { backend: "gpu" } })}\n`]) {
+      writeFileSync(ledger, damaged);
+      const refusing = new RunnerLimits(undefined, dir);
+      for (let i = 0; i < 2; i++) {
+        expect(() => refusing.check("upstash-box", [], true)).toThrow(
+          /runner-usage\.json is not a valid spending ledger/,
+        );
+      }
+      expect(() => refusing.check("docker", [], true)).not.toThrow();
+      refusing.record("r4", "docker", false);
+      expect(readFileSync(ledger, "utf8")).toBe(damaged);
+    }
   });
 
   it("takes a locked update pointer for none and prunes no version meanwhile", () => {
