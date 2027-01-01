@@ -1,0 +1,21 @@
+packages/contracts/src/data-folder.fork.ts
+  s_0203e75f5d36a4::t_a823fe0639d263 14-24,59-60
+packages/contracts/test/data-folder.fork.test.ts
+  s_0203e75f5d36a4::t_424879a36e6de0 4,54,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fa7715263c0f2a1c48162abc9f287d9eeb0a0fe",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
