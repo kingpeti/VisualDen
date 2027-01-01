@@ -117,7 +117,6 @@ export class RunnerLimits {
   /** Keep high-water marks even after deletion. A counter that straddles
    * midnight UTC has no exact split, so baseline it at the first new sample. */
   observe(records: RunnerRecord[], items: SandboxSummary[]) {
-    if (this.unreadable) return;
     const month = new Date().toISOString().slice(0, 7);
     let changed = false;
     for (const item of items) {
