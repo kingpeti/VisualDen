@@ -473,9 +473,10 @@ a day, checks every copy, and starts from one only after the owner's yes. The co
 - **A copy is two files** with one name: `<name>.db` and, for VisualDen's own data,
   `<name>.visualden.db`. An older version neither lists nor deletes the second. Both are from the
   same moment when the server makes them. From the terminal, or when one of the files was held at
-  the first try, a write can fall in between. Without a good `visualden.db`, or without room
-  for it, the copy has only the first, and an inbox item of its own says so until a copy has both.
-  The newest good second file stays when its first is gone: it is the last good state.
+  the first try, a write can fall in between. Without a good `visualden.db`, or without room for
+  it, the copy has only the first. The terminal says so, and for a copy of the server's an inbox
+  item of its own, until a copy has both. The newest good second file stays when its first is gone:
+  it is the last good state.
 - **The start** (`safe-start.fork.ts`) looks at the file before upstream opens it. Damaged, or missing
   with copies there: it stops and offers the newest good copy. Changed by a newer version: refused.
   Held by another program, the database or the newest copy: tried 5 times, then refused, never taken

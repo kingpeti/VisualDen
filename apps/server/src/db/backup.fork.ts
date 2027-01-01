@@ -452,16 +452,19 @@ function leaveOut({ signal, onStoreLeftOut }: CopyOptions, error: unknown): fals
   return false;
 }
 
-/** Too little room for both is no reason to have no copy of `codeden.db`. */
+/**
+ * Whether the store has room beside the `bytes` that `codeden.db` still needs. Too little for both is
+ * no reason to have no copy of that one.
+ */
 async function storeFits(
   paths: HomePaths,
-  { bytes }: Contents,
+  { bytes }: Pick<Contents, "bytes">,
   options: CopyOptions,
 ): Promise<boolean> {
   const store = storeFile(paths);
   try {
-    const both = bytes + sizeOf(store) + sizeOf(`${store}-wal`);
-    await roomFor(paths, 2 * both, options.freeBytes);
+    const needed = 2 * (sizeOf(store) + sizeOf(`${store}-wal`));
+    await roomFor(paths, bytes + needed, options.freeBytes);
     return true;
   } catch (error) {
     return leaveOut(options, error);
@@ -523,9 +526,11 @@ async function nameStore(
 async function completeCopy(
   paths: HomePaths,
   temp: string,
-  copy: { name: string; options: CopyOptions },
+  copy: { name: string; bytes: number; options: CopyOptions },
 ): Promise<void> {
   if (await hasStoreNow(paths, storeNameOf(copy.name))) return;
+  // `codeden.db` is copied already, but its migration can write as much again.
+  if (!(await storeFits(paths, copy, copy.options))) return;
   if (await copyStore(paths, temp, copy.options)) await nameStore(paths, temp, copy);
 }
 
@@ -546,13 +551,14 @@ export async function makeCopy(
     kind === "upgrade" ? await earlierCopy(paths, current, changed, options.signal) : undefined;
   const temp = join(folder, `copy.${process.pid}.tmp`);
   if (earlier) {
-    await completeCopy(paths, temp + STORE_END, { name: earlier.name, options });
-    return listCopies(paths).find(({ name }) => name === earlier.name) ?? earlier;
+    const { name } = earlier;
+    await completeCopy(paths, temp + STORE_END, { name, bytes: current.bytes, options });
+    return listCopies(paths).find((copy) => copy.name === name) ?? earlier;
   }
 
   // Twice, because a migration can write as much again into its -wal.
   await roomFor(paths, 2 * current.bytes, options.freeBytes);
-  const withStore = await storeFits(paths, current, options);
+  const withStore = await storeFits(paths, { bytes: 2 * current.bytes }, options);
   const { copied, hasStore } = await copyBoth(paths, temp, { ...options, withStore });
   // Says which state of the database it holds, for the next upgrade.
   utimesSync(temp, changed, changed);

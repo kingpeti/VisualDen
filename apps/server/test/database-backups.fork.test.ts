@@ -134,49 +134,70 @@ describe("the daily copy", () => {
     expect(inbox.find(NOTICE)?.status).toBe("resolved");
   });
 
-  it("says when a copy has none of VisualDen's own data, until one has it again", async () => {
-    copy.mockImplementationOnce(async (_paths, _kind, options) => {
-      options?.onStoreLeftOut?.(new DatabaseRefusal("The disk is full."));
-      return put("daily");
-    });
-    service.start();
-    await vi.advanceTimersByTimeAsync(3 * HOUR);
-    expect(inbox.find(NOTICE)).toBeUndefined();
-    expect(inbox.find(STORE_NOTICE)).toMatchObject({
-      status: "open",
-      title: "The last copy has none of VisualDen's own data",
-      body: "The reason: The disk is full. The newest copy that has it stays.",
-    });
-    // Neither one from the command line nor the next daily one, as long as they miss it too.
-    put("manual");
-    await vi.advanceTimersByTimeAsync(24 * HOUR);
-    expect(copy).toHaveBeenCalledTimes(2);
-    expect(inbox.find(STORE_NOTICE)?.status).toBe("open");
-    put("manual", true);
-    await vi.advanceTimersByTimeAsync(HOUR);
-    expect(inbox.find(STORE_NOTICE)?.status).toBe("resolved");
-
-    // One made by hand misses it, and the copies from before don't speak against that.
-    copy.mockImplementationOnce(async (_paths, _kind, options) => {
-      options?.onStoreLeftOut?.(new DamagedDatabase("page 3 is never used"));
-      return put("manual");
-    });
-    put("manual", true);
-    await vi.advanceTimersByTimeAsync(MINUTE);
-    await service.backUp("manual");
-    await vi.advanceTimersByTimeAsync(3 * HOUR);
-    expect(inbox.find(STORE_NOTICE)).toMatchObject({
-      status: "open",
-      body: "The reason: page 3 is never used. The newest copy that has it stays. Start VisualDen again: it checks the file and says what to do.",
+  describe("without VisualDen's own data", () => {
+    const status = () => inbox.find(STORE_NOTICE)?.status;
+    /** What the next copy does before it is made without the data. */
+    const missNext = (error: Error, meanwhile = () => {}) =>
+      copy.mockImplementationOnce(async (_paths, kind, options) => {
+        meanwhile();
+        options?.onStoreLeftOut?.(error);
+        return put(kind === "daily" ? kind : "manual");
+      });
+    beforeEach(async () => {
+      missNext(new DatabaseRefusal("The disk is full."));
+      service.start();
+      await vi.advanceTimersByTimeAsync(3 * HOUR);
     });
 
-    // While no server runs, the command line makes one that has it.
-    await service.stop();
-    put("manual", true);
-    service = new DatabaseBackupService({ paths, inbox }, copy);
-    service.start();
-    await vi.advanceTimersByTimeAsync(10 * MINUTE);
-    expect(inbox.find(STORE_NOTICE)?.status).toBe("resolved");
+    it("has an item of its own until a later copy has the data", async () => {
+      expect(inbox.find(NOTICE)).toBeUndefined();
+      expect(inbox.find(STORE_NOTICE)).toMatchObject({
+        status: "open",
+        title: "The last copy has none of VisualDen's own data",
+        body: "The reason: The disk is full. The newest copy that has it stays.",
+      });
+      // Neither one from the command line nor the next daily one, as long as they miss it too.
+      put("manual");
+      await vi.advanceTimersByTimeAsync(24 * HOUR);
+      expect(copy).toHaveBeenCalledTimes(2);
+      expect(status()).toBe("open");
+      put("manual", true);
+      await vi.advanceTimersByTimeAsync(HOUR);
+      expect(status()).toBe("resolved");
+    });
+
+    it("keeps the item when only an older copy has the data", async () => {
+      put("manual", true);
+      await vi.advanceTimersByTimeAsync(MINUTE);
+      missNext(new DamagedDatabase("page 3 is never used"));
+      await service.backUp("manual");
+      await vi.advanceTimersByTimeAsync(3 * HOUR);
+      expect(inbox.find(STORE_NOTICE)).toMatchObject({
+        status: "open",
+        body: "The reason: page 3 is never used. The newest copy that has it stays. Start VisualDen again: it checks the file and says what to do.",
+      });
+    });
+
+    it("loses the item to one that the command line made at the same time", async () => {
+      missNext(new DatabaseRefusal("The disk is full."), () => {
+        put("manual", true);
+        vi.setSystemTime(Date.now() + 1000);
+      });
+      await service.backUp("manual");
+      expect(status()).toBe("open");
+      await vi.advanceTimersByTimeAsync(HOUR);
+      expect(status()).toBe("resolved");
+    });
+
+    it("loses the item after a start when the newest copy has the data", async () => {
+      await service.stop();
+      expect(status()).toBe("open");
+      put("manual", true);
+      service = new DatabaseBackupService({ paths, inbox }, copy);
+      service.start();
+      await vi.advanceTimersByTimeAsync(10 * MINUTE);
+      expect(status()).toBe("resolved");
+    });
   });
 
   it("closes the item within an hour of a good copy from the command line", async () => {

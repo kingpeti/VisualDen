@@ -307,7 +307,7 @@ describe("the store", () => {
   it("stays at its version when an upgrade fails, with one copy for all tries", async () => {
     await start();
     await stop();
-    lists.migrations.push(RECIPE, BROKEN);
+    lists.migrations.push(RECIPE, { ...BROKEN, name: "0003_broken" });
     for (let i = 0; i < 4; i++) {
       await start();
       expect(store().status().reason).toContain("no such table: nothing_there");

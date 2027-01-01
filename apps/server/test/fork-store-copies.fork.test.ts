@@ -229,6 +229,17 @@ describe("a copy", () => {
     expect(storeCopies(paths)).toHaveLength(1);
   });
 
+  it("from an earlier try of an upgrade gets the store only when that has room now", async () => {
+    addRow("x".repeat(100_000), [storeFile(paths)]);
+    const freeBytes = async () => 64 * 1024 ** 2 + 2 * statSync(paths.db).size;
+    for (const number of [1, 2]) await makeCopy(paths, "upgrade", { now: day(number), freeBytes });
+    expect(listCopies(paths)).toHaveLength(1);
+    expect(storeCopies(paths)).toEqual([]);
+    await makeCopy(paths, "upgrade", { now: day(3) });
+    expect(listCopies(paths)).toHaveLength(1);
+    expect(storeCopies(paths)).toHaveLength(1);
+  });
+
   it("is made without the store when that can't get its name, and leaves no rest", async () => {
     power.held = ".tmp.visualden.db";
     const { name } = await makeCopy(paths, "manual");

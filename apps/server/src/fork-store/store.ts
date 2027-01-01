@@ -160,12 +160,17 @@ export class ForkStore {
     );
   }
 
-  private use<Result>(run: (database: DatabaseSync) => Result): Result {
+  private connection(): DatabaseSync {
     if (!this.database) throw this.refusal();
     // Some errors make SQLite end it. When `change` catches one, what follows would be saved alone.
     if (this.isWriting && !this.database.isTransaction) throw new Error("The transaction is over.");
+    return this.database;
+  }
+
+  private use<Result>(run: (database: DatabaseSync) => Result): Result {
+    const database = this.connection();
     try {
-      return run(this.database);
+      return run(database);
     } catch (error) {
       throw isDamage(error) ? this.offAfter(error) : error;
     }

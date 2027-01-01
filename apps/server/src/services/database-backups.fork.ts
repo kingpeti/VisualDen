@@ -88,10 +88,11 @@ export class DatabaseBackupService {
       leftOut = error;
     };
     const { signal } = this.stopping;
+    const before = this.known && this.list().backups.map(({ name }) => name);
     this.running ??= this.copy(this.services.paths, kind, { signal, onStoreLeftOut })
       .then((made) => {
         // For `closeIfCopied`: none of these is later than what an item says from now on.
-        this.known &&= listCopies(this.services.paths).map(({ name }) => name);
+        if (before) this.known = [...before, made.name];
         this.closeNotices([made]);
         if (leftOut) this.raiseStoreNotice(leftOut);
         return made;
