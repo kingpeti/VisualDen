@@ -1,0 +1,44 @@
+apps/server/test/fork-store.fork.test.ts
+  s_0203e75f5d36a4::t_7f6782bfe82c82 203-211,310,317-321
+apps/cli/test/store-command.fork.test.ts
+  s_0203e75f5d36a4::t_192737908ed8b0 2,7,38-40,55,63-69
+apps/server/test/restored-cleanup.fork.test.ts
+  s_0203e75f5d36a4::t_fa68be18999624 1-10,584,587-590,594,597-600
+FORK.md
+  s_0203e75f5d36a4::t_c0d52f4555094e 421-422,476-478,503-509
+apps/server/src/services/database-backups.fork.ts
+  s_0203e75f5d36a4::t_f3e4203ffc5ca4 3,16-17,21-22,33,93-95,122-123,138,141-149,168-171
+apps/server/test/fork-store-copies.fork.test.ts
+  s_0203e75f5d36a4::t_ceef23fe0e7e66 9,12,23,217,220-235,271-277,281-295,301-303,336-339,341-348,486-515,543-544,557-582
+apps/server/src/db/backup.fork.ts
+  s_0203e75f5d36a4::t_4423c1815a4b9e 36-38,339-342,347,361,379-395,397,406,439,455-470,489,494,516-519,550,553,555-556
+apps/server/test/database-backups.fork.test.ts
+  s_0203e75f5d36a4::t_0c5f901b16ada7 12,33,53,58-59,144-145,148,150-151,153-179
+changes/6-own-data-store.md
+  s_0203e75f5d36a4::t_a00852752b0ea1 5
+apps/server/src/fork-store/store.ts
+  s_0203e75f5d36a4::t_ab5456b6c7e7a2 170,174-182
+apps/server/src/db/restored-cleanup.fork.ts
+  s_0203e75f5d36a4::t_67106442297ca5 70,93-101
+apps/server/src/fork-store/open.ts
+  s_0203e75f5d36a4::t_4300fc0889392b 92
+  s_0203e75f5d36a4::t_83245d1781ae30 56,82,84-87
+apps/server/src/db/restore.fork.ts
+  s_0203e75f5d36a4::t_dc86e1e840a0e2 80,84-87,224-227,286,357-367,393,426-430,432,442,450,456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "27d13423949c100c08c89f169602f5b44e87d937",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
