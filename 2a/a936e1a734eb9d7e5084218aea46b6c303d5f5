@@ -1,0 +1,35 @@
+FORK.md
+  s_0203e75f5d36a4::t_33ff8bc90b11b0 410-416,429
+apps/desktop/src/main/server-process.fork.ts
+  s_0203e75f5d36a4::t_bead20436794d5 56
+apps/runner/src/left-over.fork.ts
+  s_0203e75f5d36a4::t_c5f92b366c8519 3,7-9,11-14,25-27
+apps/runner/test/left-over.fork.test.ts
+  s_0203e75f5d36a4::t_8e5f90a20385bf 21-24,27,29-30,32,35-46,52
+apps/server/src/services/github/issues.ts
+  s_0203e75f5d36a4::t_7b94acca45b050 42
+apps/server/test/database-copies.fork.test.ts
+  s_0203e75f5d36a4::t_b38d9463e431ac 514-516
+apps/server/test/database-start.fork.test.ts
+  s_0203e75f5d36a4::t_fbe9241d0e5095 33-43,1102,1121-1124,1131-1132
+apps/server/test/restored-cleanup.fork.test.ts
+  s_0203e75f5d36a4::t_e59c32beec3735 470
+changes/5-github-sync.md
+  s_0203e75f5d36a4::t_724401ea1b7464 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2aa936e1a734eb9d7e5084218aea46b6c303d5f5",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "unknown"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
