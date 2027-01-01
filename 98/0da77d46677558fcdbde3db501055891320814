@@ -1,0 +1,42 @@
+apps/server/src/json-file.ts
+  s_ce7600a1b7e2f4::t_89ebbce9f036c5 5
+scripts/fork/footprint.json
+  s_ce7600a1b7e2f4::t_d7cfa4cd69ddcd 43
+apps/server/src/json-file.fork.ts
+  s_ce7600a1b7e2f4::t_bb7d04e9a9159b 13,18-27
+  s_ce7600a1b7e2f4::t_4aa09f03b3999c 28-30
+apps/server/src/runner/lock.ts
+  s_ce7600a1b7e2f4::t_95d2aac53263c0 3
+  s_ce7600a1b7e2f4::t_762989e79502f9 17
+apps/server/test/locked-files.fork.test.ts
+  s_ce7600a1b7e2f4::t_720d1549882de7 61-64,68
+  s_ce7600a1b7e2f4::t_14cc505328c996 8
+  s_ce7600a1b7e2f4::t_6ca35f08d1ed7f 14-15,17,27
+  s_ce7600a1b7e2f4::t_beb6a812bf6eff 81,84-85,95-98,103,107-113
+  s_ce7600a1b7e2f4::t_db4457f1cb9516 77,82
+  s_ce7600a1b7e2f4::t_10736e73897ce0 92-93
+FORK.md
+  s_ce7600a1b7e2f4::t_ad3ce843b04ee7 409
+  s_ce7600a1b7e2f4::t_32b2ab1e8fa355 388-391
+  s_ce7600a1b7e2f4::t_156a5583df9bd5 392-396
+apps/server/src/execution/limits.ts
+  s_ce7600a1b7e2f4::t_10c376fd9b6734 84
+  s_ce7600a1b7e2f4::t_2e0e40cda3d014 89-92
+  s_ce7600a1b7e2f4::t_09ad69aac21c42 65,67-68,86,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "980da77d46677558fcdbde3db501055891320814",
+  "prompts": {},
+  "sessions": {
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
