@@ -1,0 +1,68 @@
+import { homedir } from "node:os";
+import { dirname, join, parse, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { dataFolder } from "../src/data-folder.fork";
+
+const user = resolve("/people/ada");
+
+describe("the data folder", () => {
+  it("is the full path of the chosen folder", () => {
+    for (const chosen of [
+      join(user, ".visualden"),
+      join(user, "..", "ada-data"),
+      join(user, "..", "bob"),
+      resolve("/srv/den"),
+    ])
+      expect(dataFolder(chosen, user)).toBe(chosen);
+    expect(dataFolder(join(user, "a", "..", "den"), user)).toBe(join(user, "den"));
+    expect(dataFolder("den", user)).toBe(resolve("den"));
+  });
+
+  it.each([
+    "~/den",
+    "$HOME/den",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
+    "${HOME}/den",
+    "$env:USERPROFILE/den",
+    "%USERPROFILE%/den",
+    "/srv/%NAME%",
+    "/srv/den-%NAME%",
+    "%HOMEDRIVE%%HOMEPATH%/den",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as PowerShell writes it
+    "${env:USERPROFILE}/den",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
+    "${XDG_DATA_HOME:-$HOME/.local/share}/den",
+    // `..` would take the variable out of the full path.
+    "~/../den",
+    "$HOME/../den",
+  ])("isn't a path that still has a variable in it: %s", (chosen) => {
+    expect(() => dataFolder(chosen, user)).toThrow(/nothing replaced (?:~|\$|%).*full path/);
+  });
+
+  it("isn't empty, as from a variable that isn't set", () => {
+    for (const chosen of ["", " "]) expect(() => dataFolder(chosen, user)).toThrow("path is empty");
+  });
+
+  it("may have these characters inside a name", () => {
+    for (const name of ["den~1", "~den", "$", "100%", "a$b", "%", "..den"])
+      expect(dataFolder(join(user, name), user)).toBe(join(user, name));
+  });
+
+  it("isn't the user's home folder, one above it or a whole drive", () => {
+    const example = join(user, ".visualden");
+    for (const chosen of [user, join(user, "den", ".."), dirname(user), parse(user).root])
+      expect(() => dataFolder(chosen, user)).toThrow(`for example ${example}.`);
+    expect(() => dataFolder(user, join(user, "..ada"))).toThrow("agents");
+    // The root of another drive doesn't hold the home folder.
+    if (process.platform === "win32") {
+      const other = parse(user).root.startsWith("X") ? "Y:\\" : "X:\\";
+      expect(() => dataFolder(other, user)).toThrow(other);
+      expect(dataFolder(`${other}den`, user)).toBe(`${other}den`);
+      expect(() => dataFolder(user.toUpperCase(), user)).toThrow("agents");
+    }
+  });
+
+  it("knows the home folder of whoever runs it", () => {
+    expect(() => dataFolder(homedir())).toThrow(join(homedir(), ".visualden"));
+  });
+});

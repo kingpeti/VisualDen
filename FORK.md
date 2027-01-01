@@ -525,6 +525,50 @@ final rename hits the lock is tried again.
 `save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
 providers' `index.ts`.
 
+### The data folder is checked where it comes in
+
+The folder for VisualDen's data comes from `--home` or `CODEDEN_HOME`. Two kinds of it are refused at
+the start, with the reason, before anything is written:
+
+- **A variable or `~` that nothing replaced,** as in `--home=~/den`, or `CODEDEN_HOME=~/den` in a file
+  that no shell reads, and an empty `--home`, as from a variable that isn't set. Before, the first
+  made a folder named `~` wherever the app happened to start, with an empty app in it, and the second
+  went on with the usual data.
+- **A whole drive, the user's home folder or one above it.** The app's files would lie among the
+  user's, and agents have to ask before they touch anything in the data folder but their own project.
+
+A relative path stays allowed, as in upstream.
+
+- **Where:** `resolveHome` and `ensureHome` in the server, `homeFromArgs` in the command line's
+  launcher, the runner's `main.ts` and the desktop app's `launch-args.fork.ts` all call
+  `dataFolder()`. The command line prints the reason; the desktop app shows it in a window and ends
+  (on Linux in the terminal only, because Electron has no window there that early).
+- **CodeQL:** code scanning here also distrusts the environment and the command line, so it took the
+  setting for an attacker's path and reported every file operation in the data folder
+  (`js/path-injection`): 128 of the 190 alerts of that kind on `main` came from it alone, and each new
+  feature that stores a file added more. The model pack in `.github/codeql/extensions/` tells CodeQL
+  that a path from `dataFolder()` is checked. A name from another variable or the command line is
+  still reported when it is joined to the data folder, and the other rules report what they did
+  before. With the pack or without it, CodeQL follows neither Hono's requests nor what `JSON.parse`
+  returns: it finds no path that comes in through the API.
+- **Only for the owner's setting:** CodeQL trusts whatever `dataFolder()` returns, also through the
+  functions above, so calling one of them with any other path would hide a real fault.
+  `scripts/fork/data-folder.test.mjs` lists the files that call them and fails for a new one. After a
+  sync, look at what a new file hands over and add it.
+- **Branch:** `fix/check-data-folder` (issue #332).
+- **Key files:** `packages/contracts/src/data-folder.fork.ts`; `launch-args.fork.ts` in
+  `apps/desktop/src/main/`; `.github/codeql/extensions/visualden-javascript/`.
+- **Tests:** `data-folder.fork.test.ts` in the contracts and the server, `launch-args.fork.test.ts` in
+  the desktop app, `scripts/fork/data-folder.test.mjs`.
+- **Check by hand:** with the CodeQL bundle, `codeql database create <folder>
+  --language=javascript-typescript --source-root .`, then `codeql database analyze <folder>
+  codeql/javascript-queries:Security/CWE-022/TaintedPath.ql --format=sarif-latest --output=<file>
+  --threat-model=local --additional-packs=.github/codeql/extensions
+  --model-packs=kingpeti/visualden-javascript`. Without the last two options the alerts are back.
+
+**Footprint:** two to five lines each in the server's `paths.ts`, the command line's `launcher.ts`, the
+desktop app's `main.ts` and the runner's `main.ts`, and the export in the contracts' `package.json`.
+
 ---
 
 **ta1kun's part.** Everything below is the FORK.md of ta1kun's fork, word for word. Don't edit it: it

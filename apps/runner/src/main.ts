@@ -5,6 +5,7 @@
  */
 import { parseArgs } from "node:util";
 import { RunnerBackendId } from "@codeden/contracts";
+import { dataFolder } from "@codeden/contracts/data-folder";
 import { startRunner } from "./runner";
 
 const { values } = parseArgs({
@@ -39,7 +40,7 @@ const log = (m: string) => console.log(`[${new Date().toISOString()}] ${m}`);
 
 try {
   const runner = await startRunner({
-    home,
+    home: dataFolder(home),
     backend: backend.data,
     enableFakeProvider: values.fake,
     builtinProviders: !values["no-builtin"],

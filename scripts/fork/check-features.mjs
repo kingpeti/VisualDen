@@ -214,6 +214,30 @@ export const FEATURES = [
       ],
     ],
   },
+  {
+    name: "The data folder is checked where it comes in",
+    anchors: [
+      ["packages/contracts/src/data-folder.fork.ts", "export function dataFolder"],
+      ["packages/contracts/package.json", '"./data-folder": "./src/data-folder.fork.ts"'],
+      ["apps/server/src/paths.ts", "return dataFolder(explicit);"],
+      ["apps/server/src/paths.ts", "return dataFolder(fromEnv);"],
+      ["apps/server/src/paths.ts", "homePaths(dataFolder(home))"],
+      [
+        "apps/cli/src/launcher.ts",
+        "args[i + 1] !== undefined) return dataFolder(args[i + 1] as string);",
+      ],
+      ["apps/cli/src/launcher.ts", 'return dataFolder(arg.slice("--home=".length));'],
+      ["apps/cli/src/launcher.ts", "dataFolder(env.CODEDEN_HOME)"],
+      ["apps/runner/src/main.ts", "home: dataFolder(home),"],
+      ["apps/desktop/src/main/launch-args.fork.ts", "home: dataFolder(args.home)"],
+      ["apps/desktop/src/main/main.ts", "launchArgs(process.argv.slice(1))"],
+      [".github/codeql/extensions/visualden-javascript/codeql-pack.yml", "models/*.model.yml"],
+      [
+        ".github/codeql/extensions/visualden-javascript/models/data-folder.model.yml",
+        "Member[dataFolder].ReturnValue",
+      ],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",

@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./identity": "./src/identity.fork.ts"
+    "./identity": "./src/identity.fork.ts",
+    "./data-folder": "./src/data-folder.fork.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

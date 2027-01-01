@@ -71,7 +71,9 @@ describe("the launcher", () => {
     );
     expect(imported).toContain("./launcher");
     for (const from of imported)
-      expect(from).toMatch(/^(?:node:.*|@codeden\/contracts\/identity|\.\/launcher(?:\.fork)?)$/);
+      expect(from).toMatch(
+        /^(?:node:.*|@codeden\/contracts\/(?:identity|data-folder)|\.\/launcher(?:\.fork)?)$/,
+      );
   });
 });
 
@@ -148,7 +150,6 @@ describe("the terminal's texts", () => {
     // Also when it names VisualDen's own folder: CodeDen would use that one then.
     const own = { CODEDEN_HOME: join(homedir(), ".visualden") };
     expect(homeHint([], own, () => true)).toContain("CODEDEN_HOME");
-    expect(homeHint(["--home="], own, () => true)).toContain("CODEDEN_HOME");
     expect(homeHint(["--home", "mine"], env, () => true)).toBeNull();
     expect(homeHint(["--home=mine"], env, () => true)).toBeNull();
   });
