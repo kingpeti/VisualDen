@@ -1,0 +1,88 @@
+scripts/fork/check-features.mjs
+  s_ce7600a1b7e2f4::t_68b00d8ff5467c 184-193,198-199
+  s_ce7600a1b7e2f4::t_511fd24e2fe875 194-197
+apps/server/src/runner/launcher.ts
+  s_ce7600a1b7e2f4::t_1de44bb87131c5 163
+  s_ce7600a1b7e2f4::t_d0a5eee70976f7 6
+apps/server/src/user-json-file.ts
+  s_ce7600a1b7e2f4::t_9c1345db4cfa68 33
+  s_ce7600a1b7e2f4::t_d9c68894447f15 1,5
+  s_ce7600a1b7e2f4::t_e16ddf5e0dc68a 41-42,45
+apps/server/src/execution/limits.ts
+  s_ce7600a1b7e2f4::t_25249ee5efba29 10
+  s_ce7600a1b7e2f4::t_09ad69aac21c42 65,67-68,96,104
+  s_ce7600a1b7e2f4::t_9b1cdb4e75c186 99,101
+  s_ce7600a1b7e2f4::t_a134469630a2c8 84-94
+  s_ce7600a1b7e2f4::t_2e0e40cda3d014 98,100,102-103
+  s_ce7600a1b7e2f4::t_5ca41c583d3965 66,73,75-83
+  s_ce7600a1b7e2f4::t_cd465ed3badea4 95
+  s_ce7600a1b7e2f4::t_4975eec4b71513 120
+  s_ce7600a1b7e2f4::t_5aa84af4d2f4ae 204
+  s_ce7600a1b7e2f4::t_a62c40d0e3e0fb 205-206
+apps/server/src/json-file.fork.ts
+  s_ce7600a1b7e2f4::t_bb7d04e9a9159b 13,18-27
+  s_ce7600a1b7e2f4::t_4aa09f03b3999c 28-30
+  s_ce7600a1b7e2f4::t_a443c961e58bf0 1-12,14-17,31-46,53-55
+  s_ce7600a1b7e2f4::t_356032fca9eac1 47-52
+scripts/fork/footprint.json
+  s_ce7600a1b7e2f4::t_69ff43826d8d3d 133
+  s_ce7600a1b7e2f4::t_3a8c42e2cec01a 267
+  s_ce7600a1b7e2f4::t_be162b0c0cc93f 62
+  s_ce7600a1b7e2f4::t_05dd91809d2348 48
+  s_ce7600a1b7e2f4::t_d7cfa4cd69ddcd 45
+changes/31-locked-files.md
+  s_ce7600a1b7e2f4::t_e9ef157b84acda 1-5
+packages/providers/src/util/retry-fs.fork.ts
+  s_ce7600a1b7e2f4::t_933dc83be8649f 1-21,23-32
+  s_ce7600a1b7e2f4::t_6872d7ea404082 22
+packages/providers/src/index.ts
+  s_0203e75f5d36a4::t_bdcc6067b8c6d3 53
+apps/server/test/locked-files.fork.test.ts
+  s_ce7600a1b7e2f4::t_720d1549882de7 62-65,69
+  s_ce7600a1b7e2f4::t_9aee4d674abc79 110-112,117-119,122,124-126
+  s_ce7600a1b7e2f4::t_68af28f8bf5ecc 1-7,10-14,17,19-27,29-61,66-68,70-77,79-81,84,87-92,96,101-104,106-108,116,127-144
+  s_ce7600a1b7e2f4::t_db4457f1cb9516 78,83
+  s_ce7600a1b7e2f4::t_59c400b70365ef 8
+  s_ce7600a1b7e2f4::t_14cc505328c996 9
+  s_ce7600a1b7e2f4::t_6ca35f08d1ed7f 15-16,18,28
+  s_ce7600a1b7e2f4::t_beb6a812bf6eff 82,85-86,97-100,105,109,113-115
+  s_ce7600a1b7e2f4::t_8c4a5cfb3be7f2 120-121,123
+  s_ce7600a1b7e2f4::t_385c7a85ec77b8 93,95
+  s_ce7600a1b7e2f4::t_10736e73897ce0 94
+FORK.md
+  s_ce7600a1b7e2f4::t_3d93998f3f5126 489-495,500-502,506
+  s_ce7600a1b7e2f4::t_a8d19e8dc89305 497-499
+  s_ce7600a1b7e2f4::t_711e67e77c3815 136
+  s_ce7600a1b7e2f4::t_ad3ce843b04ee7 516
+  s_ce7600a1b7e2f4::t_156a5583df9bd5 496
+  s_ce7600a1b7e2f4::t_bb310a33b36db0 503-504
+  s_ce7600a1b7e2f4::t_25bd589fe406d7 477-488,505,507-515,517-518
+  s_ce7600a1b7e2f4::t_77702d43140c8f 519
+apps/server/src/json-file.ts
+  s_ce7600a1b7e2f4::t_56a30beb092667 1,3,7,9,20
+  s_ce7600a1b7e2f4::t_89ebbce9f036c5 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9953f412df0aee37dc732b2900383358b1cbc2dd",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    },
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
