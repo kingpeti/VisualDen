@@ -1,0 +1,63 @@
+FORK.md
+  s_0203e75f5d36a4::t_1c5f93f7bbc638 407-408,413-414,416-425,427-428,451-452,457,467-469
+apps/desktop/src/main/server-process.fork.ts
+  s_0203e75f5d36a4::t_e50d976a19b59d 29,39,56
+apps/desktop/test/server-process.fork.test.ts
+  s_0203e75f5d36a4::t_f01cd3ddeb9fca 112,121-122
+apps/desktop/test/support/damaged-server.mjs
+  s_0203e75f5d36a4::t_11449b595c0686 10,12,15,22
+apps/server/src/db/backup.fork.ts
+  s_0203e75f5d36a4::t_808cfb510a5755 8,229-230,232,251,337-368,379,381-384,387,389-390,393,424-428
+apps/server/src/db/restore.fork.ts
+  s_0203e75f5d36a4::t_1163fd583fea97 238-242,244-245,254,258-267
+apps/server/src/db/restored-cleanup.fork.ts
+  s_0203e75f5d36a4::t_fab2b4fa24cb7e 8,17,26,66,86-87,97-111,378
+apps/server/src/db/safe-start.fork.ts
+  s_0203e75f5d36a4::t_1e817b78191576 258-275,300-303,310
+apps/server/src/realtime/hub.ts
+  s_0203e75f5d36a4::t_84f5770cbe7b61 17,211
+apps/server/src/realtime/lost-cursor.fork.ts
+  s_0203e75f5d36a4::t_b632822721a8c0 1-9
+apps/server/src/services/database-backups.fork.ts
+  s_0203e75f5d36a4::t_9a49388e151eab 95-96,111-118
+apps/server/src/services/github/catch-up.fork.ts
+  s_0203e75f5d36a4::t_621cc1480a410f 1-57
+apps/server/src/services/github/sync.ts
+  s_0203e75f5d36a4::t_57b9447a9d80be 12,156-157,297
+apps/server/test/database-backups.fork.test.ts
+  s_0203e75f5d36a4::t_9979b9b72d7343 134-146
+apps/server/test/database-copies.fork.test.ts
+  s_0203e75f5d36a4::t_117490af3a0a22 12,146-160,265-279,439-440,511-519
+apps/server/test/database-restore-runner.fork.test.ts
+  s_0203e75f5d36a4::t_4c4f8bdbb4a8a7 332
+apps/server/test/github-catch-up.fork.test.ts
+  s_0203e75f5d36a4::t_991c62beba07fb 1-125
+apps/server/test/restored-cleanup.fork.test.ts
+  s_0203e75f5d36a4::t_4380b94ae6f980 467-471,530,556,584,625-632,717,726-730,736,743
+apps/web/src/lib/api/mock/backup.fork.ts
+  s_0203e75f5d36a4::t_6814fa1fe778a5 4,12,20
+changes/5-database-backups.md
+  s_0203e75f5d36a4::t_1f0e571885f11c 6
+changes/5-github-sync.md
+  s_0203e75f5d36a4::t_0991b52035b7c0 1-5
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_7fd919d394d81c 164-165
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_936d361961bdc5 57,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21545c3ea4e05981ca9fa6dbfee9b3fb0c3c0f84",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
