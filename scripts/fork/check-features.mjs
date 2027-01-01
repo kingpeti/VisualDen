@@ -181,6 +181,39 @@ export const FEATURES = [
       [LISTS.cards, "BackupCard"],
     ],
   },
+  {
+    name: "A locked file never counts as empty",
+    anchors: [
+      ["packages/providers/src/util/retry-fs.fork.ts", "export function retryTransientFs"],
+      ["packages/providers/src/index.ts", 'from "./util/retry-fs.fork"'],
+      ["apps/server/src/json-file.fork.ts", "export class UnreadableFileError"],
+      ["apps/server/src/json-file.ts", "const text = readTextFile(file);"],
+      ["apps/server/src/json-file.ts", "renameOver(tmp, file);"],
+      ["apps/server/src/user-json-file.ts", "const text = readTextFile(file);"],
+      ["apps/server/src/execution/ledger-file.fork.ts", '"runner_usage_unreadable"'],
+      ["apps/server/src/execution/limits.ts", 'new LedgerFile(join(home, "runner-usage.json"))'],
+      ["apps/server/src/execution/limits.ts", "this.readAgain(kind);"],
+      [
+        "apps/server/src/execution/limits.ts",
+        "if (this.holds([id, backend, running, now])) return;",
+      ],
+      ["apps/server/src/execution/limits.ts", "this.reload();\n    this.ledger?.refusePaid(kind);"],
+      [
+        "apps/server/src/execution/limits.ts",
+        "observe(records: RunnerRecord[], items: SandboxSummary[]) {\n    this.reload();",
+      ],
+      [
+        "apps/server/src/runner/launcher.ts",
+        "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",
+      ],
+      ["apps/server/src/services/updates/app-dir.ts", "orWhileLocked(() => pinned(home))"],
+      ["apps/server/src/services/updates/app-dir.ts", "pointer = pinned(home);"],
+      [
+        "apps/server/src/services/updates/last-result.ts",
+        "orWhileLocked(() => readJsonFile(file))",
+      ],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
@@ -554,8 +587,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`${missing.length ? "MISSING" : "OK     "} ${name}`);
     for (const line of missing) console.log(`        ${line}`);
   }
-  if (results.some((r) => r.missing.length)) {
+  if (results.some((result) => result.missing.length)) {
     console.log("\nA fork feature lost its anchor. See FORK.md: restore it, or update its anchor.");
-    process.exit(1);
+    // Not process.exit: on Linux a pipe takes stdout asynchronously, and exiting at once cut the
+    // list short once it grew past what the pipe took in one go.
+    process.exitCode = 1;
   }
 }

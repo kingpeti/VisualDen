@@ -133,6 +133,7 @@ otherwise leaves out what the undone release changed, without a conflict.
 | ta1kun/codeden | MIT | every feature in ta1kun's part, most of the rules, the sync steps, the feature checker and the way to measure the footprint |
 | kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`), the rules of a restore |
 | harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe); the idea of the free-space check |
+| MylesThePro1/codeden | MIT | `retryTransientFs`, the retry of a file another program holds (`apps/runner/src/journal.ts`, commit 1767718f0) |
 
 Other forks get a row with the first feature that takes code from them.
 
@@ -472,6 +473,57 @@ one of them so; one in the `index.ts` of the server and of the runner; two in `h
 so; four in the sync's `sync.ts`, one of them so; two each in `pull-requests.ts` and `issues.ts`;
 and in place of a line that was there, one in the desktop app's `connection.ts` and two of ta1kun's
 in `orchestration-service.ts`.
+
+### A locked file never counts as empty
+
+On Windows a virus scan, a backup or an indexer can hold a file for a moment. A settings or spending
+file that is locked like that is now read again instead of being taken for empty, and a save whose
+final rename hits the lock is tried again.
+
+- **The retries:** `retryTransientFs` tries again on EBUSY, EPERM, EACCES, ENFILE and EMFILE after
+  about 10, 30, 90 and 250 ms, up to 50% more at random, so about half a second in all. Any other
+  error is thrown at once. The wait blocks, because the callers are synchronous.
+- **Reading:** only a missing file means "nothing saved yet". A file that stays locked throws
+  `UnreadableFileError`, which names the file and the error code and never quotes the contents.
+  `readJsonFile` and `loadUserJsonFile` keep their signatures: every caller gets the error, also the
+  last restore's note and the runner lock (so `findOrStartRunner`, the restore's `endRunner`, `stop`
+  and `doctor` name it). Three readers take it for "not there yet" (`orWhileLocked`): the loop in
+  `launcher.ts` that waits for a new runner's lock asks again 100 ms later, and an error would leave
+  the runner it just started behind; the update pointer (`app/current.json`) counts as none, as in
+  the `codeden` launcher, so the server still starts, while `pruneInstalled` deletes no version
+  until it can tell which one is pinned; the last update's result waits for the next start. The
+  error carries the file's code, so `whenFree` of "Database backups" waits for it like for any held
+  file. A file of `loadUserJsonFile` that can be read but isn't valid is still copied aside and
+  replaced by defaults with a notice; a damaged ledger counts as unreadable (below).
+- **The spending ledger** (`runner-usage.json`): while it can't be read, `RunnerLimits` writes
+  nothing and no paid runner (`upstash-box`) starts; the 503 names the file. Each runner check,
+  record and cost sample tries to read it again. A ledger that isn't JSON or doesn't pass its schema
+  counts the same and is left as it is, with a 503 that says so: upstream took one that wasn't JSON
+  for empty, which started the month's spending from zero, and didn't start with one that failed
+  the schema. Runners that start or stop meanwhile are kept with their time and recorded once it
+  can be read, all of them even when a write fails, so a stopped runner doesn't go on counting.
+  Cost samples of that time are skipped; the next one catches up, because they are high-water
+  marks.
+- **Not changed:** while the ledger can't be read, `paused()` and `usage()` see no entries and a
+  Docker check counts every kept runner as running, as before #31. Each check and record waits out
+  the retries again, about half a second on the server's thread.
+- **Saving:** when the rename fails for good, the temporary file is removed and the old file stays
+  whole. If the temporary file is held too, it stays, and the rename's error is the one thrown.
+- **Branch:** `fix/locked-files` (issue #31). #44 uses the same helper for the runner's journal and
+  lock file.
+- **Key files:** `packages/providers/src/util/retry-fs.fork.ts`; `json-file.fork.ts` and
+  `execution/ledger-file.fork.ts` in `apps/server/src/`.
+- **Tests:** `apps/server/test/locked-files.fork.test.ts`, with a `node:fs` that holds files for a
+  while or for good.
+- **Check by hand:** in `retry-fs.fork.ts` let it retry never (`attempt >= 0`) and run the test: the
+  lock of 200 ms fails.
+- **From MylesThePro1/codeden:** `retryTransientFs` in `apps/runner/src/journal.ts` (commit
+  1767718f0), taken over by hand.
+
+**Footprint:** `json-file.ts`, `user-json-file.ts` and the updater's `app-dir.ts` and
+`last-result.ts` a few lines each, `limits.ts` about thirty-five (its `record` saves through
+`save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
+providers' `index.ts`.
 
 ---
 
