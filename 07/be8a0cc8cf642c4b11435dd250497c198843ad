@@ -1,0 +1,27 @@
+FORK.md
+  s_0203e75f5d36a4::t_cead2c5af1d9d5 476-479
+apps/server/src/db/backup.fork.ts
+  s_0203e75f5d36a4::t_8c9aeae2b846b7 455-458,461,466-467,529,532-533,554-556,561
+apps/server/src/fork-store/store.ts
+  s_0203e75f5d36a4::t_e2a10087f54a0f 163,167-171,173
+apps/server/test/fork-store-copies.fork.test.ts
+  s_0203e75f5d36a4::t_498eb3e86531d4 232-242
+apps/server/test/fork-store.fork.test.ts
+  s_0203e75f5d36a4::t_fdd7dcdec9b848 310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07be8a0cc8cf642c4b11435dd250497c198843ad",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
