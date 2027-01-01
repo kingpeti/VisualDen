@@ -231,11 +231,13 @@ describe("a copy", () => {
 
   it("from an earlier try of an upgrade gets the store only when that has room now", async () => {
     addRow("x".repeat(100_000), [storeFile(paths)]);
-    const freeBytes = async () => 64 * 1024 ** 2 + 2 * statSync(paths.db).size;
+    let free = 64 * 1024 ** 2 + 2 * statSync(paths.db).size;
+    const freeBytes = async () => free;
     for (const number of [1, 2]) await makeCopy(paths, "upgrade", { now: day(number), freeBytes });
     expect(listCopies(paths)).toHaveLength(1);
     expect(storeCopies(paths)).toEqual([]);
-    await makeCopy(paths, "upgrade", { now: day(3) });
+    free *= 2;
+    await makeCopy(paths, "upgrade", { now: day(3), freeBytes });
     expect(listCopies(paths)).toHaveLength(1);
     expect(storeCopies(paths)).toHaveLength(1);
   });

@@ -2,6 +2,8 @@
  * The daily copy of the database (#5) and the one made by hand. A daily copy that fails becomes an
  * inbox item, which the next good copy closes. One without VisualDen's own data (#6) becomes another.
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
   type BackupKind,
   type DatabaseBackup,
@@ -18,7 +20,6 @@ import {
   listCopies,
   makeCopy,
   restoreCommand,
-  storeCopies,
   storeNameOf,
 } from "../db/backup.fork";
 import { forgetStart } from "../db/safe-start.fork";
@@ -83,27 +84,30 @@ export class DatabaseBackupService {
 
   /** A second call while a copy runs gets that copy. */
   backUp(kind: BackupKind): Promise<DatabaseBackup> {
+    this.running ??= this.copyNow(kind).finally(() => {
+      this.running = undefined;
+    });
+    return this.running;
+  }
+
+  private async copyNow(kind: BackupKind): Promise<DatabaseBackup> {
+    const { paths } = this.services;
+    const { signal } = this.stopping;
     let leftOut: unknown;
     const onStoreLeftOut = (error: unknown) => {
       leftOut = error;
     };
-    const { signal } = this.stopping;
-    const before = this.known && this.list().backups.map(({ name }) => name);
-    this.running ??= this.copy(this.services.paths, kind, { signal, onStoreLeftOut })
-      .then((made) => {
-        // For `closeIfCopied`: none of these is later than what an item says from now on.
-        if (before) this.known = [...before, made.name];
-        this.closeNotices([made]);
-        if (leftOut) this.raiseStoreNotice(leftOut);
-        return made;
-      })
-      .catch((error: unknown) => {
-        throw named(error);
-      })
-      .finally(() => {
-        this.running = undefined;
-      });
-    return this.running;
+    try {
+      const before = this.known && listCopies(paths).map(({ name }) => name);
+      const made = await this.copy(paths, kind, { signal, onStoreLeftOut });
+      // For `closeIfCopied`: none of these is later than what an item says from now on.
+      if (before) this.known = [...before, made.name];
+      this.closeNotices([made]);
+      if (leftOut) this.raiseStoreNotice(leftOut);
+      return made;
+    } catch (error) {
+      throw named(error);
+    }
   }
 
   private async runDaily(): Promise<void> {
@@ -141,9 +145,10 @@ export class DatabaseBackupService {
 
   /** Each only for a copy that has what the item misses. */
   private closeNotices(made: DatabaseBackup[]): void {
-    const stores = storeCopies(this.services.paths).map(({ name }) => name);
+    const folder = backupFolder(this.services.paths);
+    const hasStore = ({ name }: DatabaseBackup) => existsSync(join(folder, storeNameOf(name)));
     if (made.length > 0) this.closeNotice(NOTICE);
-    if (made.some(({ name }) => stores.includes(storeNameOf(name)))) this.closeNotice(STORE_NOTICE);
+    if (made.some(hasStore)) this.closeNotice(STORE_NOTICE);
   }
 
   private closeNotice(id: string): void {
