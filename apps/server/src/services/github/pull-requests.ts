@@ -13,6 +13,7 @@ import { type RunnerDeps, type RunnerPort, runnerForSession, toServiceError } fr
 import { ownBranch } from "../sessions/own-branch";
 import type { SessionRepo } from "../sessions/repo";
 import { sessionWorkdir } from "../sessions/workdir";
+import { silenceRead } from "./catch-up.fork";
 import { diffPr } from "./diff";
 import type { Forge } from "./forge";
 import { type FetchedPr, toGithubPr } from "./graphql";
@@ -203,6 +204,7 @@ export function recordFetchedPr(
     toGithubPr(projectId, fetched.node, sessionId ?? prev?.sessionId ?? null),
   );
   const events = diffPr(prev, next, { viewer: fetched.viewer });
+  silenceRead(deps.store, next, events);
   if (events.length > 0) deps.events.append(events);
   return deps.store.pr(projectId, number) ?? { ...next, id: githubPrId(projectId, number) };
 }

@@ -9,6 +9,7 @@ import {
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
 import { errorMessage } from "../errors";
+import { pauseAfter, repeatPoll, silencePoll } from "./catch-up.fork";
 import { GithubNotConnectedError, GithubRateLimitError } from "./client";
 import { diffIssue, diffPr, type RestIssue, toGithubIssue } from "./diff";
 import type { Forge } from "./forge";
@@ -150,9 +151,10 @@ export class GithubSync {
       schedule.intervalMs = this.hasActiveSessionPr(projectId)
         ? (this.deps.activeIntervalMs ?? 15_000)
         : this.idleMs();
-      schedule.nextAt = this.now() + schedule.intervalMs;
+      schedule.nextAt = this.now() + pauseAfter(state, schedule.intervalMs);
     } catch (error) {
       schedule.failures++;
+      repeatPoll(this.deps.store, projectId, state, schedule.failures);
       state.lastError = errorMessage(error);
       if (error instanceof GithubRateLimitError) {
         schedule.nextAt = Math.max(error.resetAt, this.now() + 60_000);
@@ -291,6 +293,7 @@ export class GithubSync {
         events.push(...diffPr(prev, next, { importedBefore: state.baselineAt, viewer: pr.viewer }));
       }
     }
+    silencePoll(this.deps.store, { projectId, state, events, listed });
     await fillNewComments({ forge, store: this.deps.store, log: this.deps.log }, repo, events);
     const fresh = unapplied(this.deps.store, events);
     // No await between the check and the append: a repository change can't slip in between.

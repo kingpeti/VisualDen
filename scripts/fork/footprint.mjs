@@ -27,6 +27,7 @@ const UPSTREAM = "https://github.com/leonvanzyl/codeden.git";
 /** Files that upstream changes often and that most features want to hook into. */
 export const BUSY = new Set([
   "apps/cli/src/commands.ts",
+  "apps/server/src/index.ts",
   "apps/server/src/routes/api.ts",
   "apps/server/src/server.ts",
   "apps/server/src/services/container.ts",

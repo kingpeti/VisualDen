@@ -79,10 +79,14 @@ git switch -c sync/v$V origin/main
 # Fetches the release and lists the files it conflicts in; through ta1kun usually fewer.
 node scripts/fork/footprint.mjs --next v$V
 git tag fork-pre-sync-$V origin/main && git push origin fork-pre-sync-$V
-# Does the release change the database? With any output, back up the data folder and the projects'
-# repositories before the first start, as "Before a sync" in ta1kun's part says. Only stop VisualDen
-# with `node apps/cli/dist/cli.js stop --home <folder>`: `codeden stop` stops the official CodeDen.
+# Does the release change the database? With any output, VisualDen copies the database itself at the
+# first start. Settings, runner, worktrees and the projects' repositories are not in that copy: back
+# them up as "Before a sync" in ta1kun's part says. Only stop VisualDen with
+# `node apps/cli/dist/cli.js stop --home <folder>`: `codeden stop` stops the official CodeDen.
 git diff --name-only origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
+# Must print nothing: without a migration that it had before, every database counts as newer and is
+# refused.
+git diff --name-only --diff-filter=DR origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
 ```
 
 The sync:
@@ -109,9 +113,10 @@ To restore one lost feature, take its commit again on a new branch, then run the
 `git cherry-pick <commit>`, or `git cherry-pick -m 1 <merge>` for one that came with a merge commit
 (ta1kun's, and pull request 248). To undo a whole sync: `git revert -m 1 <merge of the sync>` on a new
 branch and compare with the tag (`git diff fork-pre-sync-$V HEAD --stat`). If the release had a
-migration, put the backup of the data folder back before the older build starts. When the footprint
-job names a busy file after the revert, its figure went back up: add "revert of #<n>" to its reason.
-Never reset or force-push `main`.
+migration, the older build refuses the database: go back to the copy from before with
+`node apps/cli/dist/cli.js backup restore <name> --home <folder>`; `backup list` in the same place
+shows the names. When the footprint job names a busy file after the revert, its figure went back up:
+add "revert of #<n>" to its reason. Never reset or force-push `main`.
 
 Before the same or any later version is merged, also through ta1kun, revert the revert first. git
 otherwise leaves out what the undone release changed, without a conflict.
@@ -126,8 +131,8 @@ otherwise leaves out what the undone release changed, without a conflict.
 |---|---|---|
 | leonvanzyl/codeden | MIT | the app |
 | ta1kun/codeden | MIT | every feature in ta1kun's part, most of the rules, the sync steps, the feature checker and the way to measure the footprint |
-| kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`) |
-| harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe) |
+| kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`), the rules of a restore |
+| harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe); the idea of the free-space check |
 
 Other forks get a row with the first feature that takes code from them.
 
@@ -244,6 +249,8 @@ these files has its call once; a new feature adds an entry to a list and edits n
 | `FORK_TABS` in `apps/web/src/components/project/project-header.fork.tsx` | a project's tab before Settings; its page is in `framedPages` | `project-header.tsx` |
 | `FORK_CARDS` in `apps/web/src/routes/settings.fork.tsx` | a card at the end of a settings section | `routes/settings.tsx` |
 | `ForkClientApi` in `apps/web/src/lib/api/fork-api.fork.ts`, and `mock/fork-api.fork.ts` | a feature's server calls, `client.fork.<name>` | `client.ts`, `http-client.ts`, `mock/index.ts` |
+| `FORK_COMMANDS` in `apps/cli/src/commands.fork.ts` | a terminal command with its lines in the help | `apps/cli/src/commands.ts` |
+| `apps/server/src/index.fork.ts` | what the terminal may use of the fork's server code | the server's `index.ts` |
 
 These lists come with their first entry:
 
@@ -254,12 +261,11 @@ These lists come with their first entry:
 | Extra merge checks | `factory-api.ts` (contracts), `factory/checks.ts`, `components/factory/meta.ts` | #65 |
 | Choice of provider and model | `factory/agent-choice.ts` | #101 |
 | Shape of a finding | none, `findings.fork.ts` in the contracts | #79 |
-| Terminal commands | `apps/cli/src/commands.ts` | #5 |
 
 - **A new list,** for another busy file: one call there, and beside it a file `<name>.fork.ts` that
   holds only entries. In a long function of upstream the call takes the place of a line, as
-  `<HomeRow>` does, so the function doesn't grow. What reads the list takes it as an argument, with
-  the real one as the default. The call gets an anchor that names the list, a line in `BUSY` and a
+  `<HomeRow>` does, so the function doesn't grow. Where a test needs another list, what reads it takes
+  it as an argument, with the real one as the default. The call gets an anchor that names the list, a line in `BUSY` and a
   row above.
 - **A second edit** in one of these files needs a reason in the ledger that says why an entry can't do
   it. "One line in `container.ts`" in an issue means one entry.
@@ -304,7 +310,8 @@ one of them so; two in `api.ts` and the contracts' `settings.ts`, one in their `
 app five in `router.tsx`, two of them in place of upstream's, and three in `project-header.tsx`,
 `sidebar.tsx` and `sidebar-rail.tsx`, in the sidebars two of them so. Two in `settings.tsx`, one of
 them so, and in `client.ts`. In `http-client.ts` and `mock/index.ts` two of ta1kun's lines changed:
-`httpForkApi` and `mockForkApi` bring the Gitea calls along.
+`httpForkApi` and `mockForkApi` bring the Gitea calls along. Two in the terminal's `commands.ts`, one
+of them so, and one in the server's `index.ts`.
 
 ### Own identity beside CodeDen
 
@@ -371,6 +378,100 @@ Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.vis
 
 **Footprint:** one to three lines each in most files, listed in the ledger with "(#4)". Several in
 `network-command.ts`, `commands.ts` and the sign-in pages, because each line there is a text.
+
+### Database backups
+
+VisualDen copies `codeden.db` before an upgrade changes it and once a day, checks every copy, and
+starts from one only after the owner's yes. The copies are in `backups/database/` in the data folder.
+
+- **Kept:** the last 3 from before an upgrade, 7 daily ones and 3 made by hand (`KEEP`). One dated
+  more than a day ahead of the clock counts as the oldest.
+- **The start** (`safe-start.fork.ts`) looks at the file before upstream opens it. Damaged, or missing
+  with copies there: it stops and offers the newest good copy. Changed by a newer version: refused.
+  Held by another program, the database or the newest copy: tried 5 times, then refused, never taken
+  for damaged. The copy before a migration fails: no migration.
+- **A first start deletes nothing.** SQLite would delete a `-wal` beside a missing or empty database,
+  and it can have the newest rows of one that somebody moved. It becomes
+  `codeden.db.damaged-<time>-wal`, the `-shm` and `-journal` likewise.
+- **The full check** of the live file runs only when the copy before an upgrade fails for damage or a
+  disk error, or when the last start or run didn't end well: when `server.json` or
+  `codeden.db.starting` is still there. The second one is written just before the
+  database is opened and deleted once the services run. So damage that only the open finds shows
+  SQLite's error at the first start, and the next one offers the copy.
+- **A copy is good** when SQLite's `quick_check` passes and it has the same migrations as its source.
+  The check alone is not enough: a copy that was cut off opens empty and passes.
+- **Copies are made** through a read-only connection with an open read transaction. Through the
+  server's own connection `backup()` holds up the server, without the transaction every write starts
+  it over.
+- **Upgrades that fail in a row** make one copy while the data stays the same. Its file time is that
+  of the database, so the next try sees that nothing has changed and takes the same one, if it still
+  passes the check.
+- **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
+  counts as stopped only when its pid is free or belongs to another program that started later),
+  turn the switches in `settings.json` off and set the old file aside as
+  `codeden.db.damaged-<time>`. The copy carries a mark (`PRAGMA user_version`), and a start that
+  finds it cleans up (`restored-cleanup.fork.ts`) before any service exists: factories, automatic
+  merging, automations and messages to sessions about their pull requests are off, sessions at work
+  stopped, queued messages and wake-ups dropped and the runner's event number taken over. Every step
+  can be repeated; the mark goes last.
+- **After it,** a session that was queued starts with its request at the next message, and a worktree
+  made or removed after the copy is taken as the disk has it. A tab that was open loads everything
+  again: the event numbers go on from the time of the restore in microseconds, so none comes twice,
+  and in `hub.ts` `subscribe` answers the gap with a resync, `watch` a number that is not in the log
+  (`isLostCursor`). A session that the tab left 5 to 10 minutes before can still show what the copy
+  doesn't have, until the page is loaded again.
+- **GitHub after a restore:** the sync goes on from where the copy stopped, 100 changes per look and
+  without a pause, and stores them in one silent event each time, like a first import
+  (`catch-up.fork.ts`). From the look that finds the end on, changes are news again. The page of an
+  issue or a pull request can read it before the sync does, so it is silent there too.
+- **A look that fails halfway** starts again from the same place, for every project and not only after
+  a restore. Upstream's goes on after it and misses what it had listed. After five in a row this one
+  goes on too, so that one pull request that can't be read doesn't stop the sync.
+- **The first read of a project from GitHub** wakes no project manager for a pull request that one of
+  its sessions opened before (`imported-pr.fork.ts`), and no more does the catching up after a
+  restore. The notice waits for the next turn.
+- **Not in the copies:** settings, runner folder, worktrees, boxes and repositories.
+- **After a restore, by hand:** agents in containers and boxes are not stopped, and when one ends
+  its turn, the project manager that started it takes a turn too. So it does for what is new on
+  GitHub from then on: upstream has no switch for that. An issue whose pull request was opened after
+  the copy is built again once the factories are on. A project that moved to GitHub after the copy
+  creates its open items there again. A project without GitHub uses the numbers of later changes
+  again, while their branches stay. A session whose worktree was made again and removed again after
+  the copy takes no message ("The saved branch has moved").
+- **An older VisualDen, or CodeDen,** doesn't know the mark: it goes on with the sessions of the copy.
+  The switches hold there too, and the clean-up runs when this version comes back.
+- **The desktop app** asks in a window, but brings no `visualden` command. The texts about a newer
+  database, a failed upgrade and a damaged daily copy, and the card in the settings, name one, which
+  doesn't help its users before #8.
+- **Never** open `codeden.db` with `node:fs` while the process has it open in SQLite: on Linux and
+  macOS that drops SQLite's locks.
+- **At a sync:** a new service of upstream's that starts work by itself needs a step in
+  `settleRestored`. The comments there name the others.
+- **Hooks for later:** #6's database goes into `makeCopy` and `restoreCopy`; #15 calls
+  `backUp("upgrade")` of the service.
+- **Branch:** `feat/database-backups` (issue #5).
+- **Key files:** `backup.fork.ts`, `restore.fork.ts`, `safe-start.fork.ts` and
+  `restored-cleanup.fork.ts` in `apps/server/src/db/`; `services/database-backups.fork.ts`,
+  `catch-up.fork.ts` and `imported-pr.fork.ts` in `services/github/`; `realtime/lost-cursor.fork.ts`
+  and `routes/database-backups.fork.ts` beside them;
+  `backup-command.fork.ts` in `apps/cli/src/`; `left-over.fork.ts` in `apps/runner/src/`;
+  `server-process.fork.ts` in `apps/desktop/src/main/`; `backup-card.fork.tsx` in
+  `apps/web/src/components/settings/`; `backup.fork.ts` in the contracts.
+- **Tests:** `database-start`, `database-copies`, `restored-cleanup`, `database-restore-runner`,
+  `database-backups`, `github-catch-up` and `imported-pr` (`.fork.test.ts`) in `apps/server/test/`;
+  `left-over.fork.test.ts`, `backup-command.fork.test.ts`,
+  `server-process.fork.test.ts` and `backup-card.fork.test.tsx` in the `test/` folders of the runner,
+  the command line, the desktop app and the web app.
+- **Check by hand:** start with a temp `--home` and `--port 0`, run `backup now`, stop, overwrite
+  `codeden.db` with random bytes and start again: it names the copy and the command.
+- **From other forks,** no code: the rules of a restore from kingpeti/VisualFactory (`stateFile.ts`,
+  `restartRecovery.ts`), the free-space check's idea from harperaa/codeharden (`copy-db.ts`).
+
+**Footprint:** two lines in `server.ts`, one of them in place of upstream's; two in `commands.ts`,
+one of them so; one in the `index.ts` of the server and of the runner; two in `hub.ts`, one of them
+so; four in the sync's `sync.ts`, one of them so; two each in `pull-requests.ts` and `issues.ts`;
+and in place of a line that was there, one in the desktop app's `connection.ts` and two of ta1kun's
+in `orchestration-service.ts`.
 
 ---
 

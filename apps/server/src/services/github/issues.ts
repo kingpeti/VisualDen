@@ -12,6 +12,7 @@ import {
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
 import { errorMessage } from "../errors";
+import { silenceRead } from "./catch-up.fork";
 import { diffIssue, type RestIssue, toGithubIssue } from "./diff";
 import type { Forge } from "./forge";
 import type { GithubStore } from "./store";
@@ -38,6 +39,7 @@ async function project(
   const events = diffIssue(deps.store.issue(projectId, raw.number), next);
   // The stored row moves forward here, so its new comments are read now or never.
   await fillNewComments(deps, repo, events);
+  silenceRead(deps.store, next, events);
   const fresh = unapplied(deps.store, events);
   if (fresh.length > 0) deps.events.append(fresh);
   return deps.store.issue(projectId, raw.number) ?? next;
