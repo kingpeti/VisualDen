@@ -1,4 +1,5 @@
-import { homedir } from "node:os";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, parse, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { dataFolder } from "../src/data-folder.fork";
@@ -21,6 +22,7 @@ describe("the data folder", () => {
   it("isn't a path that still has a variable in it", () => {
     for (const chosen of [
       "~/den",
+      "~ada/den",
       "$HOME/den",
       // biome-ignore lint/suspicious/noTemplateCurlyInString: a variable as a shell writes it
       "${HOME}/den",
@@ -44,6 +46,10 @@ describe("the data folder", () => {
     for (const chosen of ["", " "]) expect(() => dataFolder(chosen, user)).toThrow("path is empty");
   });
 
+  it("has no quotation marks, as after set in cmd", () => {
+    expect(() => dataFolder(`"${join(user, "den")}"`, user)).toThrow("quotation mark");
+  });
+
   it("may have these characters inside a name", () => {
     for (const name of ["den~1", "~den", "$", "100%", "a$b", "%", "..den"])
       expect(dataFolder(join(user, name), user)).toBe(join(user, name));
@@ -61,6 +67,20 @@ describe("the data folder", () => {
       expect(dataFolder(`${other}den`, user)).toBe(`${other}den`);
       expect(() => dataFolder(user.toUpperCase(), user)).toThrow("agents");
     }
+  });
+
+  it("isn't a link to the user's home folder", () => {
+    const root = mkdtempSync(join(tmpdir(), "fork-data-folder-"));
+    const home = join(root, "ada");
+    mkdirSync(home);
+    for (const [link, target] of [
+      ["to-home", home],
+      ["to-other", mkdtempSync(join(root, "other-"))],
+    ] as const)
+      symlinkSync(target, join(root, link), "junction");
+    expect(() => dataFolder(join(root, "to-home"), home)).toThrow("agents");
+    expect(dataFolder(join(root, "to-other"), home)).toBe(join(root, "to-other"));
+    rmSync(root, { recursive: true });
   });
 
   it("knows the home folder of whoever runs it", () => {

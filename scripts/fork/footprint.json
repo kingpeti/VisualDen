@@ -26,7 +26,7 @@
   "apps/desktop/e2e/support.ts": { "added": 3, "removed": 3, "reason": "expects VisualDen's name (#4)" },
   "apps/desktop/scripts/make-icons.mjs": { "added": 5, "removed": 7, "reason": "VisualDen's mark (#4)" },
   "apps/desktop/scripts/package.mjs": { "added": 1, "removed": 1, "reason": "packs with electron-builder.fork.mjs (#4)" },
-  "apps/desktop/src/main/args.ts": { "added": 3, "removed": 2, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
+  "apps/desktop/src/main/args.ts": { "added": 5, "removed": 5, "reason": "reads its name, folder or port from identity.fork.ts (#4); gives the data folder as it was written, for the check in launch-args.fork.ts (#332)" },
   "apps/desktop/src/main/boot-page.ts": { "added": 3, "removed": 5, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
   "apps/desktop/src/main/browser/policy.ts": { "added": 2, "removed": 1, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
   "apps/desktop/src/main/connection.ts": { "added": 1, "removed": 1, "reason": "starts the server through server-process.fork.ts, which asks before a copy is used and allows a big database more time (#5)" },

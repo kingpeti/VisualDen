@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { DEEP_LINK_SCHEME } from "@codeden/contracts";
 import { DATA_FOLDER, DEFAULT_PORT } from "@codeden/contracts/identity";
 
@@ -38,7 +38,7 @@ export function parseLaunchArgs(
     const [flag, inline] = arg.startsWith("--") ? splitFlag(arg) : [arg, undefined];
     // A second instance's argv has all its switches first, so what follows one can be another.
     const value = () => inline ?? (argv[i + 1]?.startsWith("--") ? undefined : argv[++i]);
-    if (flag === "--home") explicitHome = value() ?? null;
+    if (flag === "--home") explicitHome = value() ?? "";
     else if (flag === "--port") {
       const n = Number(value());
       port = Number.isInteger(n) && n >= 0 && n <= 65535 ? n : null;
@@ -46,9 +46,8 @@ export function parseLaunchArgs(
     else if (flag === "--fake") fake = true;
     else if (arg.toLowerCase().startsWith(`${DEEP_LINK_SCHEME}:`)) deepLink = arg;
   }
-  const chosen = explicitHome ?? env.CODEDEN_HOME;
   return {
-    home: chosen ? resolve(chosen) : join(home, DATA_FOLDER),
+    home: explicitHome ?? (env.CODEDEN_HOME || join(home, DATA_FOLDER)),
     port,
     hidden,
     fake: fake || env.CODEDEN_FAKE_PROVIDER === "1",

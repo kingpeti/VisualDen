@@ -10,15 +10,12 @@ import { type LaunchArgs, parseLaunchArgs } from "./args";
  *
  * Only for the app's own start. A second start's arguments reach the running app reordered by
  * Chromium, so a check of them there could fail on a folder that is fine, and would end the wrong app.
+ * `parseLaunchArgs` therefore gives the folder as it was written.
  */
 export function launchArgs(argv: readonly string[]): LaunchArgs {
   try {
     const args = parseLaunchArgs(argv);
-    // `--home "$UNSET"`: parseLaunchArgs would go on with the usual folder.
-    const isEmpty = argv.some(
-      (arg, index) => arg === "--home=" || (arg === "--home" && argv[index + 1] === ""),
-    );
-    return { ...args, home: dataFolder(isEmpty ? "" : args.home) };
+    return { ...args, home: dataFolder(args.home) };
   } catch (error) {
     dialog.showErrorBox(PRODUCT_NAME, error instanceof Error ? error.message : String(error));
     process.exit(1);

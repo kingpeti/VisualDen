@@ -12,6 +12,7 @@ describe("starting the app", () => {
   it("goes on with a folder of its own", () => {
     const home = join(tmpdir(), "den");
     expect(launchArgs(["--home", home]).home).toBe(home);
+    expect(launchArgs(["--home=", "--home", home]).home).toBe(home);
     expect(showErrorBox).not.toHaveBeenCalled();
   });
 
@@ -23,10 +24,12 @@ describe("starting the app", () => {
       [["--home", homedir()], `The data folder can't be ${homedir()}`],
       [["--home", ""], "path is empty"],
       [["--home="], "path is empty"],
+      [["--home"], "path is empty"],
+      [["--home", "~/../den"], "nothing replaced ~"],
     ] as const) {
       expect(() => launchArgs(argv)).toThrow("exit 1");
       expect(showErrorBox).toHaveBeenLastCalledWith("VisualDen", expect.stringContaining(reason));
     }
-    expect(exit).toHaveBeenCalledTimes(3);
+    expect(exit).toHaveBeenCalledTimes(5);
   });
 });

@@ -10,7 +10,7 @@ import { DATA_FOLDER } from "@codeden/contracts/identity";
  */
 export function resolveHome(explicit?: string): string {
   const fromEnv = process.env.CODEDEN_HOME;
-  if (explicit) return dataFolder(explicit);
+  if (explicit !== undefined) return dataFolder(explicit);
   if (fromEnv) return dataFolder(fromEnv);
   return join(homedir(), DATA_FOLDER);
 }

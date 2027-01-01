@@ -533,9 +533,11 @@ the start, with the reason, before anything is written:
 - **A variable or `~` that nothing replaced,** as in `--home=~/den`, or `CODEDEN_HOME=~/den` in a file
   that no shell reads, and an empty `--home`, as from a variable that isn't set. Before, the first
   made a folder named `~` wherever the app happened to start, with an empty app in it, and the second
-  went on with the usual data.
-- **A whole drive, the user's home folder or one above it.** The app's files would lie among the
-  user's, and agents have to ask before they touch anything in the data folder but their own project.
+  went on with the usual data. A quotation mark is refused too: `set CODEDEN_HOME="C:\den"` in cmd
+  keeps the marks.
+- **A whole drive, the user's home folder or any folder above it,** also through a link. The app's
+  files would lie among the user's, and agents have to ask before they touch anything in the data
+  folder but their own project.
 
 A relative path stays allowed, as in upstream.
 
@@ -568,7 +570,8 @@ A relative path stays allowed, as in upstream.
   --model-packs=kingpeti/visualden-javascript`. Without the last two options the alerts are back.
 
 **Footprint:** two to five lines each in the server's `paths.ts`, the command line's `launcher.ts`, the
-desktop app's `main.ts` and the runner's `main.ts`, and the export in the contracts' `package.json`.
+desktop app's `args.ts` and `main.ts` and the runner's `main.ts`, and the export in the contracts'
+`package.json`.
 
 ---
 

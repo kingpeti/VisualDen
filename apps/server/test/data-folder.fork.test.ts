@@ -15,12 +15,13 @@ afterEach(() => {
 });
 
 it("refuses a data folder that can't be one before it makes anything", () => {
-  const unfilled = join(root, "~", "den");
+  const unfilled = join(root, "$HOME", "den");
   expect(() => resolveHome(homedir())).toThrow("The data folder can't be");
-  expect(() => resolveHome(unfilled)).toThrow("nothing replaced ~");
+  expect(() => resolveHome(unfilled)).toThrow("nothing replaced $HOME");
+  expect(() => resolveHome("")).toThrow("path is empty");
   vi.stubEnv("CODEDEN_HOME", unfilled);
-  expect(() => resolveHome()).toThrow("nothing replaced ~");
-  expect(() => ensureHome(unfilled)).toThrow("nothing replaced ~");
+  expect(() => resolveHome()).toThrow("nothing replaced $HOME");
+  expect(() => ensureHome(unfilled)).toThrow("nothing replaced $HOME");
   expect(() => ensureHome("")).toThrow("path is empty");
   expect(readdirSync(root)).toEqual([]);
 });

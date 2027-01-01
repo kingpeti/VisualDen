@@ -219,7 +219,7 @@ export const FEATURES = [
     anchors: [
       ["packages/contracts/src/data-folder.fork.ts", "export function dataFolder"],
       ["packages/contracts/package.json", '"./data-folder": "./src/data-folder.fork.ts"'],
-      ["apps/server/src/paths.ts", "return dataFolder(explicit);"],
+      ["apps/server/src/paths.ts", "if (explicit !== undefined) return dataFolder(explicit);"],
       ["apps/server/src/paths.ts", "return dataFolder(fromEnv);"],
       ["apps/server/src/paths.ts", "homePaths(dataFolder(home))"],
       [
@@ -229,8 +229,10 @@ export const FEATURES = [
       ["apps/cli/src/launcher.ts", 'return dataFolder(arg.slice("--home=".length));'],
       ["apps/cli/src/launcher.ts", "dataFolder(env.CODEDEN_HOME)"],
       ["apps/runner/src/main.ts", "home: dataFolder(home),"],
-      ["apps/desktop/src/main/launch-args.fork.ts", 'dataFolder(isEmpty ? "" : args.home)'],
+      ["apps/desktop/src/main/launch-args.fork.ts", "home: dataFolder(args.home)"],
+      ["apps/desktop/src/main/args.ts", 'explicitHome = value() ?? "";'],
       ["apps/desktop/src/main/main.ts", "launchArgs(process.argv.slice(1))"],
+      ["scripts/fork/data-folder.test.mjs", "const CALLERS = ["],
       [".github/codeql/extensions/visualden-javascript/codeql-pack.yml", "models/*.model.yml"],
       [
         ".github/codeql/extensions/visualden-javascript/models/data-folder.model.yml",
