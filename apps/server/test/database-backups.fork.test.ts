@@ -131,6 +131,22 @@ describe("the daily copy", () => {
     expect(inbox.find(NOTICE)?.status).toBe("resolved");
   });
 
+  it("says when a copy has none of VisualDen's own data, until one has it again", async () => {
+    copy.mockImplementationOnce(async (_paths, _kind, options) => {
+      options?.onStoreLeftOut?.(new DatabaseRefusal("The disk is full."));
+      return put("daily");
+    });
+    service.start();
+    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    expect(inbox.find(NOTICE)).toMatchObject({
+      status: "open",
+      title: "The last copy has none of VisualDen's own data",
+      body: "The reason: The disk is full. The newest copy that has it stays. Start VisualDen again: it checks the file and says what to do.",
+    });
+    await vi.advanceTimersByTimeAsync(24 * HOUR);
+    expect(inbox.find(NOTICE)?.status).toBe("resolved");
+  });
+
   it("closes the item within an hour of a good copy from the command line", async () => {
     // One that looks newer than the failure, by a clock that was ahead.
     const now = Date.now();

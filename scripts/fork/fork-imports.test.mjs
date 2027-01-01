@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
  * it came, so its list names the files that were imported from outside then.
  */
 const FOLDERS = {
+  "apps/server/src/fork-store": [],
   "apps/server/src/services/gitea": ["broker", "cli", "forges", "gt", "remote", "tea", "wiring"],
 };
 

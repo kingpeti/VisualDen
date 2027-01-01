@@ -14,6 +14,7 @@ import { syncSessionQueries } from "./archived-sessions";
 import { invalidateAutomations } from "./automations";
 import { invalidateFactory } from "./factory";
 import { snapshotKey } from "./queries";
+import { subscribeWithFork } from "./realtime.fork";
 import { applyDomainEvent } from "./snapshot-reducer";
 import { updatesKey } from "./updates";
 
@@ -105,7 +106,7 @@ export function startRealtime(client: CodeDenClient, queryClient: QueryClient): 
 
   const connect = (fromSeq: number) => {
     unsubscribe?.();
-    unsubscribe = client.subscribe(fromSeq, (msg) => {
+    unsubscribe = subscribeWithFork(client, queryClient, fromSeq, (msg) => {
       switch (msg.type) {
         case "runner":
           conn().setRunner(msg.runner, msg.runners);

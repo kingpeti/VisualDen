@@ -7,7 +7,6 @@ import {
   type DatabaseBackup,
   type DatabaseBackups,
   dateText,
-  type InboxItem,
 } from "@codeden/contracts";
 import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import {
@@ -22,6 +21,7 @@ import { forgetStart } from "../db/safe-start.fork";
 import type { AppServices } from "./container";
 import { errorMessage, ServiceError } from "./errors";
 import type { ForkServiceEntry } from "./fork-services.fork";
+import { ownNotice } from "./own-notice.fork";
 
 const FIRST_MS = 10 * 60_000;
 const EVERY_MS = 60 * 60_000;
@@ -78,9 +78,17 @@ export class DatabaseBackupService {
 
   /** A second call while a copy runs gets that copy. */
   backUp(kind: BackupKind): Promise<DatabaseBackup> {
-    this.running ??= this.copy(this.services.paths, kind, { signal: this.stopping.signal })
+    let leftOut: unknown;
+    const onStoreLeftOut = (error: unknown) => {
+      leftOut = error;
+    };
+    const { signal } = this.stopping;
+    this.running ??= this.copy(this.services.paths, kind, { signal, onStoreLeftOut })
       .then((made) => {
-        this.closeNotice();
+        // It is no later copy than the try, for `closeIfCopied`.
+        this.known?.push(made.name);
+        if (leftOut) this.raiseStoreNotice(leftOut);
+        else this.closeNotice();
         return made;
       })
       .catch((error: unknown) => {
@@ -130,33 +138,21 @@ export class DatabaseBackupService {
 
   private raiseNotice(error: unknown): void {
     const damaged = error instanceof DamagedDatabase;
-    const at = new Date().toISOString();
-    const item: InboxItem = {
-      id: NOTICE,
-      kind: "message",
-      status: "open",
-      priority: "high",
-      notify: "failure",
-      title: damaged
-        ? "Today's copy failed: the database is probably damaged"
-        : "Today's copy of the database failed",
-      body: damaged
-        ? this.damagedBody(error.message)
-        : `${errorMessage(error)} ${PRODUCT_NAME} tries again tomorrow.`,
-      projectId: null,
-      sessionId: null,
-      threadId: null,
-      itemId: null,
-      requestId: null,
-      issue: null,
-      pr: null,
-      automationRunId: null,
-      createdAt: at,
-      updatedAt: at,
-      resolvedAt: null,
-      resolution: null,
-    };
-    this.services.inbox.put(item);
+    const title = damaged
+      ? "Today's copy failed: the database is probably damaged"
+      : "Today's copy of the database failed";
+    const body = damaged
+      ? this.damagedBody(error.message)
+      : `${errorMessage(error)} ${PRODUCT_NAME} tries again tomorrow.`;
+    this.services.inbox.put(ownNotice({ id: NOTICE, title, body }));
+  }
+
+  /** `codeden.db` was copied. */
+  private raiseStoreNotice(error: unknown): void {
+    const title = `The last copy has none of ${PRODUCT_NAME}'s own data`;
+    const reason = errorMessage(error).replace(/\.$/, "");
+    const body = `The reason: ${reason}. The newest copy that has it stays. Start ${PRODUCT_NAME} again: it checks the file and says what to do.`;
+    this.services.inbox.put(ownNotice({ id: NOTICE, title, body }));
   }
 
   private damagedBody(reason: string): string {

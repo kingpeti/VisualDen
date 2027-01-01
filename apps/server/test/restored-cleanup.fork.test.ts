@@ -571,6 +571,25 @@ describe("the clean-up after a restore", () => {
     );
   });
 
+  it("says whether VisualDen's own data went back too, when there is any", async () => {
+    const bodyWith = async (details: Partial<Restored>) => {
+      const paths = newHome();
+      openDatabase(paths.db).close();
+      writeFileSync(join(paths.home, "visualden.db"), "what the features remember");
+      markRestored(paths, { ...RESTORED, ...details });
+      const { body } = servicesOf(await start(paths)).inbox.get(ITEM);
+      opened?.close();
+      return body;
+    };
+    expect(await bodyWith({})).toMatch(
+      /The copy has none of VisualDen's own data that can be used\. What is there is newer than the rest, so look at holds and approvals before you lift the stop\.$/,
+    );
+    expect(await bodyWith({ storeAside: null })).toMatch(/VisualDen's own data went back too\.$/);
+    expect(await bodyWith({ storeAside: "the old file" })).toMatch(
+      /VisualDen's own data went back too; that from before is kept at the old file\.$/,
+    );
+  });
+
   it("leaves the same behind when it is cut off at any write", async () => {
     const calm = newHome(filled);
     const { store } = servicesOf(await start(calm, (database) => rememberHead(database)));

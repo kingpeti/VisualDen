@@ -171,6 +171,11 @@ export class WsHub {
     this.clients.clear();
   }
 
+  /** Fork: tell every client that data of one of the fork's features changed (#6). */
+  broadcastFork(feature: string): void {
+    for (const client of this.clients) send(client.ws, { type: "fork", feature });
+  }
+
   private subscribe(
     client: Client,
     fromSeq: number,

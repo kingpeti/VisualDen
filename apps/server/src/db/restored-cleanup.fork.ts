@@ -6,18 +6,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import {
-  dateText,
-  type InboxItem,
-  isActiveSession,
-  type Project,
-  type Session,
-} from "@codeden/contracts";
+import { dateText, isActiveSession, type Project, type Session } from "@codeden/contracts";
 import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { eq, inArray, isNull } from "drizzle-orm";
 import { EventStore } from "../events/store";
 import { McpTokenStore } from "../mcp/tokens";
 import type { HomePaths } from "../paths";
+import { storeFile } from "../paths.fork";
 import { ACTIVE_RUN, lastTurnStatus, RunStore } from "../services/automations/runs";
 import { specPending } from "../services/factory/spec-approval";
 import { FactoryStore } from "../services/factory/store";
@@ -26,10 +21,11 @@ import { FILE_RESET_NOTICES, reportFileReset } from "../services/file-reset-noti
 import { startCatchUp } from "../services/github/catch-up.fork";
 import { InboxService } from "../services/inbox-service";
 import { NoticeStore } from "../services/orchestration/notices";
+import { ownNotice } from "../services/own-notice.fork";
 import { Outbox } from "../services/sessions/outbox";
 import { SessionRepo } from "../services/sessions/repo";
 import { SettingsStore } from "../settings-store";
-import { ageText } from "./backup.fork";
+import { ageText, hasContent } from "./backup.fork";
 import type { Database, Db } from "./client";
 import {
   endRunner,
@@ -71,7 +67,8 @@ export async function settleRestored({ db, client }: Database, paths: HomePaths)
 
   // Before the messages and sessions change: afterwards nobody knows what to tell.
   const goingOn = sessionsGoingOn(db);
-  tellOwner(services, restored, { projects: known, goingOn }, at);
+  const hasOwnData = hasContent(storeFile(paths));
+  tellOwner(services, restored, { projects: known, goingOn, hasOwnData }, at);
 
   dropMessages(services);
   stopSessions(services, goingOn, at);
@@ -156,7 +153,7 @@ function stopFactories({ db, store, items }: Services, at: string): Project[] {
 function tellOwner(
   services: Services,
   restored: Restored | null,
-  before: Pick<Found, "projects" | "goingOn">,
+  before: Pick<Found, "projects" | "goingOn" | "hasOwnData">,
   at: string,
 ): void {
   const { inbox } = services;
@@ -167,7 +164,7 @@ function tellOwner(
     messages: waitingMessages(services),
     wakeUps: scheduledWakeUps(services),
   });
-  inbox.put(restoredItem(id, body, at));
+  inbox.put(ownNotice({ id, title: TITLE, body }, at));
 }
 
 const quoted = (text: string) => `"${text.slice(0, 200)}"`;
@@ -358,6 +355,8 @@ async function adoptRunnerNumber(db: Db, paths: HomePaths): Promise<void> {
 }
 
 interface Found {
+  /** There is data of VisualDen's own features. */
+  hasOwnData: boolean;
   projects: Project[];
   goingOn: Session[];
   messages: string[];
@@ -378,8 +377,15 @@ function restoredBody(restored: Restored | null, found: Found): string {
     "What happened on GitHub in between is read without being announced. From then on, new issues and pull requests wake the project managers again.",
     ...whatToLookAt(found),
     restored?.aside && `The database from before is kept at ${restored.aside}.`,
+    restored && found.hasOwnData && aboutOwnData(restored),
   ];
   return sentences.filter(Boolean).join(" ");
+}
+
+function aboutOwnData({ storeAside }: Restored): string {
+  if (storeAside === undefined)
+    return `The copy has none of ${PRODUCT_NAME}'s own data that can be used. What is there is newer than the rest, so look at holds and approvals before you lift the stop.`;
+  return `${PRODUCT_NAME}'s own data went back too${storeAside ? `; that from before is kept at ${storeAside}` : ""}.`;
 }
 
 function whatWasDropped({ goingOn, messages, wakeUps }: Found) {
@@ -402,28 +408,4 @@ function whatToLookAt({ projects: known }: Found) {
       "Changes made after the copy keep their branches; note them before you go on, because their numbers are used again.",
     'Agents in containers and cloud boxes, if you use them, were not stopped and can cost money. Settings, Storage & runners shows them; those made after the copy are the "unverified resources" there.',
   ];
-}
-
-function restoredItem(id: string, body: string, at: string): InboxItem {
-  return {
-    id,
-    kind: "message",
-    status: "open",
-    priority: "high",
-    notify: "failure",
-    title: TITLE,
-    body,
-    projectId: null,
-    sessionId: null,
-    threadId: null,
-    itemId: null,
-    requestId: null,
-    issue: null,
-    pr: null,
-    automationRunId: null,
-    createdAt: at,
-    updatedAt: at,
-    resolvedAt: null,
-    resolution: null,
-  };
 }
