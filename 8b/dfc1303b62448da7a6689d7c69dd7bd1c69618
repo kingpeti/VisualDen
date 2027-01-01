@@ -1,0 +1,32 @@
+apps/server/src/execution/ledger-file.fork.ts
+  s_ce7600a1b7e2f4::t_bc1c63887ced3e 63-64
+  s_ce7600a1b7e2f4::t_d2ece5cb29fbe3 1,8-9,12-13,18-19,23-24,28-30,33-36
+changes/31-locked-files.md
+  s_ce7600a1b7e2f4::t_d2590d249c441e 5
+FORK.md
+  s_ce7600a1b7e2f4::t_101dacd1cab266 497,500-502
+  s_ce7600a1b7e2f4::t_975e057316aae6 503-506
+apps/server/src/execution/limits.ts
+  s_ce7600a1b7e2f4::t_b6ff0be5b84399 81
+  s_ce7600a1b7e2f4::t_b49953e2d988be 90
+apps/server/test/locked-files.fork.test.ts
+  s_ce7600a1b7e2f4::t_069e85eb6fb098 141-153
+scripts/fork/check-features.mjs
+  s_ce7600a1b7e2f4::t_5bb407e9b0e533 200-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8bdfc1303b62448da7a6689d7c69dd7bd1c69618",
+  "prompts": {},
+  "sessions": {
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
