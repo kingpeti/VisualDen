@@ -72,13 +72,16 @@ export class RunnerLimits {
   }
   /** Reads the ledger; once it can be read, applies the records held while it couldn't. */
   private load() {
-    const saved = this.ledger?.read();
+    const saved = this.ledger?.read(Ledger.parse);
     if (!saved) return;
-    this.data = Ledger.parse(saved.value ?? {});
+    this.data = saved;
     this.ledger?.replay((...record) => this.record(...record));
   }
-  private readAgain(kind: string) {
+  private reload() {
     if (this.ledger?.locked) this.load();
+  }
+  private readAgain(kind: string) {
+    this.reload();
     this.ledger?.refusePaid(kind);
   }
   /** True while the ledger can't be read: the record is held, and `load` applies it after the
@@ -111,6 +114,7 @@ export class RunnerLimits {
   /** Keep high-water marks even after deletion. A counter that straddles
    * midnight UTC has no exact split, so baseline it at the first new sample. */
   observe(records: RunnerRecord[], items: SandboxSummary[]) {
+    this.reload();
     const month = new Date().toISOString().slice(0, 7);
     let changed = false;
     for (const item of items) {

@@ -19,12 +19,15 @@ export class LedgerFile {
     return this.unreadable !== null;
   }
 
-  /** `{ value }` with the file's JSON (`undefined` when it is missing), or `undefined` while locked. */
-  read(): { value: unknown } | undefined {
+  /**
+   * The file's JSON (`{}` when it is missing) through `parse`, or `undefined` while locked. It
+   * counts as unreadable until `parse` accepts it.
+   */
+  read<Value>(parse: (value: unknown) => Value): Value | undefined {
     try {
-      const value = readJsonFile(this.file);
+      const value = parse(readJsonFile(this.file) ?? {});
       this.unreadable = null;
-      return { value };
+      return value;
     } catch (error) {
       if (!(error instanceof UnreadableFileError)) throw error;
       this.unreadable = error;

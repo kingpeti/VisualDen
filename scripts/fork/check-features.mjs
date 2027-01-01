@@ -186,6 +186,7 @@ export const FEATURES = [
     anchors: [
       ["packages/providers/src/util/retry-fs.fork.ts", "export function retryTransientFs"],
       ["packages/providers/src/index.ts", 'from "./util/retry-fs.fork"'],
+      ["apps/server/src/json-file.fork.ts", "export class UnreadableFileError"],
       ["apps/server/src/json-file.ts", "const text = readTextFile(file);"],
       ["apps/server/src/json-file.ts", "renameOver(tmp, file);"],
       ["apps/server/src/user-json-file.ts", "const text = readTextFile(file);"],
@@ -196,9 +197,16 @@ export const FEATURES = [
         "apps/server/src/execution/limits.ts",
         "if (this.holds([id, backend, running, now])) return;",
       ],
+      ["apps/server/src/execution/limits.ts", "this.reload();"],
       [
         "apps/server/src/runner/launcher.ts",
         "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",
+      ],
+      ["apps/server/src/services/updates/app-dir.ts", "orWhileLocked(() => pinned(home))"],
+      ["apps/server/src/services/updates/app-dir.ts", "pointer = pinned(home);"],
+      [
+        "apps/server/src/services/updates/last-result.ts",
+        "orWhileLocked(() => readJsonFile(file))",
       ],
     ],
   },

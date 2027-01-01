@@ -1,12 +1,15 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RunnerRecord, SandboxSummary } from "@codeden/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { RunnerLimits } from "../src/execution/limits";
 import { writeJsonFile } from "../src/json-file";
 import { orWhileLocked, UnreadableFileError } from "../src/json-file.fork";
 import { readLiveRunnerLock } from "../src/runner/lock";
+import { pruneInstalled, readPointer } from "../src/services/updates/app-dir";
+import { takeUpdateResult } from "../src/services/updates/last-result";
 import { SettingsStore } from "../src/settings-store";
 import { loadUserJsonFile } from "../src/user-json-file";
 import { removeTree } from "./support/remove-tree";
@@ -124,6 +127,43 @@ describe("files another program holds", () => {
     const again = JSON.parse(readFileSync(ledger, "utf8"));
     expect(again.r2.start).not.toBeNull();
     expect(again.r3).toMatchObject({ backend: "docker", start: null });
+
+    // A cost sample taken after a lock at start-up clears counts.
+    locks.forever.add(ledger);
+    const sampled = new RunnerLimits(undefined, dir);
+    locks.forever.clear();
+    sampled.observe(
+      [{ id: "r1", backend: "upstash-box", sandboxRef: "box-1" } as RunnerRecord],
+      [{ container: "box-1", computeUsd: 2 } as SandboxSummary],
+    );
+    expect(JSON.parse(readFileSync(ledger, "utf8")).r1.usd).toBe(2);
+
+    // One that can be read again but isn't a ledger stays unreadable: no paid runner, no write.
+    locks.forever.add(ledger);
+    const invalid = new RunnerLimits(undefined, dir);
+    const notLedger = `${JSON.stringify({ r9: { backend: "gpu" } })}\n`;
+    writeFileSync(ledger, notLedger);
+    locks.forever.clear();
+    expect(() => invalid.check("upstash-box", [], true)).toThrow();
+    expect(() => invalid.check("upstash-box", [], true)).toThrow();
+    expect(() => invalid.record("r4", "docker", false)).toThrow();
+    expect(readFileSync(ledger, "utf8")).toBe(notLedger);
+  });
+
+  it("takes a locked update pointer for none and prunes no version meanwhile", () => {
+    const app = join(dir, "app");
+    for (const version of ["0.1.0", "0.2.0"]) mkdirSync(join(app, version), { recursive: true });
+    const pointer = join(app, "current.json");
+    const updatedAt = new Date().toISOString();
+    writeFileSync(pointer, JSON.stringify({ version: "0.2.0", previous: "0.1.0", updatedAt }));
+    const result = join(app, "last-update.json");
+    writeFileSync(result, JSON.stringify({ from: "0.1.0", to: "0.2.0", ok: false }));
+    locks.forever.add(pointer);
+    locks.forever.add(result);
+    expect(readPointer(dir)).toBeNull();
+    expect(takeUpdateResult(dir)).toBeNull();
+    expect(pruneInstalled(dir)).toEqual([]);
+    expect(readdirSync(app).sort()).toEqual(["0.1.0", "0.2.0", "current.json", "last-update.json"]);
   });
 
   it("reads a missing file once and gives the defaults", () => {

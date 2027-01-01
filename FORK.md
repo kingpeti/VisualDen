@@ -486,19 +486,22 @@ final rename hits the lock is tried again.
 - **Reading:** only a missing file means "nothing saved yet". A file that stays locked throws
   `UnreadableFileError`, which names the file and the error code and never quotes the contents.
   `readJsonFile` and `loadUserJsonFile` keep their signatures: every caller gets the error, also the
-  update pointer, the last update's result, the last restore's note and the runner lock (so
-  `findOrStartRunner`, the restore's `endRunner`, `stop` and `doctor` name it). Only the loop in
-  `launcher.ts` that waits for a new runner's lock takes it for "not yet" (`orWhileLocked`): it asks
-  again 100 ms later, and an error would leave the runner it just started behind. The error carries
-  the file's code, so `whenFree` of "Database backups" waits for it like for any held file. A file
-  of `loadUserJsonFile` that can be read but isn't valid is still copied aside and replaced by
-  defaults with a notice; the ledger keeps upstream's handling of a damaged file.
+  last restore's note and the runner lock (so `findOrStartRunner`, the restore's `endRunner`, `stop`
+  and `doctor` name it). Three readers take it for "not there yet" (`orWhileLocked`): the loop in
+  `launcher.ts` that waits for a new runner's lock asks again 100 ms later, and an error would leave
+  the runner it just started behind; the update pointer (`app/current.json`) counts as none, as in
+  the `codeden` launcher, so the server still starts, while `pruneInstalled` deletes no version
+  until it can tell which one is pinned; the last update's result waits for the next start. The
+  error carries the file's code, so `whenFree` of "Database backups" waits for it like for any held
+  file. A file of `loadUserJsonFile` that can be read but isn't valid is still copied aside and
+  replaced by defaults with a notice; the ledger keeps upstream's handling of a damaged file.
 - **The spending ledger** (`runner-usage.json`): while it can't be read, `RunnerLimits` writes
-  nothing and no paid runner (`upstash-box`) starts; the 503 names the file. Each runner check and
-  each record tries to read it again. Runners that start or stop meanwhile are kept with their time
-  and recorded once it can be read, all of them even when a write fails, so a stopped runner doesn't
-  go on counting. Cost samples of that time are skipped; the next one catches up, because they are
-  high-water marks.
+  nothing and no paid runner (`upstash-box`) starts; the 503 names the file. Each runner check,
+  record and cost sample tries to read it again. It stays unreadable until it passes the ledger's
+  schema, so a file that can be read but isn't a ledger takes no writes either. Runners that start
+  or stop meanwhile are kept with their time and recorded once it can be read, all of them even
+  when a write fails, so a stopped runner doesn't go on counting. Cost samples of that time are
+  skipped; the next one catches up, because they are high-water marks.
 - **Not changed:** while the ledger can't be read, `paused()` and `usage()` see no entries and a
   Docker check counts every kept runner as running, as before #31. Each check and record waits out
   the retries again, about half a second on the server's thread.
@@ -515,8 +518,10 @@ final rename hits the lock is tried again.
 - **From MylesThePro1/codeden:** `retryTransientFs` in `apps/runner/src/journal.ts` (commit
   1767718f0), taken over by hand.
 
-**Footprint:** `json-file.ts` and `user-json-file.ts` a few lines each, `limits.ts` about
-thirty (its `record` saves through `save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the providers' `index.ts`.
+**Footprint:** `json-file.ts`, `user-json-file.ts` and the updater's `app-dir.ts` and
+`last-result.ts` a few lines each, `limits.ts` about thirty-five (its `record` saves through
+`save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
+providers' `index.ts`.
 
 ---
 
