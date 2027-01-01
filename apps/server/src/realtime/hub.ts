@@ -14,6 +14,7 @@ import type { RunnersStatus } from "../runner/hub";
 import { type ArtifactLookup, clientEvent } from "../services/sessions/client-items";
 import { actIn, actNow } from "./acts";
 import { coalesceEvents } from "./coalesce";
+import { isLostCursor } from "./lost-cursor.fork";
 import { collectDirty, type Dirty, emptyDirty, isDirty, loadTranscript } from "./transcript";
 
 /** Clients further behind than this must reload the snapshot instead of replaying. */
@@ -207,7 +208,7 @@ export class WsHub {
       dirty: emptyDirty(),
     };
     client.watches.set(sessionId, watch);
-    if (fromSeq > head) {
+    if (fromSeq > head || isLostCursor(this.store, fromSeq)) {
       send(client.ws, { type: "transcript_resync", sessionId, seq: head });
       return;
     }

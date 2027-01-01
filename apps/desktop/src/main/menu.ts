@@ -1,4 +1,5 @@
 import type { MenuItemConstructorOptions } from "electron";
+import { ownLabels } from "./own-text.fork";
 import type { ZoomCommand } from "./zoom";
 
 export interface MenuActions {
@@ -114,5 +115,5 @@ export function appMenuTemplate(
       ...(mac ? [] : [{ type: "separator" } as const, updates]),
     ],
   });
-  return template;
+  return ownLabels(template);
 }

@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// Checks the command line program the way a user gets it: packs apps/cli, installs the package
-// into an empty folder, starts it, waits for the server and its runner, and stops it. Run `pnpm build` first.
+// Checks the command line program the way a user gets it: packs it (pack-cli.mjs), installs the
+// package into an empty folder, starts it, waits for the server and its runner, and stops it.
+// Run `pnpm build` first.
 //
 //   node scripts/fork/smoke-package.mjs
 //
 // It never touches a real installation: the home is a temp folder and the port a free one.
 
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const windows = process.platform === "win32";
-const cli = fileURLToPath(new URL("../../apps/cli", import.meta.url));
+const packCli = fileURLToPath(new URL("./pack-cli.mjs", import.meta.url));
 const temp = mkdtempSync(join(realpathSync.native(tmpdir()), "fork-package-"));
 const home = join(temp, "home");
 const project = join(temp, "project");
@@ -62,12 +64,7 @@ let server;
 let log = "";
 try {
   mkdirSync(project);
-  const packed = run("npm", ["pack", "--json", "--pack-destination", `"${temp}"`], {
-    cwd: cli,
-    shell: true,
-  });
-  // The prepack script may print lines of its own before the JSON.
-  const [{ name, version, filename }] = JSON.parse(packed.slice(packed.search(/^\[/m)));
+  const [{ name, version, filename }] = JSON.parse(run(process.execPath, [packCli], { cwd: temp }));
   run("npm", ["init", "-y"], { shell: true });
   run("npm", ["install", "--no-audit", "--no-fund", `"${join(temp, filename)}"`], { shell: true });
 
@@ -120,7 +117,13 @@ try {
   const runner = JSON.parse(readFileSync(join(home, "runner", "runner.json"), "utf8"));
 
   // After a crash "stop" names no server, or no runner, or one that the server has started since.
-  const stopped = run(process.execPath, [program, "stop", "--home", home]);
+  // Not with `run`, which blocks this script: outside Windows a server that has ended counts as
+  // running until its parent, this script, takes note.
+  const { stdout: stopped } = await promisify(execFile)(
+    process.execPath,
+    [program, "stop", "--home", home],
+    { cwd: project, env, timeout: 300_000 },
+  );
   for (const line of [`Stopped server (pid ${server.pid})`, `Stopped runner (pid ${runner.pid})`])
     if (!stopped.includes(line)) throw new Error(`"stop" did not say "${line}":\n${stopped}`);
   let left = ownProcesses();

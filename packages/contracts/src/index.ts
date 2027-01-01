@@ -46,6 +46,7 @@ export * from "./gitea-api";
 export * from "./github";
 export * from "./hook-output";
 export * from "./images-api";
+export * from "./index.fork";
 export * from "./input";
 export * from "./items";
 export * from "./local-work";

@@ -6,6 +6,7 @@ export { requestShutdown, stopRunner } from "./control";
 export { CommandError } from "./errors";
 export * as checkpoints from "./git/checkpoints";
 export { Journal } from "./journal";
+export { isRunnerLeft } from "./left-over.fork";
 export { probeRunner, readLock } from "./lock";
 export {
   LinkMcpUpstream,

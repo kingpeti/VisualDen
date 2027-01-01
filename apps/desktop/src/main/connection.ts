@@ -8,7 +8,7 @@ import {
   ServerProcess,
   type ServerReady,
   ServerStartError,
-} from "./server-process";
+} from "./server-process.fork";
 
 /** How the app reached its server. */
 export interface Connection {

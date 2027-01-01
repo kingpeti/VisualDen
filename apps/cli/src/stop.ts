@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { stopRunner } from "@codeden/runner";
 import { ensureInstallToken, homePaths, isProcessAlive, readLiveRunnerLock } from "@codeden/server";
 import { findRunningServer } from "./running";
@@ -20,7 +21,7 @@ export async function stop(home: string): Promise<number> {
   const server = await findRunningServer(paths.serverLock);
   const runner = readLiveRunnerLock(paths.runnerLock);
   if (!server && !runner) {
-    console.log("CodeDen is not running.");
+    console.log(`${PRODUCT_NAME} is not running.`);
     return 0;
   }
   if (server) {

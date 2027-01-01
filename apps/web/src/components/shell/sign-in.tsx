@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -64,9 +65,11 @@ export function SignInScreen({ onSignedIn }: { onSignedIn?: () => void }) {
         aria-describedby="sign-in-help"
       >
         <Logo className="mx-auto mb-5 size-14" />
-        <h1 className="text-center text-xl font-semibold tracking-tight">Sign in to CodeDen</h1>
+        <h1 className="text-center text-xl font-semibold tracking-tight">
+          Sign in to {PRODUCT_NAME}
+        </h1>
         <p id="sign-in-help" className="mt-2 text-center text-sm text-muted-foreground">
-          Enter the network access password you set on the computer running CodeDen.
+          Enter the network access password you set on the computer running {PRODUCT_NAME}.
         </p>
 
         <label htmlFor="codeden-password" className="mt-7 mb-1.5 block text-[13px] font-medium">

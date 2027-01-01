@@ -25,6 +25,7 @@ import { AGENT_TABS, type AgentTab } from "@/routes/agent-tabs";
 import type { AutomationsTab } from "@/routes/automations";
 import type { ProjectTab } from "@/routes/project";
 import { useConnectionStore } from "@/stores/connection";
+import { framedPages, windowPages } from "./router.fork";
 
 /*
  * Every page loads from its own chunk, so the first load downloads only the shell and the page
@@ -400,8 +401,10 @@ const denDevRoute = createRoute({
   component: DenDevPage,
 });
 
-const routeTree = rootRoute.addChildren([
-  shell.addChildren([
+const routeTree = rootRoute._addFileChildren([
+  ...windowPages(rootRoute),
+  shell._addFileChildren([
+    ...framedPages(shell),
     createRoute({
       getParentRoute: () => shell,
       path: "/",

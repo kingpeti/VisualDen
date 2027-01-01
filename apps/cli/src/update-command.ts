@@ -11,9 +11,7 @@ import {
 } from "@codeden/server";
 import type { LaunchInfo } from "./launcher";
 import { findRunningServer } from "./running";
-
-const FROM_SOURCE =
-  "You're running CodeDen from source: update with `git pull`, `pnpm install` and `pnpm build`.";
+import { updateRefusal } from "./update-command.fork";
 
 /**
  * `codeden update [--rollback]` (§16). With a server running it asks that server to update or
@@ -24,8 +22,9 @@ export async function updateCommand(
   home: string,
   opts: { rollback: boolean; launch: LaunchInfo },
 ): Promise<number> {
-  if (opts.launch.source === "source") {
-    console.error(FROM_SOURCE);
+  const refusal = updateRefusal(opts.launch.source);
+  if (refusal) {
+    console.error(refusal);
     return 1;
   }
   const paths = homePaths(home);

@@ -50,6 +50,7 @@ export {
 } from "./util/locate";
 export { resolveNpm } from "./util/npm";
 export { npmFailure, type RunNpmOptions, runNpm } from "./util/npm-run";
+export { retryTransientFs } from "./util/retry-fs.fork";
 export {
   defaultShell,
   quoteForShell,

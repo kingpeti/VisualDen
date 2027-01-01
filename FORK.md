@@ -40,8 +40,8 @@ different here.
 8. One issue per pull request. Nothing in commits, pull requests, issues or comments says that an AI
    wrote it.
 9. Code taken from another fork gets credit in the feature's section and in the table below.
-10. No test and no trial run touches a real data folder (`~/.codeden`) or its port (4317): use a temp
-    folder with `--home` and `--port 0`.
+10. No test and no trial run touches a real data folder (`~/.visualden`, `~/.codeden`) or its port
+    (4417, 4317): use a temp folder with `--home` and `--port 0`.
 11. Never push a tag that starts with `v` and has two dots, such as `v0.19.0`: upstream's
     `release.yml` starts on it. Fetch upstream's releases into `refs/fork/upstream/`, not as tags.
 
@@ -79,10 +79,14 @@ git switch -c sync/v$V origin/main
 # Fetches the release and lists the files it conflicts in; through ta1kun usually fewer.
 node scripts/fork/footprint.mjs --next v$V
 git tag fork-pre-sync-$V origin/main && git push origin fork-pre-sync-$V
-# Does the release change the database? With any output, back up the data folder and the projects'
-# repositories before the first start, as "Before a sync" in ta1kun's part says. Only stop VisualDen
-# with `node apps/cli/dist/cli.js stop --home <folder>`: `codeden stop` stops the official CodeDen.
+# Does the release change the database? With any output, VisualDen copies the database itself at the
+# first start. Settings, runner, worktrees and the projects' repositories are not in that copy: back
+# them up as "Before a sync" in ta1kun's part says. Only stop VisualDen with
+# `node apps/cli/dist/cli.js stop --home <folder>`: `codeden stop` stops the official CodeDen.
 git diff --name-only origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
+# Must print nothing: without a migration that it had before, every database counts as newer and is
+# refused.
+git diff --name-only --diff-filter=DR origin/main refs/fork/upstream/v$V -- apps/server/drizzle/
 ```
 
 The sync:
@@ -109,9 +113,10 @@ To restore one lost feature, take its commit again on a new branch, then run the
 `git cherry-pick <commit>`, or `git cherry-pick -m 1 <merge>` for one that came with a merge commit
 (ta1kun's, and pull request 248). To undo a whole sync: `git revert -m 1 <merge of the sync>` on a new
 branch and compare with the tag (`git diff fork-pre-sync-$V HEAD --stat`). If the release had a
-migration, put the backup of the data folder back before the older build starts. When the footprint
-job names a busy file after the revert, its figure went back up: add "revert of #<n>" to its reason.
-Never reset or force-push `main`.
+migration, the older build refuses the database: go back to the copy from before with
+`node apps/cli/dist/cli.js backup restore <name> --home <folder>`; `backup list` in the same place
+shows the names. When the footprint job names a busy file after the revert, its figure went back up:
+add "revert of #<n>" to its reason. Never reset or force-push `main`.
 
 Before the same or any later version is merged, also through ta1kun, revert the revert first. git
 otherwise leaves out what the undone release changed, without a conflict.
@@ -126,7 +131,9 @@ otherwise leaves out what the undone release changed, without a conflict.
 |---|---|---|
 | leonvanzyl/codeden | MIT | the app |
 | ta1kun/codeden | MIT | every feature in ta1kun's part, most of the rules, the sync steps, the feature checker and the way to measure the footprint |
-| kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`) |
+| kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`), the rules of a restore |
+| harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe); the idea of the free-space check |
+| MylesThePro1/codeden | MIT | `retryTransientFs`, the retry of a file another program holds (`apps/runner/src/journal.ts`, commit 1767718f0) |
 
 Other forks get a row with the first feature that takes code from them.
 
@@ -182,6 +189,10 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
   `changes/`) or `apps/web/`. A small first job lists the changed files; when it can't, Windows
   runs. The condition is on the job and never a `paths` filter, because GitHub counts a skipped job
   as passed, while a required check that never starts blocks the pull request.
+- **When macOS waits:** GitHub drops a job that gets no macOS machine within about 15 minutes, and
+  that limit can't be changed. `macos-retry.yml` then puts the job into the queue again, up to 11
+  times in about 5 hours, as long as no newer commit is on `main`. It leaves a job alone that ran and
+  failed, and runs by hand.
 - **Known failures:** some of upstream's tests assume Linux. `scripts/fork/windows-known-failures.json`
   lists them by file, test name and reason. A listed failure passes; any other failure, an error
   outside a test and a run that breaks off fail the job. The job prints the list's length and names
@@ -190,21 +201,329 @@ part of it. Lint and upstream's `doctor` and SDK checks of the package run on Li
   programs is slower there.
 - **A run by hand** tests a branch's newest commit, but GitHub doesn't show it on the pull request or
   count it for a required check.
-- **The packed program:** `scripts/fork/smoke-package.mjs` packs `apps/cli`, installs it into a temp
-  folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
+- **The packed program:** `scripts/fork/smoke-package.mjs` installs the package that `pack-cli.mjs`
+  makes into a temp folder, starts it with a temp home on a free port, waits until `/api/health` answers and the server
   is connected to its runner, stops it and checks that no process is left. It takes the package's
   and the command's name from the package.
 - **Strangers' pull requests** get no secret: the trigger is `pull_request`, the permissions are
   read-only and the checkout keeps no credentials.
 - **Branch:** `ci/fork-checks` (issue #1).
-- **Key files:** `.github/workflows/fork-ci.yml`; `run-tests.mjs` (the test run and its reporter),
-  `windows-known-failures.json` and `smoke-package.mjs` in `scripts/fork/`.
-- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure).
+- **Key files:** `fork-ci.yml` and `macos-retry.yml` in `.github/workflows/`; `run-tests.mjs` (the
+  test run and its reporter), `windows-known-failures.json` and `smoke-package.mjs` in
+  `scripts/fork/`.
+- **Tests:** `scripts/fork/run-tests.test.mjs` (what counts as a known failure) and
+  `scripts/fork/macos-retry.test.mjs` (when it asks for a machine again; not run on Windows).
 - **Check by hand:** `pnpm build && node scripts/fork/smoke-package.mjs`, and
   `node scripts/fork/run-tests.mjs` on Windows.
 
 **Footprint:** no upstream-owned file. The jobs use upstream's setup action
 (`.github/actions/setup`), so they follow its changes.
+
+### Key search byte by byte
+
+Before the guided setup commits or pushes, git looks for keys in the project's files, history and
+commit messages. It did so in the computer's character set, where a byte that is no UTF-8 can hide a
+key on the same line, mostly on macOS. The three searches now ask for `LC_ALL=C`, which `exec.ts`
+hands to git as `LC_CTYPE=C`.
+
+- **Key files:** `BYTES` in `apps/server/src/services/factory/setup-secrets.ts`.
+- **Tests:** `apps/server/test/factory-setup-keys.fork.test.ts`; on macOS upstream's
+  `factory-setup-files.test.ts` needs it too.
+- **At a sync:** when upstream searches byte by byte itself, take its side and drop this section, its
+  checker entry and `changes/setup-keys-other-encodings.md`.
+
+**Footprint:** `setup-secrets.ts`, a few lines.
+
+### Shared hook points
+
+VisualDen's features plug into upstream's busiest files through lists that the fork keeps. Each of
+these files has its call once; a new feature adds an entry to a list and edits none of them.
+
+| List | An entry is | The call stands in |
+|---|---|---|
+| `FORK_SERVICES` in `apps/server/src/services/container.fork.ts` | a service | `services/container.ts`, `server.ts` |
+| `FORK_ROUTES` in `apps/server/src/routes/api.fork.ts` | routes below `/api` | `routes/api.ts` |
+| `packages/contracts/src/index.fork.ts` | a file of schemas | `index.ts` |
+| `ForkSettings` in `packages/contracts/src/settings.fork.ts` | a part of the settings, under the key `fork` | `settings.ts` |
+| `framedPages`, `windowPages` in `apps/web/src/router.fork.tsx` | a page inside the app's frame, or one that fills the window | `router.tsx` |
+| `FORK_ROWS` in the same file | a page's row above Inbox | `sidebar.tsx`, `sidebar-rail.tsx` |
+| `FORK_TABS` in `apps/web/src/components/project/project-header.fork.tsx` | a project's tab before Settings; its page is in `framedPages` | `project-header.tsx` |
+| `FORK_CARDS` in `apps/web/src/routes/settings.fork.tsx` | a card at the end of a settings section | `routes/settings.tsx` |
+| `ForkClientApi` in `apps/web/src/lib/api/fork-api.fork.ts`, and `mock/fork-api.fork.ts` | a feature's server calls, `client.fork.<name>` | `client.ts`, `http-client.ts`, `mock/index.ts` |
+| `FORK_COMMANDS` in `apps/cli/src/commands.fork.ts` | a terminal command with its lines in the help | `apps/cli/src/commands.ts` |
+| `apps/server/src/index.fork.ts` | what the terminal may use of the fork's server code | the server's `index.ts` |
+
+These lists come with their first entry:
+
+| List | Upstream files with the call | Built by |
+|---|---|---|
+| Checks before a session starts | `sessions/launcher.ts`, `sessions/session-service.ts` | a later issue |
+| Extra text in the reviewer's brief, and in any other prompt | `factory/prompts.ts` | a later issue |
+| Extra merge checks | `factory-api.ts` (contracts), `factory/checks.ts`, `components/factory/meta.ts` | #65 |
+| Choice of provider and model | `factory/agent-choice.ts` | #101 |
+| Shape of a finding | none, `findings.fork.ts` in the contracts | #79 |
+
+- **A new list,** for another busy file: one call there, and beside it a file `<name>.fork.ts` that
+  holds only entries. In a long function of upstream the call takes the place of a line, as
+  `<HomeRow>` does, so the function doesn't grow. Where a test needs another list, what reads it takes
+  it as an argument, with the real one as the default. The call gets an anchor that names the list, a line in `BUSY` and a
+  row above.
+- **A second edit** in one of these files needs a reason in the ledger that says why an entry can't do
+  it. "One line in `container.ts`" in an issue means one entry.
+- **An entry that fails** is named in the log, its feature shows "not available" and everything else
+  goes on. In the web app the log is the browser's console, and a sidebar row comes back after a
+  reload. A server started by the `visualden` command shows its log only with `CODEDEN_DEBUG=1`. A check
+  that protects something is the exception: when it fails, it holds the work.
+- **Services** start after upstream's and stop before them, in reverse, with the database open. One
+  that uses another stands after it. The routes of one that couldn't be made or started answer 503
+  with its name. What a running service does by itself (a timer, a listener) has to catch its own
+  errors, and closing the server waits for `stop` without a limit. An upstream service that asks the
+  fork gets `fork: () => services.fork` in `createServices`, one line for each.
+- **Routes** stand before upstream's. A test refuses an address that upstream or another entry uses,
+  whatever its parameters are called. A word in the place of upstream's parameter counts as used too,
+  unless upstream makes its values itself (`MADE_ID` in the test). From a pattern on, as in
+  `:id{[0-9]+}`, an address counts as taking everything. When upstream takes an address at a sync,
+  rename the fork's.
+- **Settings:** every field has a default, and a value that was once saved stays valid, because one
+  bad value makes upstream reset the whole `settings.json`. `settings.fork.ts` imports nothing from
+  `settings.ts`.
+- **Pages** are loaded with `lazyPage` and have `...namedPage("<name>")`. The lists are part of the
+  app's first download, so they import nothing heavy. On a phone the menu's button is in upstream's
+  `PageHeader` and `ProjectHeader`: a page needs one of them.
+- **Links are type checked:** `router.tsx` calls `_addFileChildren`, because with upstream's
+  `addChildren` a link to any address passes. An upstream release can therefore bring a wrong link that
+  only fails here: correct it in the sync.
+- **At a sync:** put the calls back, then run `pnpm typecheck` and the tests below.
+- **Branch:** `feat/hook-points` (issue #3).
+- **Key files,** besides the lists: `services/fork-services.fork.ts` and `routes/fork-routes.fork.ts` in
+  `apps/server/src/`; `components/common/fork-entry.fork.tsx`,
+  `components/shell/sidebar/sidebar-rows.fork.tsx`, `components/project/project-tabs.fork.tsx` and
+  `routes/settings-cards.fork.tsx` in `apps/web/src/`.
+- **Tests:** `fork-services.fork.test.ts`, `fork-addresses.fork.test.ts` and
+  `settings-fork-key.fork.test.ts` in `apps/server/test/`; `settings-fork-key.fork.test.ts` in
+  `packages/contracts/test/`; `hook-points.fork.test.tsx` and `hook-calls.fork.test.tsx` in
+  `apps/web/test/`.
+- **Check by hand:** put an entry whose `create` throws into `container.fork.ts` and run `pnpm dev`: the
+  log names it and the app works.
+
+**Footprint:** five lines in `container.ts`, three of them in place of upstream's; two in `server.ts`,
+one of them so; two in `api.ts` and the contracts' `settings.ts`, one in their `index.ts`. In the web
+app five in `router.tsx`, two of them in place of upstream's, and three in `project-header.tsx`,
+`sidebar.tsx` and `sidebar-rail.tsx`, in the sidebars two of them so. Two in `settings.tsx`, one of
+them so, and in `client.ts`. In `http-client.ts` and `mock/index.ts` two of ta1kun's lines changed:
+`httpForkApi` and `mockForkApi` bring the Gitea calls along. Two in the terminal's `commands.ts`, one
+of them so, and one in the server's `index.ts`.
+
+### Own identity beside CodeDen
+
+VisualDen and the official CodeDen can be installed and run on one computer. Everything the two
+store or register has a name of its own, and all names come from one file.
+
+| | VisualDen | CodeDen |
+|---|---|---|
+| Data folder, clones | `~/.visualden`, `~/visualden-projects` | `~/.codeden`, `~/codeden-projects` |
+| Port, links, command | 4417, `visualden://`, `visualden` | 4317, `codeden://`, `codeden` |
+| App id | `com.kingpeti.visualden` | `dev.codeden.app` |
+| Keychain service, Docker names | `visualden` | `codeden` |
+
+Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.visualden`,
+`visualden stop` and 4417.
+
+- **Kept as upstream has them,** so that projects and sessions stay compatible: `.codeden/` in a
+  repository, `codeden/...` branches, `CODEDEN_*` variables, the MCP server `codeden`, the labels,
+  the name in `/api/health`, `codeden.db`, Docker labels and what is inside the container. Comments in
+  upstream's files stay too, also where they name an old value: each would be one more changed line.
+- **Names in texts:** window, menus, tray, terminal, sign-in and start pages say VisualDen. Other
+  sentences in the app, upstream's documents and the agents' prompts still say CodeDen, and so do the
+  texts about updates (#8). The desktop app's menus and the terminal's help swap the name as a whole,
+  so new entries of upstream's follow.
+- **Updates:** upstream's updater would install the official CodeDen over VisualDen. Until #8 the
+  server and `visualden update` refuse, and the desktop app looks in VisualDen's repository. Upstream's
+  updater runs unchanged only when `CODEDEN_UPDATE_REGISTRY` names a registry on this computer, as
+  the tests do. "What's new" shows CodeDen's notes of the version that this one is based on.
+- **The launcher** never loads a version whose package has another name than its own: an official
+  CodeDen puts its updates into its data folder, which `--home` can name. It says so when that version
+  is newer, because the database may be too. So packages are made by `pack-cli.mjs` only: plain
+  `npm pack` in `apps/cli` makes one called `codeden`.
+- **The npm name `visualden`** isn't registered. No text may say `npx visualden`, and nothing may ask
+  npm for it.
+- **Agents** ask at every level before a command or a file tool of theirs touches either default data
+  folder. Upstream's rules know only the session's own folder; `other-homes.fork.ts` asks them about
+  the other one too.
+- **Installers** are refused in a checkout of another repository; an unpacked build only warns.
+- **The mark** is drawn from the module. `index.html` and `favicon.svg` hold copies; after a change
+  run `pnpm --filter @codeden/desktop icons` and `pnpm --filter @codeden/web icons`. One world of the
+  Den still builds CodeDen's mark as a piece of work.
+- **The first start** prints one line when only CodeDen's folder exists, and one when the folder comes
+  from `CODEDEN_HOME`, in the terminal and in `doctor`. The desktop app prints none.
+- **Cloud boxes** still install the official runner from npm (#8). `check-mac-signature.sh` still
+  looks for `CodeDen.app` (#9).
+- **At a sync:** `identity.test.mjs` names the places where an upstream value (port, folder, id,
+  command and so on) came back, and the name CodeDen in the files that it lists. Read it from the
+  module there. A new name in upstream's `electron-builder.config.mjs` fails the desktop
+  app's test: set it in `electron-builder.fork.mjs`.
+- **Branch:** `feat/own-identity` (issue #4).
+- **Key files:** `packages/contracts/src/identity.fork.ts`; `electron-builder.fork.mjs` and
+  `src/main/own-text.fork.ts` in `apps/desktop/`; `launcher.fork.ts`, `args.fork.ts`,
+  `old-home.fork.ts` and `update-command.fork.ts` in `apps/cli/src/`;
+  `services/updates/own-updates.fork.ts` in `apps/server/src/`; `other-homes.fork.ts` in
+  `packages/providers/src/policy/`; `scripts/fork/pack-cli.mjs`.
+- **Tests:** `scripts/fork/identity.test.mjs`, `scripts/fork/pack-cli.test.mjs`,
+  `packages/providers/test/other-homes.fork.test.ts`, and `identity.fork.test.ts` in the `test/`
+  folders of the contracts, server, command line and desktop app.
+- **Check by hand:** `node apps/cli/dist/cli.js --help` names `~/.visualden` and 4417; put `4317` back
+  into `apps/cli/src/args.ts` and run `pnpm vitest run scripts/fork/identity.test.mjs`: it names the
+  file.
+- **From harperaa/codeharden** (branch `harden`): the module's idea and set of values, the line at the
+  first start and the scan for upstream's values.
+
+**Footprint:** one to three lines each in most files, listed in the ledger with "(#4)". Several in
+`network-command.ts`, `commands.ts` and the sign-in pages, because each line there is a text.
+
+### Database backups
+
+VisualDen copies `codeden.db` before an upgrade changes it and once a day, checks every copy, and
+starts from one only after the owner's yes. The copies are in `backups/database/` in the data folder.
+
+- **Kept:** the last 3 from before an upgrade, 7 daily ones and 3 made by hand (`KEEP`). One dated
+  more than a day ahead of the clock counts as the oldest.
+- **The start** (`safe-start.fork.ts`) looks at the file before upstream opens it. Damaged, or missing
+  with copies there: it stops and offers the newest good copy. Changed by a newer version: refused.
+  Held by another program, the database or the newest copy: tried 5 times, then refused, never taken
+  for damaged. The copy before a migration fails: no migration.
+- **A first start deletes nothing.** SQLite would delete a `-wal` beside a missing or empty database,
+  and it can have the newest rows of one that somebody moved. It becomes
+  `codeden.db.damaged-<time>-wal`, the `-shm` and `-journal` likewise.
+- **The full check** of the live file runs only when the copy before an upgrade fails for damage or a
+  disk error, or when the last start or run didn't end well: when `server.json` or
+  `codeden.db.starting` is still there. The second one is written just before the
+  database is opened and deleted once the services run. So damage that only the open finds shows
+  SQLite's error at the first start, and the next one offers the copy.
+- **A copy is good** when SQLite's `quick_check` passes and it has the same migrations as its source.
+  The check alone is not enough: a copy that was cut off opens empty and passes.
+- **Copies are made** through a read-only connection with an open read transaction. Through the
+  server's own connection `backup()` holds up the server, without the transaction every write starts
+  it over.
+- **Upgrades that fail in a row** make one copy while the data stays the same. Its file time is that
+  of the database, so the next try sees that nothing has changed and takes the same one, if it still
+  passes the check.
+- **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
+  counts as stopped only when its pid is free or belongs to another program that started later),
+  turn the switches in `settings.json` off and set the old file aside as
+  `codeden.db.damaged-<time>`. The copy carries a mark (`PRAGMA user_version`), and a start that
+  finds it cleans up (`restored-cleanup.fork.ts`) before any service exists: factories, automatic
+  merging, automations and messages to sessions about their pull requests are off, sessions at work
+  stopped, queued messages and wake-ups dropped and the runner's event number taken over. Every step
+  can be repeated; the mark goes last.
+- **After it,** a session that was queued starts with its request at the next message, and a worktree
+  made or removed after the copy is taken as the disk has it. A tab that was open loads everything
+  again: the event numbers go on from the time of the restore in microseconds, so none comes twice,
+  and in `hub.ts` `subscribe` answers the gap with a resync, `watch` a number that is not in the log
+  (`isLostCursor`). A session that the tab left 5 to 10 minutes before can still show what the copy
+  doesn't have, until the page is loaded again.
+- **GitHub after a restore:** the sync goes on from where the copy stopped, 100 changes per look and
+  without a pause, and stores them in one silent event each time, like a first import
+  (`catch-up.fork.ts`). From the look that finds the end on, changes are news again. The page of an
+  issue or a pull request can read it before the sync does, so it is silent there too.
+- **A look that fails halfway** starts again from the same place, for every project and not only after
+  a restore. Upstream's goes on after it and misses what it had listed. After five in a row this one
+  goes on too, so that one pull request that can't be read doesn't stop the sync.
+- **The first read of a project from GitHub** wakes no project manager for a pull request that one of
+  its sessions opened before (`imported-pr.fork.ts`), and no more does the catching up after a
+  restore. The notice waits for the next turn.
+- **Not in the copies:** settings, runner folder, worktrees, boxes and repositories.
+- **After a restore, by hand:** agents in containers and boxes are not stopped, and when one ends
+  its turn, the project manager that started it takes a turn too. So it does for what is new on
+  GitHub from then on: upstream has no switch for that. An issue whose pull request was opened after
+  the copy is built again once the factories are on. A project that moved to GitHub after the copy
+  creates its open items there again. A project without GitHub uses the numbers of later changes
+  again, while their branches stay. A session whose worktree was made again and removed again after
+  the copy takes no message ("The saved branch has moved").
+- **An older VisualDen, or CodeDen,** doesn't know the mark: it goes on with the sessions of the copy.
+  The switches hold there too, and the clean-up runs when this version comes back.
+- **The desktop app** asks in a window, but brings no `visualden` command. The texts about a newer
+  database, a failed upgrade and a damaged daily copy, and the card in the settings, name one, which
+  doesn't help its users before #8.
+- **Never** open `codeden.db` with `node:fs` while the process has it open in SQLite: on Linux and
+  macOS that drops SQLite's locks.
+- **At a sync:** a new service of upstream's that starts work by itself needs a step in
+  `settleRestored`. The comments there name the others.
+- **Hooks for later:** #6's database goes into `makeCopy` and `restoreCopy`; #15 calls
+  `backUp("upgrade")` of the service.
+- **Branch:** `feat/database-backups` (issue #5).
+- **Key files:** `backup.fork.ts`, `restore.fork.ts`, `safe-start.fork.ts` and
+  `restored-cleanup.fork.ts` in `apps/server/src/db/`; `services/database-backups.fork.ts`,
+  `catch-up.fork.ts` and `imported-pr.fork.ts` in `services/github/`; `realtime/lost-cursor.fork.ts`
+  and `routes/database-backups.fork.ts` beside them;
+  `backup-command.fork.ts` in `apps/cli/src/`; `left-over.fork.ts` in `apps/runner/src/`;
+  `server-process.fork.ts` in `apps/desktop/src/main/`; `backup-card.fork.tsx` in
+  `apps/web/src/components/settings/`; `backup.fork.ts` in the contracts.
+- **Tests:** `database-start`, `database-copies`, `restored-cleanup`, `database-restore-runner`,
+  `database-backups`, `github-catch-up` and `imported-pr` (`.fork.test.ts`) in `apps/server/test/`;
+  `left-over.fork.test.ts`, `backup-command.fork.test.ts`,
+  `server-process.fork.test.ts` and `backup-card.fork.test.tsx` in the `test/` folders of the runner,
+  the command line, the desktop app and the web app.
+- **Check by hand:** start with a temp `--home` and `--port 0`, run `backup now`, stop, overwrite
+  `codeden.db` with random bytes and start again: it names the copy and the command.
+- **From other forks,** no code: the rules of a restore from kingpeti/VisualFactory (`stateFile.ts`,
+  `restartRecovery.ts`), the free-space check's idea from harperaa/codeharden (`copy-db.ts`).
+
+**Footprint:** two lines in `server.ts`, one of them in place of upstream's; two in `commands.ts`,
+one of them so; one in the `index.ts` of the server and of the runner; two in `hub.ts`, one of them
+so; four in the sync's `sync.ts`, one of them so; two each in `pull-requests.ts` and `issues.ts`;
+and in place of a line that was there, one in the desktop app's `connection.ts` and two of ta1kun's
+in `orchestration-service.ts`.
+
+### A locked file never counts as empty
+
+On Windows a virus scan, a backup or an indexer can hold a file for a moment. A settings or spending
+file that is locked like that is now read again instead of being taken for empty, and a save whose
+final rename hits the lock is tried again.
+
+- **The retries:** `retryTransientFs` tries again on EBUSY, EPERM, EACCES, ENFILE and EMFILE after
+  about 10, 30, 90 and 250 ms, up to 50% more at random, so about half a second in all. Any other
+  error is thrown at once. The wait blocks, because the callers are synchronous.
+- **Reading:** only a missing file means "nothing saved yet". A file that stays locked throws
+  `UnreadableFileError`, which names the file and the error code and never quotes the contents.
+  `readJsonFile` and `loadUserJsonFile` keep their signatures: every caller gets the error, also the
+  last restore's note and the runner lock (so `findOrStartRunner`, the restore's `endRunner`, `stop`
+  and `doctor` name it). Three readers take it for "not there yet" (`orWhileLocked`): the loop in
+  `launcher.ts` that waits for a new runner's lock asks again 100 ms later, and an error would leave
+  the runner it just started behind; the update pointer (`app/current.json`) counts as none, as in
+  the `codeden` launcher, so the server still starts, while `pruneInstalled` deletes no version
+  until it can tell which one is pinned; the last update's result waits for the next start. The
+  error carries the file's code, so `whenFree` of "Database backups" waits for it like for any held
+  file. A file of `loadUserJsonFile` that can be read but isn't valid is still copied aside and
+  replaced by defaults with a notice; a damaged ledger counts as unreadable (below).
+- **The spending ledger** (`runner-usage.json`): while it can't be read, `RunnerLimits` writes
+  nothing and no paid runner (`upstash-box`) starts; the 503 names the file. Each runner check,
+  record and cost sample tries to read it again. A ledger that isn't JSON or doesn't pass its schema
+  counts the same and is left as it is, with a 503 that says so: upstream took one that wasn't JSON
+  for empty, which started the month's spending from zero, and didn't start with one that failed
+  the schema. Runners that start or stop meanwhile are kept with their time and recorded once it
+  can be read, all of them even when a write fails, so a stopped runner doesn't go on counting.
+  Cost samples of that time are skipped; the next one catches up, because they are high-water
+  marks.
+- **Not changed:** while the ledger can't be read, `paused()` and `usage()` see no entries and a
+  Docker check counts every kept runner as running, as before #31. Each check and record waits out
+  the retries again, about half a second on the server's thread.
+- **Saving:** when the rename fails for good, the temporary file is removed and the old file stays
+  whole. If the temporary file is held too, it stays, and the rename's error is the one thrown.
+- **Branch:** `fix/locked-files` (issue #31). #44 uses the same helper for the runner's journal and
+  lock file.
+- **Key files:** `packages/providers/src/util/retry-fs.fork.ts`; `json-file.fork.ts` and
+  `execution/ledger-file.fork.ts` in `apps/server/src/`.
+- **Tests:** `apps/server/test/locked-files.fork.test.ts`, with a `node:fs` that holds files for a
+  while or for good.
+- **Check by hand:** in `retry-fs.fork.ts` let it retry never (`attempt >= 0`) and run the test: the
+  lock of 200 ms fails.
+- **From MylesThePro1/codeden:** `retryTransientFs` in `apps/runner/src/journal.ts` (commit
+  1767718f0), taken over by hand.
+
+**Footprint:** `json-file.ts`, `user-json-file.ts` and the updater's `app-dir.ts` and
+`last-result.ts` a few lines each, `limits.ts` about thirty-five (its `record` saves through
+`save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
+providers' `index.ts`.
 
 ---
 

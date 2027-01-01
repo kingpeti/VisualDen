@@ -10,6 +10,7 @@ import {
   touchesCodedenCredentials,
   touchesCodedenHome,
 } from "./codeden-home";
+import { reachesOtherHome } from "./other-homes.fork";
 import { isInside, type PathContext, pathApi, samePath } from "./paths";
 import {
   parseSearch,
@@ -210,7 +211,7 @@ function walkReaches(walk: Walk, ctx: PathContext): string | undefined {
       }
     }
   }
-  return undefined;
+  return reachesOtherHome(walk, ctx, walkReaches);
 }
 
 /**
@@ -227,7 +228,7 @@ function walkReachesHome(walk: Walk, ctx: PathContext): string | undefined {
       if (walk.recursive && holds(resolvePattern(alt, ctx), home, true, ctx)) return root;
     }
   }
-  return undefined;
+  return reachesOtherHome(walk, ctx, walkReachesHome);
 }
 
 /**

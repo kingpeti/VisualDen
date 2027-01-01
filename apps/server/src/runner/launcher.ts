@@ -3,6 +3,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readSync, statSync } from "
 import { join, resolve } from "node:path";
 import type { RunnerLock } from "@codeden/contracts";
 import { ownNodeEnv } from "@codeden/providers";
+import { orWhileLocked } from "../json-file.fork";
 import { isProcessAlive, readLiveRunnerLock } from "./lock";
 
 /** How to start the runner process. */
@@ -159,7 +160,7 @@ export async function startRunnerProcess(opts: {
   for (;;) {
     await new Promise((r) => setTimeout(r, 100));
     opts.signal?.throwIfAborted();
-    const lock = readLiveRunnerLock(opts.lockFile);
+    const lock = orWhileLocked(() => readLiveRunnerLock(opts.lockFile));
     if (lock && isFreshLock(lock, pid, opts.stale)) return lock;
     const exited = pid === undefined || exitCode !== undefined || !isProcessAlive(pid);
     if (exited) {

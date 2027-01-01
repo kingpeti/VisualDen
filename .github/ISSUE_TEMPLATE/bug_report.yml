@@ -78,7 +78,7 @@ body:
     attributes:
       label: How do you run CodeDen?
       options:
-        - npx codeden / npm install
+        - From source (`node apps/cli/dist/cli.js`)
         - Desktop app
         - Source checkout (pnpm dev)
     validations:
@@ -99,7 +99,7 @@ body:
   - type: textarea
     id: environment
     attributes:
-      label: "`codeden doctor` output"
+      label: "`doctor` output"
       description: |
         Run `node apps/cli/dist/cli.js doctor --home <your data folder>` and paste what it prints. It shows the CodeDen, Node and git versions and the state of each agent provider.
         In the desktop app, give the version from **Settings > About** instead.
@@ -113,9 +113,9 @@ body:
       label: Logs
       description: |
         Paste the relevant lines. Where to look:
-        - Runner output: the end of `~/.codeden/logs/runner.log`
-        - Server log lines: run with `CODEDEN_DEBUG=1 codeden` to print them in the terminal
-        - Desktop app: `~/.codeden/logs/desktop-server.log`
+        - Runner output: the end of `logs/runner.log` in your data folder (`~/.visualden`; with `pnpm dev` it is `.codeden-dev` in the checkout)
+        - Server log lines: start it with `CODEDEN_DEBUG=1` in the environment to print them in the terminal
+        - Desktop app: `logs/desktop-server.log` in the same folder
         - UI problems: the browser's developer console
 
         **Check for anything private first. Do NOT paste tokens, API keys, or the install token from your CodeDen URL.**

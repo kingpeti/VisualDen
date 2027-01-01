@@ -6,14 +6,30 @@
 //
 // One entry per feature section of FORK.md, same name. Each anchor is a file and a string that
 // must be in it: the feature's own module, and the hook that wires it into an upstream file
-// (the part a sync loses first). Prints OK/MISSING per feature; exits 1 if any is missing.
+// (the part a sync loses first). The call of a list also names the list's file. Prints OK/MISSING
+// per feature; exits 1 if any is missing.
 // When a sync moves a file, update the anchor and FORK.md in the same pull request.
 
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** @type {{ name: string, anchors: [file: string, text: string][] }[]} */
+/** The lists behind the shared hook points. */
+const LISTS = {
+  services: "apps/server/src/services/container.fork.ts",
+  routes: "apps/server/src/routes/api.fork.ts",
+  schemas: "packages/contracts/src/index.fork.ts",
+  settings: "packages/contracts/src/settings.fork.ts",
+  pages: "apps/web/src/router.fork.tsx",
+  tabs: "apps/web/src/components/project/project-header.fork.tsx",
+  cards: "apps/web/src/routes/settings.fork.tsx",
+  client: "apps/web/src/lib/api/fork-api.fork.ts",
+  mock: "apps/web/src/lib/api/mock/fork-api.fork.ts",
+  commands: "apps/cli/src/commands.fork.ts",
+  server: "apps/server/src/index.fork.ts",
+};
+
+/** @type {{ name: string, anchors: [file: string, text: string, list?: string][] }[]} */
 export const FEATURES = [
   // VisualDen's own features. Those of ta1kun's fork follow.
   {
@@ -36,9 +52,166 @@ export const FEATURES = [
       [".github/workflows/fork-ci.yml", "runs-on: macos-latest"],
       [".github/workflows/fork-ci.yml", "node scripts/fork/run-tests.mjs"],
       [".github/workflows/fork-ci.yml", "node scripts/fork/smoke-package.mjs"],
+      [".github/workflows/macos-retry.yml", "gh run rerun --job"],
       ["scripts/fork/run-tests.mjs", "windows-known-failures.json"],
       ["scripts/fork/smoke-package.mjs", "/api/health"],
       ["scripts/fork/windows-known-failures.json", "["],
+    ],
+  },
+  {
+    name: "Key search byte by byte",
+    anchors: [
+      ["apps/server/src/services/factory/setup-secrets.ts", '{ env: { LC_ALL: "C" } }'],
+      ["apps/server/src/services/factory/setup-secrets.ts", "...BYTES,"],
+      ["apps/server/src/services/factory/setup-secrets.ts", "commit], BYTES)"],
+      ["apps/server/src/services/factory/setup-secrets.ts", "messages, BYTES)"],
+    ],
+  },
+  {
+    name: "Shared hook points",
+    anchors: [
+      ["apps/server/src/services/container.ts", "= withForkServices(opts.log, {", LISTS.services],
+      [
+        "apps/server/src/services/container.ts",
+        "return services.fork.create(services)",
+        LISTS.services,
+      ],
+      [
+        "apps/server/src/server.ts",
+        "services.fork.startAfter(services.updates, hub)",
+        LISTS.services,
+      ],
+      ["apps/server/src/server.ts", "await services.fork.stop()", LISTS.services],
+      ["apps/server/src/routes/api.ts", "forkRoutes(s, ctx.log)", LISTS.routes],
+      ["packages/contracts/src/index.ts", 'export * from "./index.fork"', LISTS.schemas],
+      ["packages/contracts/src/settings.ts", "fork: ForkSettings.prefault({})", LISTS.settings],
+      ["apps/web/src/router.tsx", "rootRoute._addFileChildren([", LISTS.pages],
+      ["apps/web/src/router.tsx", "...windowPages(rootRoute)", LISTS.pages],
+      ["apps/web/src/router.tsx", "shell._addFileChildren([", LISTS.pages],
+      ["apps/web/src/router.tsx", "...framedPages(shell)", LISTS.pages],
+      ["apps/web/src/components/shell/sidebar/sidebar.tsx", "<HomeRow ", LISTS.pages],
+      ["apps/web/src/components/shell/sidebar/sidebar-rail.tsx", "<HomeRailItem ", LISTS.pages],
+      ["apps/web/src/components/project/project-header.tsx", '| "fork"', LISTS.tabs],
+      ["apps/web/src/components/project/project-header.tsx", "<ForkTabs ", LISTS.tabs],
+      ["apps/web/src/routes/settings.tsx", "{withForkCards(active)}", LISTS.cards],
+      ["apps/web/src/lib/api/client.ts", "readonly fork: ForkClientApi", LISTS.client],
+      ["apps/web/src/lib/api/http-client.ts", "...httpForkApi(http)", LISTS.client],
+      ["apps/web/src/lib/api/mock/index.ts", "...mockForkApi(world)", LISTS.mock],
+      ["apps/cli/src/commands.ts", "return forkCommand(positionals, home", LISTS.commands],
+      ["apps/server/src/index.ts", 'export * from "./index.fork"', LISTS.server],
+      [LISTS.services, "export const FORK_SERVICES"],
+      [LISTS.routes, "export const FORK_ROUTES"],
+      [LISTS.schemas, 'export * from "./settings.fork"'],
+      [LISTS.settings, "export const ForkSettings"],
+      [LISTS.pages, "export const FORK_ROWS"],
+      [LISTS.tabs, "export const FORK_TABS"],
+      [LISTS.cards, "export const FORK_CARDS"],
+      [LISTS.client, "export function httpForkApi"],
+      [LISTS.mock, "export function mockForkApi"],
+      [LISTS.commands, "export const FORK_COMMANDS"],
+    ],
+  },
+  {
+    name: "Own identity beside CodeDen",
+    anchors: [
+      ["packages/contracts/src/identity.fork.ts", 'APP_ID = "com.kingpeti.visualden"'],
+      ["packages/contracts/package.json", '"./identity": "./src/identity.fork.ts"'],
+      ["packages/contracts/src/desktop.ts", "DEEP_LINK_SCHEME = SLUG"],
+      ["apps/server/src/paths.ts", "join(homedir(), DATA_FOLDER)"],
+      ["apps/server/src/services/secrets.ts", "service = SLUG"],
+      ["apps/server/src/services/container.ts", "ownUpdates(createUpdates(opts))"],
+      ["apps/server/src/services/container.ts", "join(userHome, CLONE_FOLDER)"],
+      ["apps/server/src/execution/docker/args.ts", "{SLUG}-runner:"],
+      [
+        "packages/providers/src/policy/codeden-home.ts",
+        "known = touchesOtherHome(target, ctx, touchesCodedenCredentials)",
+      ],
+      ["packages/providers/src/policy/codeden-home.ts", "ctx, touchesCodedenHome)"],
+      [
+        "packages/providers/src/policy/codeden-search.ts",
+        "reachesOtherHome(walk, ctx, walkReaches)",
+      ],
+      ["packages/providers/src/policy/codeden-search.ts", "ctx, walkReachesHome)"],
+      ["apps/cli/src/launcher.ts", "staysHere(entry, input.selfEntry"],
+      ["apps/cli/src/launcher.ts", "join(homedir(), DATA_FOLDER)"],
+      ["apps/cli/src/main.ts", "showHomeHint(args)"],
+      ["apps/cli/src/update-command.ts", "updateRefusal(opts.launch.source)"],
+      ["apps/desktop/scripts/package.mjs", "../electron-builder.fork.mjs"],
+      ["apps/desktop/src/main/main.ts", "setAppUserModelId(APP_ID)"],
+      ["apps/desktop/src/main/args.ts", "join(home, DATA_FOLDER)"],
+      ["apps/desktop/src/main/menu.ts", "ownLabels(template)"],
+      ["apps/desktop/src/main/tray.ts", "ownLabels(items)"],
+      ["apps/desktop/src/main/tray.ts", "ownText(this.view.tooltip)"],
+      ["apps/desktop/src/main/window.ts", "title: PRODUCT_NAME"],
+      ["apps/desktop/src/main/window.ts", "ownText(bootPage("],
+      ["apps/desktop/src/main/window.ts", "ownText(page)"],
+      ["apps/desktop/src/main/desktop-app.ts", "{PRODUCT_NAME} could not start its server"],
+      ["apps/cli/src/cli.ts", "{SLUG}: "],
+      ["apps/server/src/security.ts", "{PRODUCT_NAME} is locked"],
+      ["apps/web/src/components/shell/logo.tsx", "MARK_PATH"],
+      ["scripts/fork/smoke-package.mjs", "pack-cli.mjs"],
+      ["scripts/fork/identity.test.mjs", "const UPSTREAM"],
+    ],
+  },
+  {
+    name: "Database backups",
+    anchors: [
+      ["apps/server/src/server.ts", "await openSafely(openDatabase, paths"],
+      ["apps/server/src/db/safe-start.fork.ts", "await settleRestored("],
+      ["apps/server/src/db/backup.fork.ts", "quick_check"],
+      ["apps/server/src/db/restore.fork.ts", "killSwitch: true"],
+      ["apps/server/src/db/restored-cleanup.fork.ts", "stopEverything(settings)"],
+      ["apps/server/src/realtime/hub.ts", "isLostCursor(this.store, fromSeq)"],
+      [
+        "apps/server/src/services/github/sync.ts",
+        "silencePoll(this.deps.store, { projectId, state, events, listed })",
+      ],
+      ["apps/server/src/services/github/sync.ts", "repeatPoll(this.deps.store"],
+      ["apps/server/src/services/github/pull-requests.ts", "silenceRead(deps.store, next, events)"],
+      ["apps/server/src/services/github/issues.ts", "silenceRead(deps.store, next, events)"],
+      [
+        "apps/server/src/services/orchestration/orchestration-service.ts",
+        "isNoNews(this.deps.db, pr, s, at)",
+      ],
+      ["apps/desktop/src/main/connection.ts", 'from "./server-process.fork"'],
+      [LISTS.server, "restoreCopy"],
+      [LISTS.services, "DATABASE_BACKUPS"],
+      [LISTS.routes, "databaseBackupRoutes"],
+      [LISTS.commands, 'name: "backup"'],
+      [LISTS.cards, "BackupCard"],
+    ],
+  },
+  {
+    name: "A locked file never counts as empty",
+    anchors: [
+      ["packages/providers/src/util/retry-fs.fork.ts", "export function retryTransientFs"],
+      ["packages/providers/src/index.ts", 'from "./util/retry-fs.fork"'],
+      ["apps/server/src/json-file.fork.ts", "export class UnreadableFileError"],
+      ["apps/server/src/json-file.ts", "const text = readTextFile(file);"],
+      ["apps/server/src/json-file.ts", "renameOver(tmp, file);"],
+      ["apps/server/src/user-json-file.ts", "const text = readTextFile(file);"],
+      ["apps/server/src/execution/ledger-file.fork.ts", '"runner_usage_unreadable"'],
+      ["apps/server/src/execution/limits.ts", 'new LedgerFile(join(home, "runner-usage.json"))'],
+      ["apps/server/src/execution/limits.ts", "this.readAgain(kind);"],
+      [
+        "apps/server/src/execution/limits.ts",
+        "if (this.holds([id, backend, running, now])) return;",
+      ],
+      ["apps/server/src/execution/limits.ts", "this.reload();\n    this.ledger?.refusePaid(kind);"],
+      [
+        "apps/server/src/execution/limits.ts",
+        "observe(records: RunnerRecord[], items: SandboxSummary[]) {\n    this.reload();",
+      ],
+      [
+        "apps/server/src/runner/launcher.ts",
+        "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",
+      ],
+      ["apps/server/src/services/updates/app-dir.ts", "orWhileLocked(() => pinned(home))"],
+      ["apps/server/src/services/updates/app-dir.ts", "pointer = pinned(home);"],
+      [
+        "apps/server/src/services/updates/last-result.ts",
+        "orWhileLocked(() => readJsonFile(file))",
+      ],
     ],
   },
   // From ta1kun's fork.
@@ -392,15 +565,16 @@ export const FEATURES = [
 export function checkFeatures(root) {
   return FEATURES.map(({ name, anchors }) => {
     const missing = [];
-    for (const [file, text] of anchors) {
+    for (const [file, text, list] of anchors) {
+      const hint = list ? ` (the call of ${list})` : "";
       let source;
       try {
         source = readFileSync(join(root, file), "utf8");
       } catch {
-        missing.push(`${file}: file missing`);
+        missing.push(`${file}: file missing${hint}`);
         continue;
       }
-      if (!source.includes(text)) missing.push(`${file}: no ${JSON.stringify(text)}`);
+      if (!source.includes(text)) missing.push(`${file}: no ${JSON.stringify(text)}${hint}`);
     }
     return { name, missing };
   });
@@ -413,8 +587,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`${missing.length ? "MISSING" : "OK     "} ${name}`);
     for (const line of missing) console.log(`        ${line}`);
   }
-  if (results.some((r) => r.missing.length)) {
+  if (results.some((result) => result.missing.length)) {
     console.log("\nA fork feature lost its anchor. See FORK.md: restore it, or update its anchor.");
-    process.exit(1);
+    // Not process.exit: on Linux a pipe takes stdout asynchronously, and exiting at once cut the
+    // list short once it grew past what the pipe took in one go.
+    process.exitCode = 1;
   }
 }

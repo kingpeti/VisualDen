@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { SLUG } from "@codeden/contracts/identity";
 import {
   decideLaunch,
   homeFromArgs,
@@ -73,7 +74,7 @@ async function run(): Promise<void> {
       warning = decision.warning;
     }
     globals[LAUNCH_KEY] = { ...info, warning };
-    if (warning) console.error(`codeden: ${warning}`);
+    if (warning) console.error(`${SLUG}: ${warning}`);
   }
 
   globals[VERSION_KEY] = selfVersion;

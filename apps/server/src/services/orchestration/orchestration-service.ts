@@ -21,7 +21,7 @@ import type { ArtifactService } from "../artifacts";
 import { isValidTimezone, machineTimezone } from "../automations/cron";
 import { isSettingUp } from "../den/setting-up";
 import { errorMessage } from "../errors";
-import { isOldNews } from "../github/pr-origin";
+import { isNoNews } from "../github/imported-pr.fork";
 import type { TrustedAuthors } from "../github/review-trust";
 import { GithubStore } from "../github/store";
 import type { InboxService } from "../inbox-service";
@@ -471,7 +471,7 @@ export class OrchestrationService {
                 s.projectId && s.pr
                   ? new GithubStore(this.deps.db).pr(s.projectId, s.pr.number)
                   : undefined;
-              return pr !== undefined && isOldNews(pr, s, at);
+              return pr !== undefined && isNoNews(this.deps.db, pr, s, at);
             },
           }),
           ...deriveGithubNotices(events, session, this.deps.trustedAuthors),

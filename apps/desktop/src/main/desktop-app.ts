@@ -5,6 +5,7 @@ import {
   deepLinkPath,
   parseDeepLink,
 } from "@codeden/contracts";
+import { BRANCH, PRODUCT_NAME, REPOSITORY } from "@codeden/contracts/identity";
 import { app, dialog, Menu, Notification, shell } from "electron";
 import { CHANNELS } from "../shared/channels";
 import { ActivityMonitor, type ServerStatus } from "./activity";
@@ -35,7 +36,7 @@ import { loadUpdater, waitForRunnerExit } from "./updates/updater";
 import { MainWindow } from "./window";
 import { windowShot } from "./window-shot";
 
-const DOCS_URL = "https://github.com/leonvanzyl/codeden/blob/main/docs/desktop.md";
+const DOCS_URL = `https://github.com/${REPOSITORY}/blob/${BRANCH}/docs/desktop.md`;
 /** Longest a quit may take (browser hand-off 15 s + server stop up to 30 s) before it's forced. */
 const QUIT_LIMIT_MS = 45_000;
 
@@ -195,8 +196,8 @@ export class DesktopApp {
       this.log(`app: no server: ${String(error)}`);
       await dialog.showMessageBox({
         type: "error",
-        title: "CodeDen could not start",
-        message: "CodeDen could not start its server.",
+        title: `${PRODUCT_NAME} could not start`,
+        message: `${PRODUCT_NAME} could not start its server.`,
         detail: `${error instanceof Error ? error.message : String(error)}\n\nSee ${homeFiles(this.args.home).logs}.`,
       });
       await this.window.showRecovery();
@@ -390,8 +391,8 @@ export class DesktopApp {
     }
     const { response } = await dialog.showMessageBox({
       type: "error",
-      title: "CodeDen",
-      message: "The CodeDen server stopped unexpectedly.",
+      title: PRODUCT_NAME,
+      message: `The ${PRODUCT_NAME} server stopped unexpectedly.`,
       detail: `Agents keep running in the runner. See ${homeFiles(this.args.home).logs}.`,
       buttons: ["Restart", "Quit"],
       defaultId: 0,

@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { isFactoryMode, messageFrom, type Session } from "@codeden/contracts";
+import { CLONE_FOLDER } from "@codeden/contracts/identity";
 import { createImageEngineRegistry, type ImageEngineRegistry } from "@codeden/providers";
 import type { Db } from "../db/client";
 import type { EventStore } from "../events/store";
@@ -31,6 +32,7 @@ import { TutorialStore } from "./factory/tutorial/store";
 import { TutorialService } from "./factory/tutorial/tutorial-service";
 import { FILE_RESET_NOTICES, reportFileReset } from "./file-reset-notice";
 import { ConfigFiles } from "./files/config-files";
+import { type ForkServices, withForkServices } from "./fork-services.fork";
 import { createGitBroker, type GitBroker } from "./git-broker";
 import { giteaWiring, projectForgeOf } from "./gitea/wiring";
 import { GithubService, type GithubServiceDeps } from "./github/github-service";
@@ -82,6 +84,7 @@ import { SetupService } from "./setup/setup-service";
 import { execLocate, type Locate } from "./setup/tool-lookup";
 import { CliUpdateService } from "./updates/cli-updates";
 import { DesktopUpdateService } from "./updates/desktop";
+import { ownUpdates } from "./updates/own-updates.fork";
 import { notesSources, updateRegistry } from "./updates/registry";
 import { type SelfUpdateHost, UpdateService, type Updates } from "./updates/service";
 import { UploadStore } from "./uploads";
@@ -158,6 +161,7 @@ export interface ServicesOptions {
 
 /** Every application service, wired together. Routes and the realtime hub use these. */
 export interface AppServices {
+  fork: ForkServices;
   db: Db;
   store: EventStore;
   settings: SettingsStore;
@@ -258,7 +262,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       oneShot: runnerOneShot(opts.runner),
     });
   const gitea = giteaWiring(exec);
-  const projectsDir = opts.projectsDir ?? join(userHome, "codeden-projects");
+  const projectsDir = opts.projectsDir ?? join(userHome, CLONE_FOLDER);
   const projects = new ProjectService({
     db: opts.db,
     store: opts.store,
@@ -628,7 +632,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     ...opts.unwatchedApprovals,
     log: opts.log,
   });
-  const services: AppServices = {
+  const services: AppServices = withForkServices(opts.log, {
     db: opts.db,
     store: opts.store,
     settings: opts.settings,
@@ -678,7 +682,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       settings: () => opts.settings.get(),
       log: opts.log,
     }),
-    updates: createUpdates(opts),
+    updates: ownUpdates(createUpdates(opts)),
     cliUpdates: new CliUpdateService({
       setup,
       exec,
@@ -781,9 +785,9 @@ export function createServices(opts: ServicesOptions): AppServices {
     tools: undefined as unknown as ToolRegistry,
     workspaceFs: (session) =>
       workspaceFsFor({ runner: opts.runner, runners, home: opts.paths.home }, session),
-  };
+  });
   services.tools = new ToolRegistry(allTools, services, opts.log);
-  return services;
+  return services.fork.create(services);
 }
 
 /** The built-in image engines, reading Gemini and OpenAI keys from the OS keychain. */

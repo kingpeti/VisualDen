@@ -1,4 +1,5 @@
 import { CODEDEN_VERSION } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindow,
@@ -43,6 +44,7 @@ import { platform } from "@/lib/platform";
 import { useSnapshot } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "./page-header";
+import { withForkCards } from "./settings-cards.fork";
 
 function About() {
   // The server's version (the web bundle's constant may be older after a relabelled build).
@@ -55,7 +57,7 @@ function About() {
           <Logo className="size-10 @[30rem]:size-12" />
           <div className="min-w-0">
             <div className="text-[15px] font-semibold">
-              CodeDen{" "}
+              {PRODUCT_NAME}{" "}
               <span className="font-mono text-xs font-normal text-muted-foreground">
                 v{version}
               </span>
@@ -87,7 +89,7 @@ interface Section {
 /** Grouped by what you came to change; phones show the same groups in the picker. */
 const GROUPS: { label: string; sections: Section[] }[] = [
   {
-    label: "CodeDen",
+    label: PRODUCT_NAME,
     sections: [
       { id: "general", label: "General", icon: Settings2, render: () => <GeneralSettings /> },
       {
@@ -245,7 +247,7 @@ export function SettingsPage({ section }: { section: string }) {
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
           <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
-            {active?.render()}
+            {withForkCards(active)}
           </div>
         </div>
       </div>

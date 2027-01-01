@@ -5,6 +5,7 @@
  */
 import { join } from "node:path";
 import { CODEDEN_VERSION } from "@codeden/contracts";
+import { PRODUCT_NAME } from "@codeden/contracts/identity";
 import {
   ensureHome,
   ensureInstallToken,
@@ -14,6 +15,7 @@ import {
 } from "@codeden/server";
 import { DEFAULT_PORT, HELP, type ParsedCli } from "./args";
 import { doctor } from "./doctor";
+import { forkCommand } from "./fork-commands.fork";
 import type { LaunchInfo } from "./launcher";
 import { networkCommand, passwordCommand } from "./network-command";
 import { openBrowser } from "./open-browser";
@@ -58,16 +60,15 @@ export async function runCommand(args: string[], parsed: ParsedCli): Promise<num
     const running = await findRunningServer(ensureHome(home).serverLock);
     if (running) {
       console.log(
-        `CodeDen ${running.health.version} on port ${running.port} · uptime ${Math.floor(running.health.uptimeSec)}s`,
+        `${PRODUCT_NAME} ${running.health.version} on port ${running.port} · uptime ${Math.floor(running.health.uptimeSec)}s`,
       );
       return 0;
     }
-    console.error("No healthy CodeDen server for this home.");
+    console.error(`No healthy ${PRODUCT_NAME} server for this home.`);
     return 1;
   }
   if (command && !service) {
-    console.error(`Unknown command "${command}".\n\n${HELP}`);
-    return 2;
+    return forkCommand(positionals, home, `Unknown command "${command}".\n\n${HELP}`);
   }
 
   const paths = ensureHome(home);
@@ -79,7 +80,7 @@ export async function runCommand(args: string[], parsed: ParsedCli): Promise<num
       return 1;
     }
     const url = `http://127.0.0.1:${running.port}/?token=${token}`;
-    console.log(`CodeDen is already running: ${url}`);
+    console.log(`${PRODUCT_NAME} is already running: ${url}`);
     if (!values["no-open"]) openBrowser(url);
     return 0;
   }
@@ -136,19 +137,19 @@ export async function runCommand(args: string[], parsed: ParsedCli): Promise<num
     });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EADDRINUSE") {
-      console.error(`Port ${port} is in use. Try: codeden --port ${port + 1}`);
+      console.error(`Port ${port} is in use. Try: ${launch.restartCommand} --port ${port + 1}`);
       return 1;
     }
     throw error;
   }
 
-  console.log(`CodeDen ${CODEDEN_VERSION} is running at ${server.url}`);
+  console.log(`${PRODUCT_NAME} ${CODEDEN_VERSION} is running at ${server.url}`);
   if (!service) console.log(`Open: ${server.launchUrl}`);
   if (server.network.enabled && server.network.store.loopbackOnly) {
     console.log("Network access is on, loopback only: reachable through the trusted proxy:");
     for (const origin of server.network.store.trustedOrigins) console.log(`  ${origin}`);
   } else if (server.network.enabled) {
-    console.log("Network access is on. Open CodeDen on your phone or tablet at:");
+    console.log(`Network access is on. Open ${PRODUCT_NAME} on your phone or tablet at:`);
     for (const a of server.network.addresses()) console.log(`  ${a.label.padEnd(16)} ${a.url}`);
   }
   console.log("Press Ctrl+C to stop the server (agents keep running in the runner).");

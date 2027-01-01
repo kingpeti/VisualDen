@@ -1,4 +1,5 @@
 /** @codeden/server public API. */
+export * from "./index.fork";
 export type { NetworkAccess } from "./network/access";
 export { isLoopbackAddress, listAddresses } from "./network/addresses";
 export { generatePassphrase } from "./network/password";
