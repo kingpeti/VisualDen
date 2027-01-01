@@ -1,0 +1,35 @@
+FORK.md
+  s_0203e75f5d36a4::t_2bfdb4530dd61d 536-540,573-574
+apps/desktop/src/main/args.ts
+  s_0203e75f5d36a4::t_1ef2bc54f36ffb 2,41,50
+apps/desktop/src/main/launch-args.fork.ts
+  s_0203e75f5d36a4::t_39b89239d3f8c5 13,18
+apps/server/src/paths.ts
+  s_0203e75f5d36a4::t_b963a5a7538fb1 13
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_2149d84849c4cb 222,232-233,235
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_78f4412517ca0f 29
+apps/desktop/test/launch-args.fork.test.ts
+  s_0203e75f5d36a4::t_7d8433fa0b2601 15,27-28,33
+apps/server/test/data-folder.fork.test.ts
+  s_0203e75f5d36a4::t_e02e03d44b7f4f 18,20-21,23-24
+packages/contracts/test/data-folder.fork.test.ts
+  s_0203e75f5d36a4::t_dfe1101950d200 1-2,25,49-52,72-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d3ea71143a07ef327023e334085f77235040fe4",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
