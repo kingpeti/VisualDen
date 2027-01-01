@@ -211,6 +211,11 @@ export async function restoreStore(
 ): Promise<Pick<Restored, "copiedAt" | "aside">> {
   const copy = storeCopies(paths).find((entry) => entry.name === name);
   if (!copy) throw noCopy(paths, name);
+  // Its next try could take the file that is put back here for the one from the other copy.
+  if (unfinishedRestore(paths))
+    throw new DatabaseRefusal(
+      `The last restore did not finish. Start ${PRODUCT_NAME} first: it says how to go on.`,
+    );
   await roomFor(paths, copy.bytes, options.freeBytes);
   discardRestoring(paths);
   const store = storeFile(paths);

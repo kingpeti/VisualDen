@@ -382,11 +382,13 @@ function contentsNow(paths: HomePaths): Contents {
  */
 async function keepStores(paths: HomePaths): Promise<void> {
   const folder = backupFolder(paths);
+  const stores = storeCopies(paths);
   // The terminal and the server may copy at the same time. While the other one still has a temporary
-  // file, a second file without its first can be one that it has just named.
+  // file, a second file without its first can be one that it has just named. In this order, because
+  // it names the first one last.
   if (readdirSync(folder).some((name) => TEMPORARY.test(name))) return;
   let hasGood = false;
-  for (const { name } of storeCopies(paths)) {
+  for (const { name } of stores) {
     const isAlone = !existsSync(join(folder, name.replace(STORE_END, ".db")));
     if (isAlone && hasGood) discard(join(folder, name));
     hasGood ||= await isGood(join(folder, name));

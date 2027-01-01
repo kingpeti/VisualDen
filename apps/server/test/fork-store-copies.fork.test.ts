@@ -527,6 +527,17 @@ describe("a restore", () => {
     },
   );
 
+  it("of the store alone is refused while one of both is cut off", async () => {
+    const copy = await copyAndCrash();
+    const name = storeCopies(paths)[0]?.name ?? "";
+    for (let renames = 1; existsSync(paths.db); renames++) await attempt(copy, renames, day(2));
+    const before = readdirSync(paths.home);
+    await expect(restoreStore(paths, name)).rejects.toThrow("The last restore did not finish.");
+    expect(readdirSync(paths.home)).toEqual(before);
+    expect(await attempt(copy, 99, day(3))).toBe("done");
+    await restoreStore(paths, name);
+  });
+
   it("is refused while the note about the last one is held, and leaves nothing behind", async () => {
     const { name } = await makeCopy(paths, "manual");
     const note = join(backupFolder(paths), "restored.json");
