@@ -1,0 +1,29 @@
+scripts/fork/footprint.json
+  s_ce7600a1b7e2f4::t_4c445daa086f15 45
+FORK.md
+  s_ce7600a1b7e2f4::t_2c95353eeeaf06 509-510
+  s_ce7600a1b7e2f4::t_6ab67dac620941 518-519
+apps/server/src/execution/ledger-file.fork.ts
+  s_ce7600a1b7e2f4::t_08b7143f46d090 1-60
+apps/server/src/execution/limits.ts
+  s_ce7600a1b7e2f4::t_206de654179756 65,70,73,75-78,81-82,86-88
+  s_ce7600a1b7e2f4::t_d4b2bdeb45c573 9,11
+scripts/fork/check-features.mjs
+  s_ce7600a1b7e2f4::t_8ab16530c393f2 192-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28df90d035f58a546c15c9259932b793001ad055",
+  "prompts": {},
+  "sessions": {
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
