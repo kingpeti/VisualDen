@@ -1,0 +1,19 @@
+scripts/fork/check-features.mjs
+  s_ce7600a1b7e2f4::t_8d882a236df1ea 578,580-582
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73cf5fa95162ad0a286ead4c33c6ab15851ad826",
+  "prompts": {},
+  "sessions": {
+    "s_ce7600a1b7e2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b40ee88-2e89-4971-af15-21e47cc13984",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
