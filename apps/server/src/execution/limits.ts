@@ -8,7 +8,7 @@ import type {
 import { z } from "zod";
 import { writeJsonFile } from "../json-file";
 import { ServiceError } from "../services/errors";
-import { LedgerFile } from "./ledger-file.fork";
+import { type HeldRecord, LedgerFile } from "./ledger-file.fork";
 
 type Policy = Settings["worktrees"];
 /** Provider secrets are deliberately opt-in for each provider. Only the selected
@@ -81,14 +81,20 @@ export class RunnerLimits {
     if (this.ledger?.locked) this.load();
     this.ledger?.refusePaid(kind);
   }
+  /** True while the ledger can't be read: the record is held, and `load` applies it after the
+   * earlier ones once it can. */
+  private holds(record: HeldRecord): boolean {
+    if (!this.ledger?.locked) return false;
+    this.ledger.hold(record);
+    this.load();
+    return true;
+  }
+  private save() {
+    if (this.home) writeJsonFile(join(this.home, "runner-usage.json"), this.data);
+  }
   record(id: string, backend: string, running: boolean, now = Date.now()) {
     if (backend !== "docker" && backend !== "upstash-box") return;
-    if (this.ledger?.locked) {
-      // Held first: once the ledger can be read, `load` applies it after the earlier ones.
-      this.ledger.hold([id, backend, running, now]);
-      this.load();
-      return;
-    }
+    if (this.holds([id, backend, running, now])) return;
     const month = new Date(now).toISOString().slice(0, 7);
     const entry = this.data[id];
     const ms = entry ? this.elapsed(entry, now) : 0;
@@ -100,7 +106,7 @@ export class RunnerLimits {
       ms,
       startedMonth: entry?.startedMonth ?? entry?.month ?? month,
     };
-    if (this.home) writeJsonFile(join(this.home, "runner-usage.json"), this.data);
+    this.save();
   }
   /** Keep high-water marks even after deletion. A counter that straddles
    * midnight UTC has no exact split, so baseline it at the first new sample. */

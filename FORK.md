@@ -516,7 +516,7 @@ final rename hits the lock is tried again.
   1767718f0), taken over by hand.
 
 **Footprint:** `json-file.ts` and `user-json-file.ts` a few lines each, `limits.ts` about
-twenty-five, two in the runner's `launcher.ts`, one export in the providers' `index.ts`.
+thirty (its `record` saves through `save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the providers' `index.ts`.
 
 ---
 

@@ -42,7 +42,7 @@
   "apps/server/src/db/rows.ts": { "added": 12, "removed": 3, "reason": "from ta1kun" },
   "apps/server/src/execution/docker/args.ts": { "added": 2, "removed": 1, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
   "apps/server/src/execution/docker/backend.ts": { "added": 2, "removed": 1, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
-  "apps/server/src/execution/limits.ts": { "added": 25, "removed": 5, "reason": "reads the spending ledger through ledger-file.fork.ts, holds its records and refuses paid runners while it is locked (#31)" },
+  "apps/server/src/execution/limits.ts": { "added": 32, "removed": 6, "reason": "reads the spending ledger through ledger-file.fork.ts, holds its records and refuses paid runners while it is locked (#31)" },
   "apps/server/src/execution/sandboxes.ts": { "added": 18, "removed": 7, "reason": "from ta1kun" },
   "apps/server/src/index.ts": { "added": 1, "removed": 0, "reason": "opens the list index.fork.ts, through which the terminal reaches the fork's server code (#5): the package exports this file only" },
   "apps/server/src/json-file.ts": { "added": 6, "removed": 4, "reason": "reads and renames through json-file.fork.ts, which retries a locked file (#31)" },

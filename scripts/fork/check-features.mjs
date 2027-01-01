@@ -192,7 +192,10 @@ export const FEATURES = [
       ["apps/server/src/execution/ledger-file.fork.ts", '"runner_usage_unreadable"'],
       ["apps/server/src/execution/limits.ts", 'new LedgerFile(join(home, "runner-usage.json"))'],
       ["apps/server/src/execution/limits.ts", "this.readAgain(kind);"],
-      ["apps/server/src/execution/limits.ts", "this.ledger.hold([id, backend, running, now]);"],
+      [
+        "apps/server/src/execution/limits.ts",
+        "if (this.holds([id, backend, running, now])) return;",
+      ],
       [
         "apps/server/src/runner/launcher.ts",
         "orWhileLocked(() => readLiveRunnerLock(opts.lockFile))",
