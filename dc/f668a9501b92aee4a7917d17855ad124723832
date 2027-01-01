@@ -1,0 +1,25 @@
+FORK.md
+  s_0203e75f5d36a4::t_d7a1f22cc0d23e 410-416
+apps/runner/src/left-over.fork.ts
+  s_0203e75f5d36a4::t_bba603e28d7949 3,25-29
+apps/runner/test/left-over.fork.test.ts
+  s_0203e75f5d36a4::t_4a66e0a9c7f138 33,47
+apps/server/test/database-start.fork.test.ts
+  s_0203e75f5d36a4::t_5d71d0bac3bfa5 1123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dcf668a9501b92aee4a7917d17855ad124723832",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
