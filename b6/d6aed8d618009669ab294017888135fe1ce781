@@ -1,0 +1,87 @@
+FORK.md
+  s_0203e75f5d36a4::t_875fe9ce85ce01 135,255,384-462,465-467,471-476,484,488-489,501-507,514-519,541-542,547
+apps/cli/src/backup-command.fork.ts
+  s_0203e75f5d36a4::t_506c9d7269314c 14,16,63,72,77,84-96
+apps/cli/test/store-command.fork.test.ts
+  s_0203e75f5d36a4::t_d0af0db7f238ad 1-74
+apps/server/src/db/backup.fork.ts
+  s_0203e75f5d36a4::t_9552f8cac5ff0c 22,24,38-46,68-69,137-141,163,284-286,288,293,295,311-325,335-352,385-388,399-400,420-421,427-497,512-516,519-521,525-533
+apps/server/src/db/restore.fork.ts
+  s_0203e75f5d36a4::t_fa97d9da248d54 14,29-31,34-35,51-52,59,73-74,80-85,94,100-118,172-177,185-195,197-211,214-229,231-235,244,251,255,258,269-292,295-332,334,336-367,370-371,376-377,383-389,411,426-430
+apps/server/src/db/restored-cleanup.fork.ts
+  s_0203e75f5d36a4::t_7458a25bd4ebfd 9,15,24,28,70-71,156,167,358-359,380,385-390
+apps/server/src/db/safe-start.fork.ts
+  s_0203e75f5d36a4::t_eff06d24384c90 26,38,45,54,56-57,127,208-220,396,403
+apps/server/src/fork-store/index.ts
+  s_0203e75f5d36a4::t_aa089db388b22c 1-3
+apps/server/src/fork-store/migrations.json
+  s_0203e75f5d36a4::t_13dd8cde6bfd2f 1-3
+apps/server/src/fork-store/migrations.ts
+  s_0203e75f5d36a4::t_2119d6e672a403 1-34
+apps/server/src/fork-store/open.ts
+  s_0203e75f5d36a4::t_4300fc0889392b 1-95
+apps/server/src/fork-store/start.ts
+  s_0203e75f5d36a4::t_dc78e09fbecb86 1-97
+apps/server/src/fork-store/store.ts
+  s_0203e75f5d36a4::t_a79a9296577a39 1-234
+apps/server/src/index.fork.ts
+  s_0203e75f5d36a4::t_25b894b725ffd2 9,11
+apps/server/src/paths.fork.ts
+  s_0203e75f5d36a4::t_430590bcf42279 1-5
+apps/server/src/realtime/hub.ts
+  s_0203e75f5d36a4::t_4164369dfc5750 174-178
+apps/server/src/routes/api.fork.ts
+  s_0203e75f5d36a4::t_80b4afb03f94e1 4,9-10
+apps/server/src/routes/fork-store.fork.ts
+  s_0203e75f5d36a4::t_90116d0d367123 1-7
+apps/server/src/services/container.fork.ts
+  s_0203e75f5d36a4::t_7af4776057f4ac 1,9
+apps/server/src/services/database-backups.fork.ts
+  s_0203e75f5d36a4::t_683f06f53cb71a 24,81-86,88-91,141-155
+apps/server/src/services/own-notice.fork.ts
+  s_0203e75f5d36a4::t_83cd55a2e07429 1-27
+apps/server/test/database-backups.fork.test.ts
+  s_0203e75f5d36a4::t_0644bebc4c7d78 134-149
+apps/server/test/fork-store-copies.fork.test.ts
+  s_0203e75f5d36a4::t_06f9bef7f02914 1-530
+apps/server/test/fork-store-migrations.fork.test.ts
+  s_0203e75f5d36a4::t_92da339ef2f4f0 1-29
+apps/server/test/fork-store.fork.test.ts
+  s_0203e75f5d36a4::t_83b4a27961dd1e 1-567
+apps/server/test/hub-fork.fork.test.ts
+  s_0203e75f5d36a4::t_6a5b8f9d5e92db 1-56
+apps/server/test/restored-cleanup.fork.test.ts
+  s_0203e75f5d36a4::t_ef19b5794eb8f7 574-592
+apps/web/src/lib/realtime.fork.ts
+  s_0203e75f5d36a4::t_e6c7bf2e0da620 1-30
+apps/web/src/lib/realtime.ts
+  s_0203e75f5d36a4::t_e8f7737025edaf 17,109
+apps/web/test/realtime-fork.fork.test.ts
+  s_0203e75f5d36a4::t_77f9ca16f5684d 1-161
+changes/6-own-data-store.md
+  s_0203e75f5d36a4::t_68d474f5752870 1-5
+packages/contracts/src/ws.ts
+  s_0203e75f5d36a4::t_bcd4e854bedd6b 155-156
+scripts/fork/check-features.mjs
+  s_0203e75f5d36a4::t_23a78e2ab75459 156-171
+scripts/fork/footprint.json
+  s_0203e75f5d36a4::t_be177e9af44ea0 60,238,262
+scripts/fork/fork-imports.test.mjs
+  s_0203e75f5d36a4::t_5cb22ade178b98 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6d6aed8d618009669ab294017888135fe1ce781",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
