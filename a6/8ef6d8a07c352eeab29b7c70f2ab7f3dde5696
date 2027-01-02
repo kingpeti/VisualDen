@@ -1,0 +1,29 @@
+FORK.md
+  s_ea438560a7e91b::t_75fe8ac9481d73 528-552
+changes/336-codex-side-job-ends-runner.md
+  s_ea438560a7e91b::t_12ffacb2f55107 1-5
+packages/providers/src/codex/one-shot.ts
+  s_ea438560a7e91b::t_48c31141f9de07 8,33-35,51,58-59,65-66,68,78,97
+packages/providers/test/codex-one-shot.fork.test.ts
+  s_ea438560a7e91b::t_681f61c162e58c 1-74
+scripts/fork/check-features.mjs
+  s_ea438560a7e91b::t_dc2248ba72edb2 217-225
+scripts/fork/footprint.json
+  s_ea438560a7e91b::t_9fc08d67638cd9 271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a68ef6d8a07c352eeab29b7c70f2ab7f3dde5696",
+  "prompts": {},
+  "sessions": {
+    "s_ea438560a7e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b632e1f9-69d3-4185-b728-4ef1b8b249bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
