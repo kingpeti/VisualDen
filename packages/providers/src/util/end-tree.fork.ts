@@ -16,40 +16,48 @@ interface Row {
  * `GRACE_MS` by force. The first signal is out when this returns, in case the caller exits next.
  */
 export function endTree(child: ChildProcess): void {
-  if (child.pid === undefined) return;
+  const root = child.pid;
+  // Once it has ended, its id may be another process's.
+  if (root === undefined || child.signalCode !== null) return;
+  const tell = (rows: Row[], signal: NodeJS.Signals) => {
+    child.kill(signal);
+    for (const { pid } of rows) {
+      if (pid === root) continue;
+      try {
+        process.kill(pid, signal);
+      } catch {
+        // It has ended.
+      }
+    }
+  };
   // Asked first: once a process has ended, nothing tells any more what it started.
-  const started = startedBy(child.pid);
-  child.kill("SIGTERM");
-  for (const { pid } of started) tell(pid, "SIGTERM");
+  const tree = treeOf([root], processes());
+  tell(tree, "SIGTERM");
   setTimeout(() => {
-    child.kill("SIGKILL");
-    if (started.length === 0) return;
-    const running = new Map(processes().map(({ pid, start }) => [pid, start]));
-    for (const { pid, start } of started) if (running.get(pid) === start) tell(pid, "SIGKILL");
+    const rows = processes();
+    const left = tree.filter(({ pid, start }) =>
+      rows.some((row) => row.pid === pid && row.start === start),
+    );
+    // And what these have started since.
+    const roots = left.map(({ pid }) => pid);
+    tell(treeOf(roots, rows), "SIGKILL");
   }, GRACE_MS).unref();
 }
 
-function tell(pid: number, signal: NodeJS.Signals): void {
-  try {
-    process.kill(pid, signal);
-  } catch {
-    // It has ended.
-  }
-}
-
-/** The processes that `root` started, and those that they started. */
-function startedBy(root: number): Row[] {
-  const rows = processes();
-  const tree = new Set([root]);
+/** Of `rows`, these processes and everything that they started. */
+function treeOf(roots: number[], rows: Row[]): Row[] {
+  const tree = new Set(roots);
   // A set also visits what is added to it meanwhile.
   for (const parent of tree) {
     for (const { pid, ppid } of rows) if (ppid === parent) tree.add(pid);
   }
-  return rows.filter(({ pid }) => pid !== root && tree.has(pid));
+  return rows.filter(({ pid }) => tree.has(pid));
 }
 
 /** Every process, or none when the system doesn't tell: then only the program itself is ended. */
 function processes(): Row[] {
+  // `taskkill` does it there; this is only for when that can't be started.
+  if (process.platform === "win32") return [];
   try {
     return process.platform === "linux" ? fromProc() : fromPs();
   } catch {

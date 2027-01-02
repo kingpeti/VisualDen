@@ -259,6 +259,5 @@ export function killTree(child: ChildProcess): void {
       // fall through
     }
   }
-  if (process.platform === "win32") child.kill("SIGTERM");
-  else endTree(child);
+  endTree(child);
 }

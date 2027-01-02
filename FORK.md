@@ -645,7 +645,8 @@ On macOS and Linux the providers' `killTree` sent one `SIGTERM`, and only to the
 itself. One that ignores it stayed, and so did what a program had started, such as an MCP server, when
 that didn't end with it. On Windows `taskkill` always ended the whole tree. Now macOS and Linux do the
 same: `SIGTERM` to the program and everything it started, and after two seconds `SIGKILL` to what is
-left. An id can belong to another process by then, so its start time is checked first.
+left and what that has started since. An id can belong to another process by then, so its start time is
+checked first.
 
 - **Who stops programs this way:** `codex/rpc.ts`, `acp/rpc.ts` (Cursor and Antigravity) and
   `opencode/server.ts` 1.5 seconds after they closed the program's input, `runCommand` (versions,
@@ -668,7 +669,7 @@ left. An id can belong to another process by then, so its start time is checked 
   `end-tree.fork.ts` and `changes/346-stubborn-provider-programs.md`. Keep the test as long as it
   passes.
 
-**Footprint:** `util/exec.ts` three lines.
+**Footprint:** `util/exec.ts` two lines.
 
 ---
 
