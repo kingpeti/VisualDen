@@ -10,6 +10,7 @@ const CASES = [
   { step: "thread/start", how: "exits", error: "exited (code 3)" },
   { step: "initialize", how: "goes silent", error: "out of time" },
   { step: "thread/start", how: "goes silent", error: "out of time" },
+  { step: "turn/start", how: "goes silent", error: "out of time" },
   { step: "thread/start", how: "refuses", error: "no thread" },
 ];
 
@@ -29,7 +30,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method } = JSON.parse(line);
   const failed = fails(method);
   if (id === undefined || (failed && how !== "refuses")) return;
-  const answer = failed ? { error: { code: -32000, message: "no thread" } } : { result: {} };
+  const answer = failed ? { error: { code: -32000, message: "no thread" } } : { result: { thread: { id: "t" } } };
   console.log(JSON.stringify({ id, ...answer }));
 });
 `;
