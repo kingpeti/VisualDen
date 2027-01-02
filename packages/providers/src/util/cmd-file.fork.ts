@@ -6,13 +6,16 @@ import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process"
  * doesn't start. One that reads them again itself (`call`, delayed expansion, `"%1"`) can change them.
  */
 
+/** A full path to a `cmd.exe`, with every character that Windows allows in a folder's name. */
+const CMD_EXE = /^[a-z]:\\(?:[\w\u0080-\uffff !#$%&'()+,.;=@[\]^`{}~-]+\\)*cmd\.exe$/i;
+
 /**
  * What `%ComSpec%` names when that is a `cmd.exe`, else the one in Windows' own folder: the quoting
  * below is right for no other shell. A full path, so that none in the working folder is taken.
  */
 function cmdExe(): string {
   for (const shell of [process.env.ComSpec, `${process.env.SystemRoot}\\System32\\cmd.exe`]) {
-    if (shell && /^[a-z]:\\(?:[\w .()-]+\\)*cmd\.exe$/i.test(shell)) return shell;
+    if (shell && CMD_EXE.test(shell)) return shell;
   }
   return "C:\\Windows\\System32\\cmd.exe";
 }

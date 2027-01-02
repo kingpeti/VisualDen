@@ -44,7 +44,7 @@ describe("the arguments of a .cmd file", () => {
 
   it("go to a cmd.exe with a full path, and to no other shell", () => {
     for (const [comSpec, systemRoot, shell] of [
-      ["D:\\My Tools (x86)\\cmd.exe", "C:\\Windows", "D:\\My Tools (x86)\\cmd.exe"],
+      ["D:\\R&D, [x86]\\\u00c1r\\cmd.exe", "C:\\Windows", "D:\\R&D, [x86]\\\u00c1r\\cmd.exe"],
       ["C:\\tcc\\tcc.exe", "D:\\Windows", "D:\\Windows\\System32\\cmd.exe"],
       ["cmd.exe", "D:\\Windows", "D:\\Windows\\System32\\cmd.exe"],
       [undefined, undefined, "C:\\Windows\\System32\\cmd.exe"],
