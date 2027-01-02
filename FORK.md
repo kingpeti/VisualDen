@@ -619,9 +619,12 @@ that the job failed.
 
 - **How:** `startShortServer` gives `startAppServer` a signal, as the model list in
   `codex/models.ts` does. At the limit the handshake and every request fail with "Codex did not
-  answer within 45 seconds", also when the process takes longer to end or ignores being stopped.
+  answer within" and the job's limit, also when the process takes longer to end or ignores being
+  stopped.
 - **Hiding many conversations:** what isn't hidden after 110 seconds comes back as failed, next to
   what is. Before, the server gave up at 120 seconds without a result.
+- **A fork at its limit** can leave the original conversation listed in Codex's apps, because a
+  stopped Codex can't archive it again. Its next turn or the next runner start hides it.
 - **Not changed:** a session's own app-server (`codex/session.ts`) still waits for the handshake
   without a limit, and closing that session doesn't stop it.
 - **Branch:** `fix/codex-thread-calls-exit` (issue #341).

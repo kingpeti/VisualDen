@@ -248,6 +248,7 @@ export const FEATURES = [
   {
     name: "A silent Codex can't hold up forks and history",
     anchors: [
+      ["packages/providers/src/codex/short-server.fork.ts", "signal: limit.signal"],
       ["packages/providers/src/codex/fork.ts", 'await startShortServer(\n    "fork",'],
       ["packages/providers/src/codex/history.ts", "await startShortServer(\n    job,"],
     ],
