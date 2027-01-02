@@ -214,6 +214,15 @@ export const FEATURES = [
       ],
     ],
   },
+  {
+    name: "A side job in Codex can't end the runner",
+    anchors: [
+      ["packages/providers/src/codex/one-shot.ts", "{ cwd: tmpdir(), signal },"],
+      ["packages/providers/src/codex/one-shot.ts", "await race(starting);"],
+      ["packages/providers/src/codex/one-shot.ts", "=> race(rpc.request(method, params));"],
+      ["packages/providers/src/codex/one-shot.ts", "starting.then(({ rpc }) => rpc.close())"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
