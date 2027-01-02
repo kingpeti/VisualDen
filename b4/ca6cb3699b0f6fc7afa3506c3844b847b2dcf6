@@ -1,0 +1,39 @@
+FORK.md
+  s_dd411d7b4bdd4b::t_eb391c7a20faa9 640-672,701
+changes/346-stubborn-provider-programs.md
+  s_3b1c5c9763ddb9::t_f3cd25f3ea0b54 1-5
+packages/providers/src/util/end-tree.fork.ts
+  s_3b1c5c9763ddb9::t_08e681c33fba97 1-91
+packages/providers/src/util/exec.ts
+  s_3b1c5c9763ddb9::t_1244e29413f4ca 4,262
+packages/providers/test/kill-tree.fork.test.ts
+  s_3b1c5c9763ddb9::t_b20a8bd8d10587 1-96
+scripts/fork/check-features.mjs
+  s_dd411d7b4bdd4b::t_a5030d5b294da7 256-264
+scripts/fork/footprint.json
+  s_3b1c5c9763ddb9::t_16aa90809a4a00 299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4ca6cb3699b0f6fc7afa3506c3844b847b2dcf6",
+  "prompts": {},
+  "sessions": {
+    "s_3b1c5c9763ddb9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8071ec47-9cd6-4100-811e-cd59b9bcf82f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    },
+    "s_dd411d7b4bdd4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b6729be-6395-426e-93c4-76d8ab5dfcb8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
