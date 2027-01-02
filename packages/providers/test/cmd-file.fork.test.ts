@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cmdFileArgs } from "../src/util/cmd-file.fork";
 import { type ResolvedCommand, runCommand } from "../src/util/exec";
 
 /** Runs a `.cmd` file that hands its arguments on to a program, which prints them. */
@@ -16,6 +17,8 @@ async function printed(args: string[]) {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("the arguments of a .cmd file", () => {
   it.skipIf(process.platform !== "win32")("arrive as they are", { timeout: 90_000 }, async () => {
@@ -36,6 +39,19 @@ describe("the arguments of a .cmd file", () => {
       const run = await printed([unsafe]);
       expect(run.error?.message, JSON.stringify(unsafe)).toContain("can't be given");
       expect(run.stdout).toBe("");
+    }
+  });
+
+  it("go to a cmd.exe with a full path, and to no other shell", () => {
+    for (const [comSpec, systemRoot, shell] of [
+      ["D:\\My Tools (x86)\\cmd.exe", "C:\\Windows", "D:\\My Tools (x86)\\cmd.exe"],
+      ["C:\\tcc\\tcc.exe", "D:\\Windows", "D:\\Windows\\System32\\cmd.exe"],
+      ["cmd.exe", "D:\\Windows", "D:\\Windows\\System32\\cmd.exe"],
+      [undefined, undefined, "C:\\Windows\\System32\\cmd.exe"],
+    ]) {
+      vi.stubEnv("ComSpec", comSpec);
+      vi.stubEnv("SystemRoot", systemRoot);
+      expect(cmdFileArgs("tool.cmd", [])[0]).toBe(shell);
     }
   });
 });
