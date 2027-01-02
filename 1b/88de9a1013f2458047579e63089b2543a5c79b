@@ -1,0 +1,32 @@
+packages/providers/test/image/codex-silent.fork.test.ts
+  s_e10809beda57c2::t_5137076998680a 4,8,11,14,22,30,33-56
+  s_e10809beda57c2::t_79d3670f8c5a36 1-3,5-7,9-10,12-13,15-21,23-29,31-32,57
+FORK.md
+  s_e10809beda57c2::t_129ffa5ffa9709 528-551
+changes/339-codex-silent-images.md
+  s_e10809beda57c2::t_dc6cd61345945f 1-5
+packages/providers/src/image/codex-turn.ts
+  s_e10809beda57c2::t_20f5789f269022 14-19,191
+packages/providers/src/image/codex.ts
+  s_e10809beda57c2::t_f39aa5d4c69280 116,119,196-197,200,207-209,213-214
+scripts/fork/check-features.mjs
+  s_e10809beda57c2::t_37f47f53fd3127 217-229
+scripts/fork/footprint.json
+  s_e10809beda57c2::t_eedc2643b5a626 269-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1b88de9a1013f2458047579e63089b2543a5c79b",
+  "prompts": {},
+  "sessions": {
+    "s_e10809beda57c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2aaa64a5-5c94-4cf8-9112-809f6cb239d2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
