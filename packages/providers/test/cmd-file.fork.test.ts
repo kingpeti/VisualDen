@@ -11,7 +11,8 @@ async function printed(args: string[]) {
   try {
     writeFileSync(join(dir, "print.js"), "console.log(JSON.stringify(process.argv.slice(2)))");
     const tool: ResolvedCommand = { kind: "shell-script", path: join(dir, "a,b.cmd") };
-    writeFileSync(tool.path, `@"${process.execPath}" "%~dp0print.js" %*\r\n`);
+    const node = process.execPath.replaceAll("%", "%%");
+    writeFileSync(tool.path, `@"${node}" "%~dp0print.js" %*\r\n`);
     return await runCommand(tool, args, { cwd: dir, timeoutMs: 60_000 });
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -46,7 +47,7 @@ describe("the arguments of a .cmd file", () => {
     for (const [comSpec, systemRoot, shell] of [
       ["D:\\R&D, [x86]\\\u00c1r\\cmd.exe", "C:\\Windows", "D:\\R&D, [x86]\\\u00c1r\\cmd.exe"],
       ["C:\\tcc\\tcc.exe", "D:\\Windows", "D:\\Windows\\System32\\cmd.exe"],
-      ["cmd.exe", "D:\\Windows", "D:\\Windows\\System32\\cmd.exe"],
+      ["cmd.exe", "D:\\Windows\\", "D:\\Windows\\System32\\cmd.exe"],
       [undefined, undefined, "C:\\Windows\\System32\\cmd.exe"],
     ]) {
       vi.stubEnv("ComSpec", comSpec);

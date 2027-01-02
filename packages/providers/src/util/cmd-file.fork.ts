@@ -1,4 +1,5 @@
 import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process";
+import { win32 } from "node:path";
 
 /**
  * Starting a `.cmd` or `.bat` file. Node can start one only through `cmd.exe`, which reads the
@@ -14,8 +15,9 @@ const CMD_EXE = /^[a-z]:\\(?:[\w\u0080-\uffff !#$%&'()+,.;=@[\]^`{}~-]+\\)*cmd\.
  * below is right for no other shell. A full path, so that none in the working folder is taken.
  */
 function cmdExe(): string {
-  for (const shell of [process.env.ComSpec, `${process.env.SystemRoot}\\System32\\cmd.exe`]) {
-    if (shell && CMD_EXE.test(shell)) return shell;
+  for (const named of [process.env.ComSpec, `${process.env.SystemRoot}\\System32\\cmd.exe`]) {
+    const shell = win32.normalize(named ?? "");
+    if (CMD_EXE.test(shell)) return shell;
   }
   return "C:\\Windows\\System32\\cmd.exe";
 }
