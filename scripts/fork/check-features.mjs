@@ -68,6 +68,15 @@ export const FEATURES = [
     ],
   },
   {
+    name: "Arguments of .cmd files arrive unchanged",
+    anchors: [
+      ["packages/providers/src/util/cmd-file.fork.ts", "export function spawnCmdFile"],
+      ["packages/providers/src/util/cmd-file.fork.ts", "if (/[^ !#-\\uffff]/.test(arg)) {"],
+      ["packages/providers/src/util/exec.ts", "return spawnCmdFile(cmd.path, args, options);"],
+      ["packages/providers/src/util/exec.ts", "? cmdFileArgs(cmd.path, args)"],
+    ],
+  },
+  {
     name: "Shared hook points",
     anchors: [
       ["apps/server/src/services/container.ts", "= withForkServices(opts.log, {", LISTS.services],
@@ -212,6 +221,63 @@ export const FEATURES = [
         "apps/server/src/services/updates/last-result.ts",
         "orWhileLocked(() => readJsonFile(file))",
       ],
+    ],
+  },
+  {
+    name: "A side job in Codex can't end the runner",
+    anchors: [
+      ["packages/providers/src/codex/one-shot.ts", "{ cwd: tmpdir(), signal },"],
+      ["packages/providers/src/codex/one-shot.ts", "await race(starting);"],
+      ["packages/providers/src/codex/one-shot.ts", "=> race(rpc.request(method, params));"],
+      ["packages/providers/src/codex/one-shot.ts", "starting.then(({ rpc }) => rpc.close())"],
+    ],
+  },
+  {
+    name: "A command with a line break never passes on its first line",
+    anchors: [
+      ["packages/providers/src/processes/whole-command.fork.ts", "export function wholeCommand("],
+      ["packages/providers/src/processes/index.ts", 'from "./whole-command.fork"'],
+      ["apps/runner/src/process/supervisor.ts", "this.spawn(wholeCommand(command)"],
+      ["apps/server/src/services/preview/guard.ts", "spawn(wholeCommand(order.command)"],
+    ],
+  },
+  {
+    name: "A silent Codex can't hold up images",
+    anchors: [
+      ["packages/providers/src/image/codex-turn.ts", "      cwd,\n      signal,\n    );"],
+      [
+        "packages/providers/src/image/codex.ts",
+        "startAppServer(resolved, handlers, { cwd, signal })",
+      ],
+      ["packages/providers/src/image/codex.ts", "      stop.signal,"],
+      ["packages/providers/src/image/codex.ts", "connecting.then((rpc) =>"],
+      ["packages/providers/src/image/codex.ts", "      stop.abort();"],
+    ],
+  },
+  {
+    name: "A silent Codex can't hold up forks and history",
+    anchors: [
+      ["packages/providers/src/codex/short-server.fork.ts", "signal: limit.signal"],
+      ["packages/providers/src/codex/fork.ts", 'await startShortServer(\n    "fork",'],
+      ["packages/providers/src/codex/history.ts", "await startShortServer(\n    job,"],
+    ],
+  },
+  {
+    name: "A provider's program that ignores being stopped doesn't stay",
+    anchors: [
+      ["packages/providers/src/util/end-tree.fork.ts", 'tell(treeOf(roots, rows), "SIGKILL")'],
+      // Not in the test: nobody can choose the id of a new process there.
+      ["packages/providers/src/util/end-tree.fork.ts", "row.start === start"],
+      ["packages/providers/src/util/exec.ts", "  endTree(child);"],
+    ],
+  },
+  {
+    name: "A silent Codex can't lock a session",
+    anchors: [
+      ["packages/providers/src/codex/start-limits.fork.ts", "signal: stop.signal"],
+      ["packages/providers/src/codex/session.ts", "await this.limits.start("],
+      ["packages/providers/src/codex/session.ts", "await this.limits.openThread("],
+      ["packages/providers/src/codex/session.ts", "this.limits.close();"],
     ],
   },
   {

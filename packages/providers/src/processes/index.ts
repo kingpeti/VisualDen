@@ -5,3 +5,4 @@
 export * from "./belongs";
 export * from "./programs";
 export * from "./rows";
+export * from "./whole-command.fork";

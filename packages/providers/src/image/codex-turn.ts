@@ -11,8 +11,12 @@ export interface ImageTurnRpc {
   close(): Promise<void> | void;
 }
 
-/** Spawn `codex app-server` (or a fake) with these handlers. */
-export type ConnectCodex = (handlers: CodexRpcHandlers, cwd: string) => Promise<ImageTurnRpc>;
+/** Spawn `codex app-server` (or a fake) with these handlers. Aborting `signal` stops it. */
+export type ConnectCodex = (
+  handlers: CodexRpcHandlers,
+  cwd: string,
+  signal: AbortSignal,
+) => Promise<ImageTurnRpc>;
 
 export interface CodexImageTurnParams {
   prompt: string;
@@ -184,6 +188,7 @@ export async function runCodexImageTurn(
           ),
       },
       cwd,
+      signal,
     );
     rpc = await race(connecting);
     const servers = await race(

@@ -234,6 +234,32 @@ hands to git as `LC_CTYPE=C`.
 
 **Footprint:** `setup-secrets.ts`, a few lines.
 
+### Arguments of .cmd files arrive unchanged
+
+On Windows some tools start through a `.cmd` file: Cursor always, npm when the one on PATH is used
+(not under `npx`, and never in the desktop app), and any other tool whose script isn't found in the
+file. Such a file runs only through `cmd.exe`, which reads the command line by rules of its own. The
+tool's path and its arguments now arrive as they are, also with a `%`, `^`, `!`, `,`, `=` or `;` in
+a folder's name. What can't be passed safely is refused with the reason, and nothing starts: a
+quotation mark, a line break, a tab and the other characters below the space.
+
+- **What the file itself does:** the arguments arrive unchanged when the file hands them on with
+  `%*`, as those of npm, pnpm and yarn do. One that turns on delayed expansion drops a `!`. Cursor's
+  does, so it doesn't start from a folder with a `!` in its name. One that uses `call`, or reads
+  `"%1"` itself, can change other characters too. The app gives such a file only fixed words today.
+- **CodeQL** understands the check, because it lists what is allowed. Without it, code scanning
+  reports the start of `cmd.exe`. That start is a function of its own, so that the arguments of a
+  tool that starts directly don't count as part of a command.
+- **The server's** `services/exec.ts` quotes for `cmd.exe` too. It refuses more and stays as it is.
+- **Branch:** `fix/cmd-file-arguments`.
+- **Key files:** `packages/providers/src/util/cmd-file.fork.ts`.
+- **Tests:** `packages/providers/test/cmd-file.fork.test.ts`; its first case runs a real `.cmd` file
+  and only on Windows.
+- **At a sync:** the fork took out upstream's `quoteCmdArg`. When upstream changes it, look whether
+  this section is still needed.
+
+**Footprint:** `util/exec.ts`, about ten lines; upstream's quoting is taken out.
+
 ### Shared hook points
 
 VisualDen's features plug into upstream's busiest files through lists that the fork keeps. Each of
@@ -524,6 +550,187 @@ final rename hits the lock is tried again.
 `last-result.ts` a few lines each, `limits.ts` about thirty-five (its `record` saves through
 `save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
 providers' `index.ts`.
+
+### A side job in Codex can't end the runner
+
+Session titles, follow-up suggestions and summaries can run in Codex, each in a short-lived
+`codex app-server`. When that exited before the turn ran, or didn't answer within the time limit, the
+error met no handler and Node ended the runner with every session in it. Now only the side job fails.
+
+- **Every step can fail early:** the start, `thread/start` and `turn/start` each wait for the exit and
+  the time limit too, as the image turn in `image/codex-turn.ts` already does. So the caller gets
+  the error at once.
+- **The handshake counts too:** the time limit now starts to work before Codex has answered
+  `initialize`. Before, a Codex that went silent there was waited for forever.
+- **No process stays:** whatever goes wrong, Codex's stdin is closed, and Codex is killed when it still
+  runs 1.5 seconds later.
+- **Not changed:** the side jobs of Claude Code and OpenCode don't have this fault.
+- **Branch:** `fix/codex-one-shot-exit` (issue #336).
+- **Key files:** `packages/providers/src/codex/one-shot.ts`.
+- **Tests:** `packages/providers/test/codex-one-shot.fork.test.ts`, with a stand-in for Codex that
+  exits, goes silent or refuses.
+- **Check by hand:** in `one-shot.ts` write `await starting` for `await race(starting)` and run the
+  test: the silent `initialize` fails.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry
+  and `changes/336-codex-side-job-ends-runner.md`. Keep the test as long as it passes.
+
+**Footprint:** `one-shot.ts`, about fifteen lines.
+
+### A command with a line break never passes on its first line
+
+On Windows `cmd.exe /c` stops reading at a line break and reports the first line's result. A check
+like `"echo first\nexit 1"` in `.codeden/project.json` passed, and without GitHub the checks are the
+CI, so a change could be merged on it. Such a command now ends with exit code 1 and a message that
+says how to write it. That holds for checks, setup commands and the dev server with its own setup.
+
+- **Where:** `wholeCommand` stands where the two places that run a project's commands hand them to
+  the shell: `runShell` in the runner and the guard of a preview. On Windows it replaces the command
+  by one that prints the message and fails, so output and exit code take the usual way. A line break
+  at the very end is no second line and still runs. On macOS and Linux nothing changes.
+- **Why the lines aren't run:** no way to do it is safe for every command. In a batch file, a line
+  that starts a `.cmd` file (`pnpm`, `npx`) never comes back to the next line, and the exit code is 0
+  again. Joined with `&&`, a line with `rem`, `if` or `||` swallows the ones after it. A `cmd.exe` for
+  each line loses `cd` and `set`. Nothing that worked is refused: `cmd.exe` didn't run a block in
+  parentheses or a line continued with `^` to its end either.
+- **Why not in the schema:** `parseProjectConfig` drops the whole file when one value is wrong. No
+  checks would be left, and changes would merge on their review alone.
+- **Branch:** `fix/multi-line-commands` (issue #334).
+- **Key files:** `packages/providers/src/processes/whole-command.fork.ts`, in the entry that the
+  guard may import.
+- **Tests:** `apps/runner/test/whole-command.fork.test.ts`, with the real shell.
+- **Check by hand:** on Windows, give a project the dev server command `"echo first\nexit 1"` and
+  start its preview: the output shows the message and the app exits with code 1.
+
+**Footprint:** two lines each in the runner's `supervisor.ts` and the preview's `guard.ts`, one export
+in `processes/index.ts`.
+
+### A silent Codex can't hold up images
+
+Images through Codex come from a short-lived `codex app-server` that the server starts. When Codex
+never answered its first request (`initialize`), two things went wrong. Now both end at their time
+limit, and the Codex process is gone.
+
+- **Generating an image:** the caller got its error at the time limit (five minutes), but the Codex
+  process stayed as long as the server ran.
+- **Checking whether Codex can make images:** the limit of 20 seconds started only after the answer,
+  so the check never ended. The server shares one check between all who ask, so the list of image
+  engines never loaded and agents didn't get the image tool until the next start.
+- **How:** both give `startAppServer` a signal, which stops Codex at any point, as the model list in
+  `codex/models.ts` already does. The check no longer waits until the process has ended.
+- **Branch:** `fix/codex-image-handshake-exit` (issue #339).
+- **Key files:** `codex.ts` and `codex-turn.ts` in `packages/providers/src/image/`.
+- **Tests:** `packages/providers/test/image/codex-silent.fork.test.ts`, with a stand-in for Codex that
+  never answers.
+- **Check by hand:** in `image/codex.ts` write `{ cwd }` for `{ cwd, signal }` and run the test: both
+  processes stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry
+  and `changes/339-codex-silent-images.md`. Keep the test as long as it passes.
+
+**Footprint:** `image/codex.ts` about ten lines, `image/codex-turn.ts` seven.
+
+### A silent Codex can't hold up forks and history
+
+A fork, the list of Codex conversations, hiding them and archiving one after a crash each start a
+short-lived `codex app-server`. None had a time limit for the start, and only archiving had one after
+it. A Codex that stopped answering kept them waiting, and its process stayed as long as the runner
+ran. Now each has a limit for the whole job: at the limit the process is stopped and the caller hears
+that the job failed.
+
+| Job | Limit | What waits for it |
+|---|---|---|
+| fork | 45 s | the server, 60 s |
+| list | 45 s | the server, 60 s: Settings > Providers, and the sweep at each runner start |
+| hide | 110 s | the server, 120 s |
+| archive after a crash | 20 s | the session's next message (30 s), and closing the session |
+
+- **How:** `startShortServer` gives `startAppServer` a signal, as the model list in
+  `codex/models.ts` does. At the limit the handshake and every request fail with "Codex did not
+  answer within" and the job's limit, also when the process takes longer to end or ignores being
+  stopped.
+- **Hiding many conversations:** what isn't hidden after 110 seconds comes back as failed, next to
+  what is. Before, the server gave up at 120 seconds without a result.
+- **A fork at its limit** can leave the original conversation listed in Codex's apps, because a
+  stopped Codex can't archive it again. Its next turn or the next runner start hides it.
+- **Branch:** `fix/codex-thread-calls-exit` (issue #341).
+- **Key file:** `packages/providers/src/codex/short-server.fork.ts`.
+- **Tests:** `packages/providers/test/codex-silent-threads.fork.test.ts`, with a stand-in for Codex
+  that never answers, or not after the handshake.
+- **Check by hand:** in `short-server.fork.ts` leave out `signal` and run the test: the processes
+  stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
+  `short-server.fork.ts` and `changes/341-codex-silent-threads.md`. Keep the test as long as it
+  passes.
+
+**Footprint:** `codex/fork.ts` three lines, `codex/history.ts` seven.
+
+### A provider's program that ignores being stopped doesn't stay
+
+On macOS and Linux the providers' `killTree` sent one `SIGTERM`, and only to the program it had started
+itself. One that ignores it stayed, and so did what a program had started, such as an MCP server, when
+that didn't end with it. On Windows `taskkill` always ended the whole tree. Now macOS and Linux do the
+same: `SIGTERM` to the program and everything it started, and after two seconds `SIGKILL` to what is
+left and what that has started since. An id can belong to another process by then, so its start time is
+checked first.
+
+- **Who stops programs this way:** `codex/rpc.ts`, `acp/rpc.ts` (Cursor and Antigravity) and
+  `opencode/server.ts` 1.5 seconds after they closed the program's input, `runCommand` (versions,
+  sign-in checks, model lists) and `runNpm` at their time limit.
+- **Who else ends them:** the runner ends a session's agent itself, by force if need be
+  (`AgentProcesses`). It doesn't follow the short-lived programs: those stayed until the worktree they
+  ran in was removed or the runner stopped (`killAll`, which needs `ps` and so finds none in Docker).
+  Nothing ended those that the server starts.
+- **Why not the runner's `killTree`:** the runner is built on the providers, not the other way round,
+  so it would have to move here, with its tests and everything that imports it. It also lists
+  processes with `ps`, which the Docker image doesn't have. `end-tree.fork.ts` reads `/proc` on Linux.
+- **Not covered:** when the server ends within the two seconds, or the runner crashes, what ignores
+  `SIGTERM` stays. What a program started and cut off from itself before (a daemon) isn't found.
+- **Branch:** `fix/provider-kill-tree` (issue #346).
+- **Key file:** `packages/providers/src/util/end-tree.fork.ts`.
+- **Tests:** `packages/providers/test/kill-tree.fork.test.ts`, with programs that ignore `SIGTERM`.
+  Skipped on Windows.
+- **Check by hand:** on macOS or Linux write `child.kill("SIGTERM")` for `endTree(child)` in
+  `util/exec.ts` and run the test: the processes stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
+  `end-tree.fork.ts` and `changes/346-stubborn-provider-programs.md`. Keep the test as long as it
+  passes.
+
+**Footprint:** `util/exec.ts` two lines.
+
+### A silent Codex can't lock a session
+
+When Codex never answered a session's first request (`initialize`), the server gave up after 60
+seconds, but the runner kept waiting. It refused each new message with "is already running", and the
+app offers no Stop for a failed session. Now the start ends in time and says why, and the next message
+starts Codex again.
+
+| What Codex doesn't answer | Limit | What waits for it |
+|---|---|---|
+| the handshake at a session's start | 45 s | the server, 60 s |
+| the handshake after a crash | 25 s | the server, 30 s for a message |
+| opening the conversation, also before each message | 5 minutes | the server, as above |
+
+- **Opening the conversation** has a long limit, because Codex waits there for MCP servers marked as
+  `required`, each up to its own `startup_timeout_sec` (tried with Codex 0.166.0). Other MCP servers
+  don't hold it up. When the server has given up already, the session can be used again after the 5
+  minutes, once that Codex has ended: only one process at a time may have the conversation open.
+- **Closing a session** during the handshake stops Codex at once. Before, the session didn't know that
+  process yet; only the runner could end it.
+- **How:** `StartLimits` gives `startAppServer` a signal, as the model list in `codex/models.ts` does.
+- **After a fork** a start can take longer than the server's 60 seconds, because the fork has 45 seconds
+  of its own in the same wait. The session can be used again once the start has ended.
+- **Not changed:** other requests, such as `turn/start`, have no limit. When Codex is silent before a
+  message's turn starts, the server counts the session as running from the second message on. Further
+  messages wait in the queue until Stop.
+- **Branch:** `fix/codex-session-start-hang` (issue #347).
+- **Key file:** `packages/providers/src/codex/start-limits.fork.ts`.
+- **Tests:** `packages/providers/test/codex-silent-start.fork.test.ts`, with a stand-in for Codex that
+  ignores `SIGTERM` and goes silent at each of these points.
+- **Check by hand:** in `start-limits.fork.ts` leave out `signal` and run the test: it waits for
+  processes that don't end.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
+  `start-limits.fork.ts` and `changes/347-codex-silent-session.md`. Keep the test as long as it passes.
+
+**Footprint:** `codex/session.ts` six lines.
 
 ### The data folder is checked where it comes in
 

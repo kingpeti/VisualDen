@@ -113,10 +113,10 @@ export class CodexImageEngine implements ImageEngine {
     const exe = opts.executable;
     this.connect =
       opts.connect ??
-      ((handlers, cwd) => {
+      ((handlers, cwd, signal) => {
         const resolved = exe ?? quickLocate("codex");
         if (!resolved) return Promise.reject(new Error("Codex is not installed"));
-        return startAppServer(resolved, handlers, { cwd }).then(({ rpc }) => ({
+        return startAppServer(resolved, handlers, { cwd, signal }).then(({ rpc }) => ({
           request: <T>(method: string, params: unknown) =>
             rpc.request<T>(method as never, params as never),
           close: () => rpc.close(),
@@ -193,20 +193,25 @@ export class CodexImageEngine implements ImageEngine {
   }
 
   private async readCapabilities(): Promise<ModelProviderCapabilitiesReadResponse> {
-    const rpc = await this.connect(
+    const stop = new AbortController();
+    const connecting = this.connect(
       { onNotification: () => {}, onRequest: async () => ({}), onExit: () => {} },
       homedir(),
+      stop.signal,
     );
     try {
       const timeout = new Promise<never>((_, reject) => {
         setTimeout(() => reject(new Error("timed out")), 20_000).unref();
       });
       return await Promise.race([
-        rpc.request<ModelProviderCapabilitiesReadResponse>("modelProvider/capabilities/read", {}),
+        connecting.then((rpc) =>
+          rpc.request<ModelProviderCapabilitiesReadResponse>("modelProvider/capabilities/read", {}),
+        ),
         timeout,
       ]);
     } finally {
-      await rpc.close();
+      // Also stops a Codex that never answered the handshake.
+      stop.abort();
     }
   }
 

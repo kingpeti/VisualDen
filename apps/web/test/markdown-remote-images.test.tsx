@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Markdown } from "@/components/thread/markdown";
+// Loaded here, where no timeout runs: on a busy machine it takes longer than `findBy*` waits.
+import "@/components/thread/markdown-renderer";
 import { ClientProvider } from "@/lib/api";
 import { createHttpClient } from "@/lib/api/http-client";
 import { imageSource } from "@/lib/markdown-images";
