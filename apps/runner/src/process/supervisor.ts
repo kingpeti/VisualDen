@@ -1,4 +1,5 @@
 import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process";
+import { wholeCommand } from "@codeden/providers/processes";
 import { isInside } from "../util/paths";
 import { endOwn } from "./end";
 import { childEnv } from "./env";
@@ -101,7 +102,7 @@ export class ProcessSupervisor {
     return new Promise((resolveResult) => {
       // Tells what the shell started from what an earlier process with its pid did.
       const life: ProcessLife = { startedAt: Date.now() };
-      const child = this.spawn(command, [], {
+      const child = this.spawn(wholeCommand(command), [], {
         cwd: opts.cwd,
         shell: true,
         env: { ...childEnv(), ...opts.env },

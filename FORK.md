@@ -550,6 +550,34 @@ error met no handler and Node ended the runner with every session in it. Now onl
 
 **Footprint:** `one-shot.ts`, about fifteen lines.
 
+### A command with a line break never passes on its first line
+
+On Windows `cmd.exe /c` stops reading at a line break and reports the first line's result. A check
+like `"echo first\nexit 1"` in `.codeden/project.json` passed, and without GitHub the checks are the
+CI, so a change could be merged on it. Such a command now ends with exit code 1 and a message that
+says how to write it. That holds for checks, setup commands and the dev server with its own setup.
+
+- **Where:** `wholeCommand` stands where the two places that run a project's commands hand them to
+  the shell: `runShell` in the runner and the guard of a preview. On Windows it replaces the command
+  by one that prints the message and fails, so output and exit code take the usual way. A line break
+  at the very end is no second line and still runs. On macOS and Linux nothing changes.
+- **Why the lines aren't run:** no way to do it is safe for every command. In a batch file, a line
+  that starts a `.cmd` file (`pnpm`, `npx`) never comes back to the next line, and the exit code is 0
+  again. Joined with `&&`, a line with `rem`, `if` or `||` swallows the ones after it. A `cmd.exe` for
+  each line loses `cd` and `set`. Nothing that worked is refused: `cmd.exe` didn't run a block in
+  parentheses or a line continued with `^` to its end either.
+- **Why not in the schema:** `parseProjectConfig` drops the whole file when one value is wrong. No
+  checks would be left, and changes would merge on their review alone.
+- **Branch:** `fix/multi-line-commands` (issue #334).
+- **Key files:** `packages/providers/src/processes/whole-command.fork.ts`, in the entry that the
+  guard may import.
+- **Tests:** `apps/runner/test/whole-command.fork.test.ts`, with the real shell.
+- **Check by hand:** on Windows, give a project the dev server command `"echo first\nexit 1"` and
+  start its preview: the output shows the message and the app exits with code 1.
+
+**Footprint:** two lines each in the runner's `supervisor.ts` and the preview's `guard.ts`, one export
+in `processes/index.ts`.
+
 ### A silent Codex can't hold up images
 
 Images through Codex come from a short-lived `codex app-server` that the server starts. When Codex

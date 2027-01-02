@@ -224,6 +224,15 @@ export const FEATURES = [
     ],
   },
   {
+    name: "A command with a line break never passes on its first line",
+    anchors: [
+      ["packages/providers/src/processes/whole-command.fork.ts", "export function wholeCommand("],
+      ["packages/providers/src/processes/index.ts", 'from "./whole-command.fork"'],
+      ["apps/runner/src/process/supervisor.ts", "this.spawn(wholeCommand(command)"],
+      ["apps/server/src/services/preview/guard.ts", "spawn(wholeCommand(order.command)"],
+    ],
+  },
+  {
     name: "A silent Codex can't hold up images",
     anchors: [
       ["packages/providers/src/image/codex-turn.ts", "      cwd,\n      signal,\n    );"],
