@@ -1,0 +1,19 @@
+packages/providers/test/codex-silent-start.fork.test.ts
+  s_dd411d7b4bdd4b::t_dce6c1c3683ed0 10-11,24,84,101,124-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a29515caf31a36b7cc5df11bb09ae0bf7402951e",
+  "prompts": {},
+  "sessions": {
+    "s_dd411d7b4bdd4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b6729be-6395-426e-93c4-76d8ab5dfcb8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
