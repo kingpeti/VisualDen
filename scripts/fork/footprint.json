@@ -286,6 +286,7 @@
   "packages/providers/src/policy/targets.ts": { "added": 10, "removed": 3, "reason": "from ta1kun" },
   "packages/providers/src/policy/variables.ts": { "added": 18, "removed": 5, "reason": "from ta1kun; carries leonvanzyl/codeden#787" },
   "packages/providers/src/policy/wildcard.ts": { "added": 57, "removed": 7, "reason": "from ta1kun; carries leonvanzyl/codeden#764" },
+  "packages/providers/src/util/exec.ts": { "added": 11, "removed": 14, "reason": "starts a .cmd file through cmd-file.fork.ts and no longer quotes for cmd.exe itself" },
   "packages/providers/test/codeden-credential-copies.test.ts": { "added": 3, "removed": 2, "reason": "from ta1kun; carries leonvanzyl/codeden#764" },
   "packages/providers/test/codeden-credentials-bypasses.test.ts": { "added": 36, "removed": 0, "reason": "from ta1kun; carries leonvanzyl/codeden#764" },
   "packages/providers/test/risk-code-reads.test.ts": { "added": 74, "removed": 2, "reason": "from ta1kun; carries leonvanzyl/codeden#764" },

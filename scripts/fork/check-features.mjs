@@ -68,6 +68,15 @@ export const FEATURES = [
     ],
   },
   {
+    name: "Arguments of .cmd files arrive unchanged",
+    anchors: [
+      ["packages/providers/src/util/cmd-file.fork.ts", "export function spawnCmdFile"],
+      ["packages/providers/src/util/cmd-file.fork.ts", "if (/[^ !#-\\uffff]/.test(arg)) {"],
+      ["packages/providers/src/util/exec.ts", "return spawnCmdFile(cmd.path, args, options);"],
+      ["packages/providers/src/util/exec.ts", "? cmdFileArgs(cmd.path, args)"],
+    ],
+  },
+  {
     name: "Shared hook points",
     anchors: [
       ["apps/server/src/services/container.ts", "= withForkServices(opts.log, {", LISTS.services],
