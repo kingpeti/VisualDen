@@ -627,6 +627,8 @@ that the job failed.
   stopped Codex can't archive it again. Its next turn or the next runner start hides it.
 - **Not changed:** a session's own app-server (`codex/session.ts`) still waits for the handshake
   without a limit, and closing that session doesn't stop it.
+- **On macOS and Linux** Codex is stopped with `SIGTERM`, as everywhere in the providers (`killTree`).
+  One that ignores it stays, but nobody waits for it.
 - **Branch:** `fix/codex-thread-calls-exit` (issue #341).
 - **Key file:** `packages/providers/src/codex/short-server.fork.ts`.
 - **Tests:** `packages/providers/test/codex-silent-threads.fork.test.ts`, with a stand-in for Codex

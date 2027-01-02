@@ -27,7 +27,7 @@ const message = (error: Error) => error.message;
 
 /**
  * What waits for Codex, what it gets, and how long the server waits for it (for archiving: for the
- * message that waits until it is done). Shortest first.
+ * message that waits until it is done).
  */
 const CALLS: {
   serverWaitsMs: number;
@@ -60,7 +60,7 @@ const CALLS: {
 
 it("fails in time and leaves no process behind when Codex goes silent", async () => {
   const dir = mkdtempSync(join(tmpdir(), "visualden-codex-silent-"));
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   onTestFinished(() => {
     vi.useRealTimers();
     rmSync(dir, { recursive: true, force: true });
@@ -73,8 +73,10 @@ it("fails in time and leaves no process behind when Codex goes silent", async ()
     const pidFile = join(dir, `${index}.pid`);
     const script = join(dir, `${index}.mjs`);
     writeFileSync(script, silentCodex(pidFile, greets));
-    const answered = vi.fn();
-    void run({ kind: "node-script", path: process.execPath, script }, dir).then(answered);
+    const started = Date.now();
+    const answered = run({ kind: "node-script", path: process.execPath, script }, dir).then(
+      (got) => ({ got, tookMs: Date.now() - started }),
+    );
     return { pidFile, serverWaitsMs, answer, answered };
   });
   const pids = await vi.waitFor(() => {
@@ -83,15 +85,14 @@ it("fails in time and leaves no process behind when Codex goes silent", async ()
     return written;
   }, 20_000);
 
-  let now = 0;
+  await vi.advanceTimersByTimeAsync(120_000);
+
   for (const { serverWaitsMs, answer, answered } of calls) {
-    // `waitFor` moves the fake time on too, by 10 seconds at most.
-    const until = serverWaitsMs - 10_000;
-    await vi.advanceTimersByTimeAsync(until - now);
-    now = until;
-    await vi.waitFor(() => expect(answered).toHaveBeenCalledWith(answer), 10_000);
+    const { got, tookMs } = await answered;
+    expect(got).toEqual(answer);
+    expect(tookMs).toBeLessThan(serverWaitsMs);
   }
   await vi.waitFor(() => {
     for (const pid of pids) expect(() => process.kill(pid, 0)).toThrow();
   }, 10_000);
-}, 60_000);
+}, 40_000);
