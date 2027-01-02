@@ -262,6 +262,15 @@ export const FEATURES = [
       ["packages/providers/src/util/exec.ts", "  endTree(child);"],
     ],
   },
+  {
+    name: "A silent Codex can't lock a session",
+    anchors: [
+      ["packages/providers/src/codex/start-limits.fork.ts", "signal: stop.signal"],
+      ["packages/providers/src/codex/session.ts", "await this.limits.start("],
+      ["packages/providers/src/codex/session.ts", "await this.limits.openThread("],
+      ["packages/providers/src/codex/session.ts", "this.limits.close();"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",

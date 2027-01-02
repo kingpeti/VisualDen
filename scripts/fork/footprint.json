@@ -272,6 +272,7 @@
   "packages/providers/src/codex/fork.ts": { "added": 3, "removed": 2, "reason": "a silent Codex is stopped at the fork's time limit; the process is started here (#341)" },
   "packages/providers/src/codex/history.ts": { "added": 7, "removed": 5, "reason": "a silent Codex is stopped at the time limit of listing, hiding and archiving; the process is started here (#341)" },
   "packages/providers/src/codex/one-shot.ts": { "added": 12, "removed": 5, "reason": "each step of a one-shot also waits for Codex's exit and the time limit; the steps stand inside this function (#336)" },
+  "packages/providers/src/codex/session.ts": { "added": 6, "removed": 4, "reason": "a silent Codex is stopped at the time limits of a session's start, and when the session is closed; the process is started here (#347)" },
   "packages/providers/src/image/codex-turn.ts": { "added": 7, "removed": 2, "reason": "the time limit also stops a Codex that never answers the handshake; the signal goes through this type and call (#339)" },
   "packages/providers/src/image/codex.ts": { "added": 10, "removed": 5, "reason": "image turns and the capability check stop a silent Codex at their time limit; the process is started here (#339)" },
   "packages/providers/src/index.ts": { "added": 2, "removed": 0, "reason": "from ta1kun; carries leonvanzyl/codeden#799; exports retryTransientFs (#31)" },
