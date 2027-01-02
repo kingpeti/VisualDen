@@ -602,6 +602,40 @@ limit, and the Codex process is gone.
 
 **Footprint:** `image/codex.ts` about ten lines, `image/codex-turn.ts` seven.
 
+### A silent Codex can't hold up forks and history
+
+A fork, the list of Codex conversations, hiding them and archiving one after a crash each start a
+short-lived `codex app-server`. None had a time limit for the start, and only archiving had one after
+it. A Codex that stopped answering kept them waiting, and its process stayed as long as the runner
+ran. Now each has a limit for the whole job: at the limit the process is stopped and the caller hears
+that the job failed.
+
+| Job | Limit | What waits for it |
+|---|---|---|
+| fork | 45 s | the server, 60 s |
+| list | 45 s | the server, 60 s: Settings > Providers, and the sweep at each runner start |
+| hide | 110 s | the server, 120 s |
+| archive after a crash | 20 s | the session's next message (30 s), and closing the session |
+
+- **How:** `startShortServer` gives `startAppServer` a signal, as the model list in
+  `codex/models.ts` does. At the limit the handshake and every request fail with "Codex did not
+  answer within 45 seconds", also when the process takes longer to end or ignores being stopped.
+- **Hiding many conversations:** what isn't hidden after 110 seconds comes back as failed, next to
+  what is. Before, the server gave up at 120 seconds without a result.
+- **Not changed:** a session's own app-server (`codex/session.ts`) still waits for the handshake
+  without a limit, and closing that session doesn't stop it.
+- **Branch:** `fix/codex-thread-calls-exit` (issue #341).
+- **Key file:** `packages/providers/src/codex/short-server.fork.ts`.
+- **Tests:** `packages/providers/test/codex-silent-threads.fork.test.ts`, with a stand-in for Codex
+  that never answers, or not after the handshake.
+- **Check by hand:** in `short-server.fork.ts` leave out `signal` and run the test: the processes
+  stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
+  `short-server.fork.ts` and `changes/341-codex-silent-threads.md`. Keep the test as long as it
+  passes.
+
+**Footprint:** `codex/fork.ts` three lines, `codex/history.ts` seven.
+
 ---
 
 **ta1kun's part.** Everything below is the FORK.md of ta1kun's fork, word for word. Don't edit it: it

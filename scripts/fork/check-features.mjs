@@ -245,6 +245,13 @@ export const FEATURES = [
       ["packages/providers/src/image/codex.ts", "      stop.abort();"],
     ],
   },
+  {
+    name: "A silent Codex can't hold up forks and history",
+    anchors: [
+      ["packages/providers/src/codex/fork.ts", 'await startShortServer(\n    "fork",'],
+      ["packages/providers/src/codex/history.ts", "await startShortServer(\n    job,"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
