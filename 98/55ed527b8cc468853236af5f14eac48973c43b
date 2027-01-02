@@ -1,0 +1,23 @@
+changes/cmd-file-arguments.md
+  s_0203e75f5d36a4::t_8386f75ea739ac 5
+packages/providers/src/util/cmd-file.fork.ts
+  s_0203e75f5d36a4::t_07df1bc30db458 9-11,18
+packages/providers/test/cmd-file.fork.test.ts
+  s_0203e75f5d36a4::t_e8aedc9dc3a867 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9855ed527b8cc468853236af5f14eac48973c43b",
+  "prompts": {},
+  "sessions": {
+    "s_0203e75f5d36a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565acaf1-121b-42bc-a4b5-28e06d175bec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
