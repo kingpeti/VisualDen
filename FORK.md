@@ -655,7 +655,7 @@ starts Codex again.
 - **Opening the conversation** has a long limit, because Codex waits there for MCP servers marked as
   `required`, each up to its own `startup_timeout_sec` (tried with Codex 0.166.0). Other MCP servers
   don't hold it up. When the server has given up already, the session can be used again after the 5
-  minutes.
+  minutes, once that Codex has ended: only one process at a time may have the conversation open.
 - **Closing a session** during the handshake stops Codex at once. Before, the session didn't know that
   process yet; only the runner could end it.
 - **How:** `StartLimits` gives `startAppServer` a signal, as the model list in `codex/models.ts` does.
@@ -663,13 +663,15 @@ starts Codex again.
   handshake the session no longer waits for it.
 - **After a fork** a start can take longer than the server's 60 seconds, because the fork has 45 seconds
   of its own in the same wait. The session can be used again once the start has ended.
-- **Not changed:** other requests, such as `turn/start`, have no limit. The next message then waits in
-  the queue, and Stop ends the session.
+- **Not changed:** other requests, such as `turn/start`, have no limit. When Codex is silent before a
+  message's turn starts, the server counts the session as running from the second message on. Further
+  messages wait in the queue until Stop.
 - **Branch:** `fix/codex-session-start-hang` (issue #347).
 - **Key file:** `packages/providers/src/codex/start-limits.fork.ts`.
 - **Tests:** `packages/providers/test/codex-silent-start.fork.test.ts`, with a stand-in for Codex that
   goes silent at each of these points.
-- **Check by hand:** in `start-limits.fork.ts` leave out `signal` and run the test: the processes stay.
+- **Check by hand:** in `start-limits.fork.ts` leave out `signal` and run the test: it waits for
+  processes that don't end.
 - **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
   `start-limits.fork.ts` and `changes/347-codex-silent-session.md`. Keep the test as long as it passes.
 

@@ -41,17 +41,22 @@ export class StartLimits {
   }
 
   /** `openCodexThread` within the limit: at a start, and before each message that reopens it. */
-  openThread(
+  async openThread(
     ...[rpc, resumeId, settings, onResumeFailed]: Parameters<typeof openCodexThread>
   ): ReturnType<typeof openCodexThread> {
     const stop = new AbortController();
-    stop.signal.addEventListener("abort", () => void rpc.close());
     const opening = openCodexThread(rpc, resumeId, settings, (message) => {
       // The resume didn't fail, it was given up: the next start resumes the same thread.
       if (!stop.signal.aborted) onResumeFailed(message);
     });
     const late = `Codex did not open the conversation within ${OPEN_MS / 60_000} minutes`;
-    return within(OPEN_MS, late, stop, opening);
+    try {
+      return await within(OPEN_MS, late, stop, opening);
+    } catch (error) {
+      // Only one process at a time may have the conversation open, so the next one waits for this.
+      if (stop.signal.aborted) await rpc.close();
+      throw error;
+    }
   }
 
   /** The session is closed: stops an app-server that it doesn't know yet. */
