@@ -1,12 +1,13 @@
 import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { cmdFileArgs, spawnCmdFile } from "./cmd-file.fork";
 import { endTree } from "./end-tree.fork";
 
 /**
  * How to launch a resolved executable. On Windows, npm-style `.cmd` shims cannot be spawned
  * without a shell (Node rejects them with EINVAL), so we unwrap them to `node <script>` when
- * possible and fall back to `cmd.exe /d /s /c` otherwise.
+ * possible and fall back to `cmd.exe` otherwise (`cmd-file.fork.ts`).
  */
 export type ResolvedCommand =
   | { kind: "native"; path: string }
@@ -157,23 +158,19 @@ export function scriptRuntime(): { path: string; electron: boolean } {
 
 /** The `[command, args]` to pass to `spawn` for a resolved executable (never needs `shell`). */
 export function spawnArgs(cmd: ResolvedCommand, args: readonly string[]): [string, string[]] {
+  return cmd.kind === "shell-script" ? cmdFileArgs(cmd.path, args) : directArgs(cmd, args);
+}
+
+function directArgs(
+  cmd: Exclude<ResolvedCommand, { kind: "shell-script" }>,
+  args: readonly string[],
+): [string, string[]] {
   switch (cmd.kind) {
     case "native":
       return [cmd.path, [...args]];
     case "node-script":
       return [scriptRuntime().path, [cmd.script, ...args]];
-    case "shell-script":
-      return [
-        process.env.ComSpec ?? "cmd.exe",
-        ["/d", "/s", "/c", `"${[cmd.path, ...args].map(quoteCmdArg).join(" ")}"`],
-      ];
   }
-}
-
-/** Quote one argument for `cmd.exe /s /c "..."`. */
-export function quoteCmdArg(arg: string): string {
-  if (arg !== "" && !/[\s"&|<>^%!()]/.test(arg)) return arg;
-  return `"${arg.replace(/(["^%!])/g, "^$1")}"`;
 }
 
 /** Spawn a resolved executable. Uses `windowsVerbatimArguments` for the cmd.exe fallback. */
@@ -182,13 +179,13 @@ export function spawnResolved(
   args: readonly string[],
   options: SpawnOptions = {},
 ): ChildProcess {
-  const [file, argv] = spawnArgs(cmd, args);
+  if (cmd.kind === "shell-script") return spawnCmdFile(cmd.path, args, options);
+  const [file, argv] = directArgs(cmd, args);
   const asNode = cmd.kind === "node-script" && scriptRuntime().electron;
   return spawn(file, argv, {
     windowsHide: true,
     ...options,
     ...(asNode ? { env: ownNodeEnv(options.env ?? process.env) } : {}),
-    ...(cmd.kind === "shell-script" ? { windowsVerbatimArguments: true } : {}),
   });
 }
 

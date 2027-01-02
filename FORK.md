@@ -234,6 +234,32 @@ hands to git as `LC_CTYPE=C`.
 
 **Footprint:** `setup-secrets.ts`, a few lines.
 
+### Arguments of .cmd files arrive unchanged
+
+On Windows some tools start through a `.cmd` file: Cursor always, npm when the one on PATH is used
+(not under `npx`, and never in the desktop app), and any other tool whose script isn't found in the
+file. Such a file runs only through `cmd.exe`, which reads the command line by rules of its own. The
+tool's path and its arguments now arrive as they are, also with a `%`, `^`, `!`, `,`, `=` or `;` in
+a folder's name. What can't be passed safely is refused with the reason, and nothing starts: a
+quotation mark, a line break, a tab and the other characters below the space.
+
+- **What the file itself does:** the arguments arrive unchanged when the file hands them on with
+  `%*`, as those of npm, pnpm and yarn do. One that turns on delayed expansion drops a `!`. Cursor's
+  does, so it doesn't start from a folder with a `!` in its name. One that uses `call`, or reads
+  `"%1"` itself, can change other characters too. The app gives such a file only fixed words today.
+- **CodeQL** understands the check, because it lists what is allowed. Without it, code scanning
+  reports the start of `cmd.exe`. That start is a function of its own, so that the arguments of a
+  tool that starts directly don't count as part of a command.
+- **The server's** `services/exec.ts` quotes for `cmd.exe` too. It refuses more and stays as it is.
+- **Branch:** `fix/cmd-file-arguments`.
+- **Key files:** `packages/providers/src/util/cmd-file.fork.ts`.
+- **Tests:** `packages/providers/test/cmd-file.fork.test.ts`; its first case runs a real `.cmd` file
+  and only on Windows.
+- **At a sync:** the fork took out upstream's `quoteCmdArg`. When upstream changes it, look whether
+  this section is still needed.
+
+**Footprint:** `util/exec.ts`, about ten lines; upstream's quoting is taken out.
+
 ### Shared hook points
 
 VisualDen's features plug into upstream's busiest files through lists that the fork keeps. Each of
