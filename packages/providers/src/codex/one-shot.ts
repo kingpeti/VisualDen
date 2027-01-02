@@ -5,6 +5,7 @@ import { type OneShotRequest, oneShotSignal, type UtilityModel } from "../utilit
 import { startAppServer } from "./process";
 import type { ServerNotification } from "./protocol";
 import type { ThreadStartResponse } from "./protocol/v2";
+import type { CodexRpc } from "./rpc";
 
 /** Empty string = the user's configured Codex model. */
 export const CODEX_UTILITY_MODEL = "";
@@ -29,6 +30,9 @@ export class CodexUtilityModel implements UtilityModel {
       finish = resolve;
       fail = reject;
     });
+    // Each step waits for `done` too: a failure that nothing waits for ends the whole runner, and
+    // a step that Codex never answers would wait forever.
+    const race = <T>(step: Promise<T>): Promise<T> => Promise.race([step, done.then(() => step)]);
     let threadId: string | undefined;
     let last = "";
     const onNotification = (n: ServerNotification) => {
@@ -44,21 +48,24 @@ export class CodexUtilityModel implements UtilityModel {
           fail(new Error(n.params.turn.error?.message ?? `Utility turn ${n.params.turn.status}`));
       }
     };
-    const { rpc } = await startAppServer(
+    const starting = startAppServer(
       exe,
       {
         onNotification,
         onRequest: async () => ({ decision: "decline" }),
         onExit: (code) => fail(new Error(`codex app-server exited (code ${code ?? "unknown"})`)),
       },
-      { cwd: tmpdir() },
+      // The signal also stops a process that never answers the handshake.
+      { cwd: tmpdir(), signal },
     );
     const onAbort = () =>
       fail(signal.reason instanceof Error ? signal.reason : new Error("Aborted"));
     signal.addEventListener("abort", onAbort, { once: true });
     try {
+      const { rpc } = await race(starting);
+      const ask: CodexRpc["request"] = (method, params) => race(rpc.request(method, params));
       const model = explicitModel(request.model ?? CODEX_UTILITY_MODEL);
-      const thread = await rpc.request<ThreadStartResponse>("thread/start", {
+      const thread = await ask<ThreadStartResponse>("thread/start", {
         cwd: tmpdir(),
         ephemeral: true,
         approvalPolicy: "never",
@@ -68,7 +75,7 @@ export class CodexUtilityModel implements UtilityModel {
         ...(request.system ? { baseInstructions: request.system } : {}),
       });
       threadId = thread.thread.id;
-      await rpc.request("turn/start", {
+      await ask("turn/start", {
         threadId,
         input: [{ type: "text", text: request.prompt, text_elements: [] }],
         effort: "low",
@@ -87,7 +94,7 @@ export class CodexUtilityModel implements UtilityModel {
     } finally {
       signal.removeEventListener("abort", onAbort);
       dispose();
-      rpc.close();
+      starting.then(({ rpc }) => rpc.close()).catch(() => {});
     }
   }
 }
