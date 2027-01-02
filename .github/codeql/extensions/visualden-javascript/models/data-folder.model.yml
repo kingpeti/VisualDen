@@ -1,0 +1,10 @@
+# The data folder is the owner's own choice (--home, CODEDEN_HOME), and dataFolder() refuses the ones
+# that can't be right (packages/contracts/src/data-folder.fork.ts). Without this row CodeQL takes the
+# setting for an attacker's path and reports every file operation in the data folder. A name that
+# comes in another way, such as from another variable, is still reported when it is joined to it.
+extensions:
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: barrierModel
+    data:
+      - ["@codeden/contracts/data-folder", "Member[dataFolder].ReturnValue", "path-injection"]

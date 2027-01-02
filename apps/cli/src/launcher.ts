@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
+import { dataFolder } from "@codeden/contracts/data-folder";
 import { DATA_FOLDER, SLUG } from "@codeden/contracts/identity";
 import { nodeCommand, staysHere } from "./launcher.fork";
 
@@ -43,10 +44,10 @@ export type LaunchDecision =
 export function homeFromArgs(args: string[], env: NodeJS.ProcessEnv = process.env): string {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string;
-    if (arg === "--home" && args[i + 1]) return resolve(args[i + 1] as string);
-    if (arg.startsWith("--home=")) return resolve(arg.slice("--home=".length));
+    if (arg === "--home" && args[i + 1] !== undefined) return dataFolder(args[i + 1] as string);
+    if (arg.startsWith("--home=")) return dataFolder(arg.slice("--home=".length));
   }
-  return env.CODEDEN_HOME ? resolve(env.CODEDEN_HOME) : join(homedir(), DATA_FOLDER);
+  return env.CODEDEN_HOME ? dataFolder(env.CODEDEN_HOME) : join(homedir(), DATA_FOLDER);
 }
 
 /** A repository or workspace build: the package root next to `dist/` still has `src/`. */

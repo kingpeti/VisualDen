@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { dataFolder } from "@codeden/contracts/data-folder";
 import { DATA_FOLDER } from "@codeden/contracts/identity";
 
 /**
@@ -9,8 +10,8 @@ import { DATA_FOLDER } from "@codeden/contracts/identity";
  */
 export function resolveHome(explicit?: string): string {
   const fromEnv = process.env.CODEDEN_HOME;
-  if (explicit) return resolve(explicit);
-  if (fromEnv) return resolve(fromEnv);
+  if (explicit !== undefined) return dataFolder(explicit);
+  if (fromEnv) return dataFolder(fromEnv);
   return join(homedir(), DATA_FOLDER);
 }
 
@@ -49,7 +50,7 @@ export type HomePaths = ReturnType<typeof homePaths>;
 
 /** Create the data directory layout if missing. */
 export function ensureHome(home: string): HomePaths {
-  const paths = homePaths(home);
+  const paths = homePaths(dataFolder(home));
   for (const dir of [paths.home, paths.runnerDir, paths.worktrees, paths.artifacts, paths.logs]) {
     mkdirSync(dir, { recursive: true });
   }

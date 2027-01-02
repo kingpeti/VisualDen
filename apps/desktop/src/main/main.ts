@@ -13,10 +13,11 @@ import { APP_ID, PRODUCT_NAME } from "@codeden/contracts/identity";
 import { app } from "electron";
 import { parseLaunchArgs } from "./args";
 import { DesktopApp } from "./desktop-app";
+import { launchArgs } from "./launch-args.fork";
 import { redactToken } from "./security";
 import { homeFiles } from "./server-plan";
 
-const args = parseLaunchArgs(process.argv.slice(1));
+const args = launchArgs(process.argv.slice(1));
 app.setName(PRODUCT_NAME);
 app.setPath("userData", homeFiles(args.home).desktop);
 if (process.platform === "win32") app.setAppUserModelId(APP_ID);

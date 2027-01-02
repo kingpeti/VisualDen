@@ -1,0 +1,9 @@
+# What CodeQL can't see for itself in VisualDen's code. Code scanning's default setup reads every pack
+# in .github/codeql/extensions, so a change here counts in the pull request that makes it.
+name: kingpeti/visualden-javascript
+version: 0.0.1
+library: true
+extensionTargets:
+  codeql/javascript-all: "*"
+dataExtensions:
+  - models/*.model.yml
