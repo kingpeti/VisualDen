@@ -7,8 +7,8 @@ import { AgentProcesses } from "../src/util/agent-process";
 
 /**
  * Stands in for `codex app-server`: writes down each request with its process id, answers as many
- * as the file `answers` says when it starts, and is silent after that. It runs until it is
- * killed, for two minutes at most.
+ * as the file `answers` says when it starts, and is silent after that. It ignores `SIGTERM`, so it
+ * runs until it is killed by force, for two minutes at most.
  */
 const CODEX = `
 import { appendFileSync, readFileSync } from "node:fs";
@@ -21,6 +21,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   if (answers-- <= 0) return;
   console.log(JSON.stringify({ id, result: { thread: { id: "thread" }, turn: { id: "turn" } } }));
 });
+process.on("SIGTERM", () => {});
 setTimeout(() => process.exit(), 120_000);
 `;
 
@@ -80,7 +81,7 @@ it("gives up on a silent Codex in time, and stops it when the session is closed"
     const pids = [closed, crashed, silent, halfSilent].flatMap((opened) => opened.pids());
     for (const pid of pids) {
       try {
-        process.kill(pid);
+        process.kill(pid, "SIGKILL");
       } catch {
         // It has ended.
       }
@@ -97,7 +98,7 @@ it("gives up on a silent Codex in time, and stops it when the session is closed"
   // It crashed between two turns and stays silent when the next message starts it again. What
   // starts in between archives the conversation.
   await crashed.session.start();
-  process.kill(crashed.pids()[0] as number);
+  process.kill(crashed.pids()[0] as number, "SIGKILL");
   await crashed.until("thread/archive");
   crashed.willAnswer(0);
   const hello = { text: "hello", attachments: [] };
@@ -120,8 +121,8 @@ it("gives up on a silent Codex in time, and stops it when the session is closed"
     running: halfSilent.running(),
   }));
   await halfSilent.until("thread/start");
-  // With time to kill it, but not to go on without its end.
-  await vi.advanceTimersByTimeAsync(5 * 60_000 + 3_000);
+  // With time to kill it by force, but not to go on without its end.
+  await vi.advanceTimersByTimeAsync(5 * 60_000 + 4_000);
   const unstarted = await start;
   expect(unstarted.error).toBe("Codex did not answer within 45 seconds");
   expect(unstarted.tookMs).toBeLessThan(60_000);
