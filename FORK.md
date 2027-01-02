@@ -627,8 +627,6 @@ that the job failed.
   stopped Codex can't archive it again. Its next turn or the next runner start hides it.
 - **Not changed:** a session's own app-server (`codex/session.ts`) still waits for the handshake
   without a limit, and closing that session doesn't stop it.
-- **On macOS and Linux** Codex is stopped with `SIGTERM`, as everywhere in the providers (`killTree`).
-  One that ignores it stays, but nobody waits for it.
 - **Branch:** `fix/codex-thread-calls-exit` (issue #341).
 - **Key file:** `packages/providers/src/codex/short-server.fork.ts`.
 - **Tests:** `packages/providers/test/codex-silent-threads.fork.test.ts`, with a stand-in for Codex
@@ -640,6 +638,37 @@ that the job failed.
   passes.
 
 **Footprint:** `codex/fork.ts` three lines, `codex/history.ts` seven.
+
+### A provider's program that ignores being stopped doesn't stay
+
+On macOS and Linux the providers' `killTree` sent one `SIGTERM`, and only to the program it had started
+itself. One that ignores it stayed, and so did what a program had started, such as an MCP server, when
+that didn't end with it. On Windows `taskkill` always ended the whole tree. Now macOS and Linux do the
+same: `SIGTERM` to the program and everything it started, and after two seconds `SIGKILL` to what is
+left. An id can belong to another process by then, so its start time is checked first.
+
+- **Who stops programs this way:** `codex/rpc.ts`, `acp/rpc.ts` (Cursor and Antigravity) and
+  `opencode/server.ts` 1.5 seconds after they closed the program's input, `runCommand` (versions,
+  sign-in checks, model lists) and `runNpm` at their time limit.
+- **Nobody else ended them:** the runner ends a session's agent itself, by force if need be
+  (`AgentProcesses`). It doesn't follow the short-lived programs, and the server starts some too. Only
+  removing a worktree ends those of the runner that run in it.
+- **Why not the runner's `killTree`:** the runner is built on the providers, not the other way round,
+  so it would have to move here, with its tests and everything that imports it. It also lists
+  processes with `ps`, which the Docker image doesn't have. `end-tree.fork.ts` reads `/proc` on Linux.
+- **Not covered:** when VisualDen's own process ends within the two seconds, what ignores `SIGTERM`
+  stays. What a program started and cut off from itself before (a daemon) isn't found.
+- **Branch:** `fix/provider-kill-tree` (issue #346).
+- **Key file:** `packages/providers/src/util/end-tree.fork.ts`.
+- **Tests:** `packages/providers/test/kill-tree.fork.test.ts`, with programs that ignore `SIGTERM`.
+  Skipped on Windows.
+- **Check by hand:** on macOS or Linux write `child.kill("SIGTERM")` for `endTree(child)` in
+  `util/exec.ts` and run the test: the processes stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
+  `end-tree.fork.ts` and `changes/346-stubborn-provider-programs.md`. Keep the test as long as it
+  passes.
+
+**Footprint:** `util/exec.ts` three lines.
 
 ---
 

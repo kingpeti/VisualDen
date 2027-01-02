@@ -253,6 +253,13 @@ export const FEATURES = [
       ["packages/providers/src/codex/history.ts", "await startShortServer(\n    job,"],
     ],
   },
+  {
+    name: "A provider's program that ignores being stopped doesn't stay",
+    anchors: [
+      ["packages/providers/src/util/end-tree.fork.ts", 'child.kill("SIGKILL")'],
+      ["packages/providers/src/util/exec.ts", "else endTree(child);"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
