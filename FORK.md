@@ -528,8 +528,7 @@ providers' `index.ts`.
 ### A command with a line break never passes on its first line
 
 On Windows `cmd.exe /c` stops reading at a line break and reports the first line's result. A check
-like `"echo first
-exit 1"` in `.codeden/project.json` passed, and without GitHub the checks are the
+like `"echo first\nexit 1"` in `.codeden/project.json` passed, and without GitHub the checks are the
 CI, so a change could be merged on it. Such a command now ends with exit code 1 and a message that
 says how to write it. That holds for checks, setup commands and the dev server with its own setup.
 
@@ -548,8 +547,7 @@ says how to write it. That holds for checks, setup commands and the dev server w
 - **Key files:** `packages/providers/src/processes/whole-command.fork.ts`, in the entry that the
   guard may import.
 - **Tests:** `apps/runner/test/whole-command.fork.test.ts`, with the real shell.
-- **Check by hand:** on Windows, give a project the dev server command `"echo first
-exit 1"` and
+- **Check by hand:** on Windows, give a project the dev server command `"echo first\nexit 1"` and
   start its preview: the output shows the message and the app exits with code 1.
 
 **Footprint:** two lines each in the runner's `supervisor.ts` and the preview's `guard.ts`, one export
