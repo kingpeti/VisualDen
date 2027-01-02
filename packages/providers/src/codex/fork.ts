@@ -1,9 +1,9 @@
 import { FORK_POINT_MISSING, ProviderSessionError } from "../adapter";
 import type { ResolvedCommand } from "../util/exec";
 import { archiveThread, unarchiveThread } from "./history";
-import { startAppServer } from "./process";
 import type { ThreadForkParams, ThreadForkResponse, ThreadTurnsListResponse } from "./protocol/v2";
 import { type CodexRpc, CodexRpcError } from "./rpc";
+import { startShortServer } from "./short-server.fork";
 
 /** Turns listed per `thread/turns/list` page, and the most pages read to find a turn. */
 const TURNS_PAGE = 100;
@@ -34,7 +34,8 @@ export async function forkCodexThread(
   threadId: string,
   opts: { cwd: string; upTo?: string },
 ): Promise<string> {
-  const { rpc } = await startAppServer(
+  const { rpc } = await startShortServer(
+    "fork",
     exe,
     {
       onNotification: () => {},
