@@ -257,6 +257,8 @@ export const FEATURES = [
     name: "A provider's program that ignores being stopped doesn't stay",
     anchors: [
       ["packages/providers/src/util/end-tree.fork.ts", 'tell(treeOf(roots, rows), "SIGKILL")'],
+      // Not in the test: nobody can choose the id of a new process there.
+      ["packages/providers/src/util/end-tree.fork.ts", "row.start === start"],
       ["packages/providers/src/util/exec.ts", "  endTree(child);"],
     ],
   },

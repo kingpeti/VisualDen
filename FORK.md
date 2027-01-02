@@ -651,14 +651,15 @@ checked first.
 - **Who stops programs this way:** `codex/rpc.ts`, `acp/rpc.ts` (Cursor and Antigravity) and
   `opencode/server.ts` 1.5 seconds after they closed the program's input, `runCommand` (versions,
   sign-in checks, model lists) and `runNpm` at their time limit.
-- **Nobody else ended them:** the runner ends a session's agent itself, by force if need be
-  (`AgentProcesses`). It doesn't follow the short-lived programs, and the server starts some too. Only
-  removing a worktree ends those of the runner that run in it.
+- **Who else ends them:** the runner ends a session's agent itself, by force if need be
+  (`AgentProcesses`). It doesn't follow the short-lived programs: those stayed until the worktree they
+  ran in was removed or the runner stopped (`killAll`, which needs `ps` and so finds none in Docker).
+  Nothing ended those that the server starts.
 - **Why not the runner's `killTree`:** the runner is built on the providers, not the other way round,
   so it would have to move here, with its tests and everything that imports it. It also lists
   processes with `ps`, which the Docker image doesn't have. `end-tree.fork.ts` reads `/proc` on Linux.
-- **Not covered:** when VisualDen's own process ends within the two seconds, what ignores `SIGTERM`
-  stays. What a program started and cut off from itself before (a daemon) isn't found.
+- **Not covered:** when the server ends within the two seconds, or the runner crashes, what ignores
+  `SIGTERM` stays. What a program started and cut off from itself before (a daemon) isn't found.
 - **Branch:** `fix/provider-kill-tree` (issue #346).
 - **Key file:** `packages/providers/src/util/end-tree.fork.ts`.
 - **Tests:** `packages/providers/test/kill-tree.fork.test.ts`, with programs that ignore `SIGTERM`.

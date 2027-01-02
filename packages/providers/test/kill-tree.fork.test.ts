@@ -34,6 +34,18 @@ const TREES = [
   { answers: ["ends", "stays"], starts: 1 },
 ];
 
+/** Also when nobody has collected it yet, as in a container without an init. */
+const hasEnded = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return (
+      process.platform === "linux" && readFileSync(`/proc/${pid}/stat`, "utf8").includes(") Z ")
+    );
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ESRCH";
+  }
+};
+
 // Windows has no signal to ignore: there `taskkill` ends the whole tree at once.
 it.skipIf(process.platform === "win32")(
   "ends a provider's program that ignores SIGTERM, and what it started",
@@ -74,7 +86,7 @@ it.skipIf(process.platform === "win32")(
     for (const { child } of trees) killTree(child);
 
     await vi.waitFor(() => {
-      for (const pid of everyPid()) expect(() => process.kill(pid, 0)).toThrow("ESRCH");
+      expect(everyPid().filter((pid) => !hasEnded(pid))).toEqual([]);
     }, 10_000);
     // Each could end by itself first.
     expect(trees.map(({ pids }) => pids("told"))).toEqual(told);
