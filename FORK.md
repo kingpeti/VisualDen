@@ -625,8 +625,6 @@ that the job failed.
   what is. Before, the server gave up at 120 seconds without a result.
 - **A fork at its limit** can leave the original conversation listed in Codex's apps, because a
   stopped Codex can't archive it again. Its next turn or the next runner start hides it.
-- **Not changed:** a session's own app-server (`codex/session.ts`) still waits for the handshake
-  without a limit, and closing that session doesn't stop it.
 - **On macOS and Linux** Codex is stopped with `SIGTERM`, as everywhere in the providers (`killTree`).
   One that ignores it stays, but nobody waits for it.
 - **Branch:** `fix/codex-thread-calls-exit` (issue #341).
@@ -640,6 +638,42 @@ that the job failed.
   passes.
 
 **Footprint:** `codex/fork.ts` three lines, `codex/history.ts` seven.
+
+### A silent Codex can't lock a session
+
+When Codex never answered a session's first request (`initialize`), the server gave up after 60
+seconds, but the runner kept waiting. It refused each new message with "is already running", and the
+app offers no Stop for a failed session. Now the start ends in time and says why, and the next message
+starts Codex again.
+
+| What Codex doesn't answer | Limit | What waits for it |
+|---|---|---|
+| the handshake at a session's start | 45 s | the server, 60 s |
+| the handshake after a crash | 25 s | the server, 30 s for a message |
+| opening the conversation, also before each message | 5 minutes | the server, as above |
+
+- **Opening the conversation** has a long limit, because Codex waits there for MCP servers marked as
+  `required`, each up to its own `startup_timeout_sec` (tried with Codex 0.166.0). Other MCP servers
+  don't hold it up. When the server has given up already, the session can be used again after the 5
+  minutes.
+- **Closing a session** during the handshake stops Codex at once. Before, the session didn't know that
+  process yet; only the runner could end it.
+- **How:** `StartLimits` gives `startAppServer` a signal, as the model list in `codex/models.ts` does.
+- **On macOS and Linux** a Codex that ignores `SIGTERM` stays (`killTree`). After the limit of the
+  handshake the session no longer waits for it.
+- **After a fork** a start can take longer than the server's 60 seconds, because the fork has 45 seconds
+  of its own in the same wait. The session can be used again once the start has ended.
+- **Not changed:** other requests, such as `turn/start`, have no limit. The next message then waits in
+  the queue, and Stop ends the session.
+- **Branch:** `fix/codex-session-start-hang` (issue #347).
+- **Key file:** `packages/providers/src/codex/start-limits.fork.ts`.
+- **Tests:** `packages/providers/test/codex-silent-start.fork.test.ts`, with a stand-in for Codex that
+  goes silent at each of these points.
+- **Check by hand:** in `start-limits.fork.ts` leave out `signal` and run the test: the processes stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry,
+  `start-limits.fork.ts` and `changes/347-codex-silent-session.md`. Keep the test as long as it passes.
+
+**Footprint:** `codex/session.ts` six lines.
 
 ---
 
