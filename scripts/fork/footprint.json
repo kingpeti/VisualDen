@@ -243,6 +243,7 @@
   "apps/web/src/routes/project.tsx": { "added": 27, "removed": 14, "reason": "from ta1kun; carries leonvanzyl/codeden#794" },
   "apps/web/src/routes/settings.tsx": { "added": 12, "removed": 4, "reason": "from ta1kun; carries leonvanzyl/codeden#782; the cards of settings.fork.tsx (#3): they come with the open section, which only this page knows; own name in About and as the first group's label (#4), texts in upstream's markup" },
   "apps/web/src/routes/setup.tsx": { "added": 2, "removed": 1, "reason": "reads its name, folder or port from identity.fork.ts (#4)" },
+  "apps/web/test/markdown-remote-images.test.tsx": { "added": 2, "removed": 0, "reason": "loads the Markdown renderer before the tests, for busy machines (#344)" },
   "docs/DESIGN.md": { "added": 14, "removed": 7, "reason": "from ta1kun; carries leonvanzyl/codeden#766, leonvanzyl/codeden#778, leonvanzyl/codeden#782, leonvanzyl/codeden#783, leonvanzyl/codeden#787, leonvanzyl/codeden#794, leonvanzyl/codeden#797, leonvanzyl/codeden#799" },
   "docs/getting-started.md": { "added": 9, "removed": 2, "reason": "from ta1kun; carries leonvanzyl/codeden#783, leonvanzyl/codeden#794" },
   "docs/github.md": { "added": 5, "removed": 1, "reason": "from ta1kun; carries leonvanzyl/codeden#799" },
