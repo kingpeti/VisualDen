@@ -1,0 +1,19 @@
+packages/providers/test/codex-one-shot.fork.test.ts
+  s_b52595fee94e5e::t_041374844f647b 13,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c96bd9980feb79b8b0d4856e531951018542873",
+  "prompts": {},
+  "sessions": {
+    "s_b52595fee94e5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d987648-a35b-445d-a709-61bfe09860d8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
