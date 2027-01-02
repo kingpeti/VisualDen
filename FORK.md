@@ -132,7 +132,7 @@ otherwise leaves out what the undone release changed, without a conflict.
 | leonvanzyl/codeden | MIT | the app |
 | ta1kun/codeden | MIT | every feature in ta1kun's part, most of the rules, the sync steps, the feature checker and the way to measure the footprint |
 | kingpeti/VisualFactory | MIT | the idea of the import test (`server/modules.test.ts`), the rules of a restore |
-| harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe); the idea of the free-space check |
+| harperaa/codeharden | MIT | the identity module's idea and values, the line at the first start, the scan for upstream's values (branch `harden`, commits 6da9ece8c, b9e76a080, 5449025bb, 59320a118, 7ad4bdf34, a211591fe); the idea of the free-space check and the rules for a data file that is missing, foreign or newer |
 | MylesThePro1/codeden | MIT | `retryTransientFs`, the retry of a file another program holds (`apps/runner/src/journal.ts`, commit 1767718f0) |
 
 Other forks get a row with the first feature that takes code from them.
@@ -252,6 +252,7 @@ these files has its call once; a new feature adds an entry to a list and edits n
 | `ForkClientApi` in `apps/web/src/lib/api/fork-api.fork.ts`, and `mock/fork-api.fork.ts` | a feature's server calls, `client.fork.<name>` | `client.ts`, `http-client.ts`, `mock/index.ts` |
 | `FORK_COMMANDS` in `apps/cli/src/commands.fork.ts` | a terminal command with its lines in the help | `apps/cli/src/commands.ts` |
 | `apps/server/src/index.fork.ts` | what the terminal may use of the fork's server code | the server's `index.ts` |
+| `STORE_MIGRATIONS`, `OWNED_ROWS` in `apps/server/src/fork-store/migrations.ts` | a table of a feature's own, and the rows in it that go with an automation or a runner | none |
 
 These lists come with their first entry:
 
@@ -380,13 +381,103 @@ Where ta1kun's part says `~/.codeden`, `codeden stop` or port 4317, read `~/.vis
 **Footprint:** one to three lines each in most files, listed in the ledger with "(#4)". Several in
 `network-command.ts`, `commands.ts` and the sign-in pages, because each line there is a text.
 
+### VisualDen's own data
+
+`visualden.db` in the data folder holds what the fork's features have to remember. Upstream's
+`codeden.db` and its migrations stay exactly as upstream ships them.
+
+- **A new table** is an entry at the end of `STORE_MIGRATIONS` (`fork-store/migrations.ts`),
+  `STRICT`, with the feature's word in front of its name (`group_members`), and its line in
+  `migrations.json`: the test prints the hash. A merged entry is never edited and no number used
+  again.
+- **Reading** is `store.all`, which checks every row with zod; **changing** is `store.write`, one
+  call for one operation: all of it or nothing, then the live message. Outside it SQLite refuses
+  every change. Inside it there is no `append`, no second `write` and no other database: damage in
+  that one would turn this one off. Another feature's tables are read only through that feature's
+  functions.
+- **Read and change in a service's methods,** not in `create`, which only keeps
+  `services.fork.get(FORK_STORE)`. While the store can't be used every call throws a 503 with the
+  reason, and a service that fails in `create` is off without one.
+- **A hold or an approval that can't be read counts as held.** Never catch the error and go on as if
+  there were no row. Code that catches it holds the work, and its `try` also covers the
+  `services.fork.get(...)` of the feature's service, which throws when that one is off.
+- **Order of writes:** a row that records a fact of upstream's comes after upstream's event, with a
+  key that makes a repeat harmless. A decision or an intent is saved before what it allows.
+- **Keys** are upstream's ids, without a foreign key, `ATTACH` or trigger into `codeden.db`. With an
+  issue number goes the repository: upstream clears its own rows without an event when a project gets
+  another one, and a project without GitHub gives numbers again after a restore.
+- **Rows that hang on an automation or a runner** need an entry in `OWNED_ROWS`, and go when
+  upstream says it deleted that one: at the event and at every start. Never because it is only not
+  there, since `codeden.db` can be empty or an older copy. Rows of automations from files stay,
+  because upstream reports those as deleted also when their project is archived or the file has a
+  mistake. Projects and sessions are only archived, so their rows stay too.
+- **The live message** is `{ type: "fork", feature }`, to every open window, also a remote one:
+  nothing private goes into it. It isn't in the event log. The page asks the queries under `["fork",
+  feature]` again, and all under `["fork"]` at every `hello`, which covers a window that was
+  offline. Other features use it with their own name and add no kind of message. A page has to cope
+  with a row whose project it doesn't know yet: upstream's events wait about 40 ms, this message
+  doesn't.
+- **The start** (`start.ts`) looks at the file through a read-only connection. All missing migrations
+  run in one transaction, and in a file that is already in use only after a copy of both databases.
+  This never stops the start:
+
+| `visualden.db` | What happens |
+|---|---|
+| missing or empty, no copy of it | made |
+| missing or empty, but copies of it are there | off, left alone, a copy is named |
+| changed by a newer version, damaged, or another program's | the same |
+| older, and it can't be copied or a migration fails | off, unchanged, tried again at the next start |
+| held by another program | the same |
+| damage shows while the server runs | closed and off until the next start |
+
+- **Off** means that the features that keep their data there don't work and what they hold stays
+  held. Everything else works. The inbox and `GET /api/fork/store` say why, and the inbox how to go
+  on.
+- **Other than in `db/client.ts`:** `synchronous` is `FULL`, because a power cut must not undo a
+  hold; foreign keys are off while migrations run and checked before the commit, or a table that is
+  made anew takes along the rows that hang on it. The record of the migrations is called
+  `__drizzle_migrations` only because the check and the copies look for that name.
+- **Only the server uses the file.** `backup now` reads it, `backup restore` replaces it under the
+  lock.
+- **Limits:** a file that is lost before there is a copy of it is made anew, and its holds are gone.
+  Each release that changes the store takes one of the 3 places for copies from before an upgrade. A
+  starter automation that is deleted and added again while the store is off has the same id and
+  keeps the old rows: a hold or an approval on an automation also saves its `createdAt` and compares
+  it.
+- **At a sync:** when upstream begins to delete projects or sessions, or to delete anything else that
+  rows can hang on, add it to `GONE` and to `DELETIONS` in `store.ts`.
+- **Branch:** `feat/fork-store` (issue #6).
+- **Key files:** `migrations.ts`, `open.ts`, `start.ts` and `store.ts` in
+  `apps/server/src/fork-store/`; `paths.fork.ts`, `routes/fork-store.fork.ts` and
+  `services/own-notice.fork.ts` in `apps/server/src/`; `realtime.fork.ts` in `apps/web/src/lib/`.
+- **Tests:** `fork-store`, `fork-store-copies`, `fork-store-migrations` and `hub-fork`
+  (`.fork.test.ts`) in `apps/server/test/`; `store-command.fork.test.ts` and
+  `realtime-fork.fork.test.ts` in the `test/` folders of the command line and the web app.
+- **Check by hand:** start with a temp `--home` and `--port 0`, run `backup now`, stop, overwrite
+  `visualden.db` with random bytes and start again: the app works, and the inbox names the copy and
+  the command. Stop, run it, start again, and the item is closed.
+- **From other forks,** no code: the rules for a file that is missing, foreign or newer from
+  harperaa/codeharden (`record-file.ts`).
+
+**Footprint:** two lines in the contracts' `ws.ts`, five in `hub.ts`, and two in the web app's
+`realtime.ts`, one of them in place of upstream's.
+
 ### Database backups
 
-VisualDen copies `codeden.db` before an upgrade changes it and once a day, checks every copy, and
-starts from one only after the owner's yes. The copies are in `backups/database/` in the data folder.
+VisualDen copies `codeden.db` and `visualden.db` before an upgrade changes one of them and once
+a day, checks every copy, and starts from one only after the owner's yes. The copies are in
+`backups/database/` in the data folder.
 
 - **Kept:** the last 3 from before an upgrade, 7 daily ones and 3 made by hand (`KEEP`). One dated
   more than a day ahead of the clock counts as the oldest.
+- **A copy is two files** with one name: `<name>.db` and, for VisualDen's own data,
+  `<name>.visualden.db`. An older version neither lists nor deletes the second. Both are from the
+  same moment when the server makes them. From the terminal, or when one of the files was held at
+  the first try, a write can fall in between. Without a good `visualden.db`, or without room for
+  it, the copy has only the first. When that file is there but can't be copied, the terminal says
+  why, and for a copy of the server's an inbox item of its own, until a copy has both. When it is
+  missing, the start has told it. The newest good second file stays when its first is gone: it is
+  the last good state.
 - **The start** (`safe-start.fork.ts`) looks at the file before upstream opens it. Damaged, or missing
   with copies there: it stops and offers the newest good copy. Changed by a newer version: refused.
   Held by another program, the database or the newest copy: tried 5 times, then refused, never taken
@@ -394,11 +485,12 @@ starts from one only after the owner's yes. The copies are in `backups/database/
 - **A first start deletes nothing.** SQLite would delete a `-wal` beside a missing or empty database,
   and it can have the newest rows of one that somebody moved. It becomes
   `codeden.db.damaged-<time>-wal`, the `-shm` and `-journal` likewise.
-- **The full check** of the live file runs only when the copy before an upgrade fails for damage or a
+- **The full check** of `codeden.db` runs only when the copy before an upgrade fails for damage or a
   disk error, or when the last start or run didn't end well: when `server.json` or
   `codeden.db.starting` is still there. The second one is written just before the
   database is opened and deleted once the services run. So damage that only the open finds shows
-  SQLite's error at the first start, and the next one offers the copy.
+  SQLite's error at the first start, and the next one offers the copy. `visualden.db` is small and
+  gets the check at every start.
 - **A copy is good** when SQLite's `quick_check` passes and it has the same migrations as its source.
   The check alone is not enough: a copy that was cut off opens empty and passes.
 - **Copies are made** through a read-only connection with an open read transaction. Through the
@@ -410,17 +502,25 @@ starts from one only after the owner's yes. The copies are in `backups/database/
 - **A restore** copies and checks first. Only then does it stop the runner (one that gives no answer
   counts as stopped only when its pid is free or belongs to another program that started later),
   turn the switches in `settings.json` off and set the old file aside as
-  `codeden.db.damaged-<time>`. The copy carries a mark (`PRAGMA user_version`), and a start that
-  finds it cleans up (`restored-cleanup.fork.ts`) before any service exists: factories, automatic
-  merging, automations and messages to sessions about their pull requests are off, sessions at work
-  stopped, queued messages and wake-ups dropped and the runner's event number taken over. Every step
-  can be repeated; the mark goes last.
+  `codeden.db.damaged-<time>`, `visualden.db` likewise when the copy has a good one. `codeden.db`
+  goes first and comes back last: while it is missing, the next start knows that the restore was cut
+  off. In any other order a cut can leave one file from now and one from the copy. The copy carries
+  a mark (`PRAGMA user_version`), and a start that finds it cleans up (`restored-cleanup.fork.ts`)
+  before any service exists: factories, automatic merging, automations and messages to sessions
+  about their pull requests are off, sessions at work stopped, queued messages and wake-ups dropped
+  and the runner's event number taken over. Every step can be repeated; the mark goes last.
 - **After it,** a session that was queued starts with its request at the next message, and a worktree
   made or removed after the copy is taken as the disk has it. A tab that was open loads everything
   again: the event numbers go on from the time of the restore in microseconds, so none comes twice,
   and in `hub.ts` `subscribe` answers the gap with a resync, `watch` a number that is not in the log
   (`isLostCursor`). A session that the tab left 5 to 10 minutes before can still show what the copy
   doesn't have, until the page is loaded again.
+- **A copy without VisualDen's own data,** as all from before #6 are, or with one that is damaged,
+  leaves `visualden.db` as it is. When a restore that was cut off had set it aside, it comes back
+  first.
+- **VisualDen's own data alone** goes back with `backup restore <name>.visualden.db`. `codeden.db`
+  and the runner are left alone, but the same switches go off: a hold that is younger than the copy
+  is gone.
 - **GitHub after a restore:** the sync goes on from where the copy stopped, 100 changes per look and
   without a pause, and stores them in one silent event each time, like a first import
   (`catch-up.fork.ts`). From the look that finds the end on, changes are news again. The page of an
@@ -442,14 +542,13 @@ starts from one only after the owner's yes. The copies are in `backups/database/
 - **An older VisualDen, or CodeDen,** doesn't know the mark: it goes on with the sessions of the copy.
   The switches hold there too, and the clean-up runs when this version comes back.
 - **The desktop app** asks in a window, but brings no `visualden` command. The texts about a newer
-  database, a failed upgrade and a damaged daily copy, and the card in the settings, name one, which
-  doesn't help its users before #8.
+  database, a failed upgrade, a damaged daily copy and VisualDen's own data, and the card in the
+  settings, name one, which doesn't help its users before #8.
 - **Never** open `codeden.db` with `node:fs` while the process has it open in SQLite: on Linux and
   macOS that drops SQLite's locks.
 - **At a sync:** a new service of upstream's that starts work by itself needs a step in
   `settleRestored`. The comments there name the others.
-- **Hooks for later:** #6's database goes into `makeCopy` and `restoreCopy`; #15 calls
-  `backUp("upgrade")` of the service.
+- **Hook for later:** #15 calls `backUp("upgrade")` of the service.
 - **Branch:** `feat/database-backups` (issue #5).
 - **Key files:** `backup.fork.ts`, `restore.fork.ts`, `safe-start.fork.ts` and
   `restored-cleanup.fork.ts` in `apps/server/src/db/`; `services/database-backups.fork.ts`,

@@ -1,4 +1,13 @@
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -568,6 +577,30 @@ describe("the clean-up after a restore", () => {
     });
     expect(one).toContain(
       `all factories. 1 session that was at work is stopped. Send it a message to go on. 1 queued message was dropped: "Push it" (Say hello). ${last}`,
+    );
+  });
+
+  it("says whether VisualDen's own data went back too, when there is any", async () => {
+    const bodyWith = async (details: Partial<Restored>, isUnreachable = false) => {
+      const paths = newHome();
+      openDatabase(paths.db).close();
+      const store = join(paths.home, "visualden.db");
+      // A link to itself: every look at it fails.
+      if (isUnreachable) symlinkSync(store, store, "junction");
+      else writeFileSync(store, "what the features remember");
+      markRestored(paths, { ...RESTORED, ...details });
+      const { body } = servicesOf(await start(paths)).inbox.get(ITEM);
+      opened?.close();
+      if (isUnreachable) rmSync(store);
+      return body;
+    };
+    for (const isUnreachable of [false, true])
+      expect(await bodyWith({}, isUnreachable)).toMatch(
+        /The copy has none of VisualDen's own data that can be used\. What is there is newer than the rest, so look at holds and approvals before you lift the stop\.$/,
+      );
+    expect(await bodyWith({ storeAside: null })).toMatch(/VisualDen's own data went back too\.$/);
+    expect(await bodyWith({ storeAside: "the old file" })).toMatch(
+      /VisualDen's own data went back too; that from before is kept at the old file\.$/,
     );
   });
 

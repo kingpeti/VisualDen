@@ -154,6 +154,22 @@ export const FEATURES = [
     ],
   },
   {
+    name: "VisualDen's own data",
+    anchors: [
+      ["packages/contracts/src/ws.ts", 'z.literal("fork")'],
+      ["apps/server/src/realtime/hub.ts", "broadcastFork(feature: string)"],
+      ["apps/web/src/lib/realtime.ts", "subscribeWithFork(client, queryClient"],
+      ["apps/server/src/db/safe-start.fork.ts", "await prepareStore(paths, options)"],
+      ["apps/server/src/db/backup.fork.ts", "copyStore(paths, to + STORE_END"],
+      ["apps/server/src/db/restore.fork.ts", "moveIn(store)"],
+      ["apps/server/src/fork-store/open.ts", "quick_check"],
+      ["apps/server/src/fork-store/store.ts", "GONE[parent]("],
+      [LISTS.services, "FORK_STORE"],
+      [LISTS.routes, "forkStoreRoutes"],
+      [LISTS.server, "restoreStore"],
+    ],
+  },
+  {
     name: "Database backups",
     anchors: [
       ["apps/server/src/server.ts", "await openSafely(openDatabase, paths"],

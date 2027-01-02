@@ -11,7 +11,9 @@ import {
   listCopies,
   makeCopy,
   restoreCopy,
+  restoreStore,
   showProgress,
+  storeCopies,
   withHomeLock,
 } from "@codeden/server";
 
@@ -58,6 +60,7 @@ async function copyNow(paths: HomePaths): Promise<number> {
 }
 
 async function restore(paths: HomePaths, name: string): Promise<number> {
+  if (storeCopies(paths).some((half) => half.name === name)) return restoreOwnData(paths, name);
   const copy = listCopies(paths).find((entry) => entry.name === name);
   if (!copy) {
     console.error(
@@ -66,13 +69,27 @@ async function restore(paths: HomePaths, name: string): Promise<number> {
     return 1;
   }
   // The lock refuses while a server runs or starts on this home.
-  const { copiedAt, aside } = await withHomeLock(paths, () =>
+  const { copiedAt, aside, storeAside } = await withHomeLock(paths, () =>
     restoreCopy(paths, name, { onProgress: showProgress(copy.bytes) }),
   );
   console.log(`The database is the copy from ${dateText(copiedAt)} (${ageText(copiedAt)}) again.`);
   if (aside) console.log(`The database from before is kept at ${aside}.`);
+  if (storeAside) console.log(`${PRODUCT_NAME}'s own data from before is kept at ${storeAside}.`);
   console.log(
     `Start ${PRODUCT_NAME} to go on. Factories, automatic merging, automations and messages to sessions about their pull requests are off until you turn them on.`,
+  );
+  return 0;
+}
+
+/** Only VisualDen's own data (#6). The message in the inbox names the copy. */
+async function restoreOwnData(paths: HomePaths, name: string): Promise<number> {
+  const { copiedAt, aside } = await withHomeLock(paths, () => restoreStore(paths, name));
+  console.log(
+    `${PRODUCT_NAME}'s own data is the copy from ${dateText(copiedAt)} (${ageText(copiedAt)}) again.`,
+  );
+  if (aside) console.log(`The file from before is kept at ${aside}.`);
+  console.log(
+    `Start ${PRODUCT_NAME} to go on. What was held or approved after the copy is gone, so factories, automations and messages to sessions about their pull requests are off until you turn them on.`,
   );
   return 0;
 }

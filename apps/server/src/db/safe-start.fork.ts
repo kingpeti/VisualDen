@@ -9,7 +9,6 @@ import {
   existsSync,
   openSync,
   readdirSync,
-  renameSync,
   statSync,
   utimesSync,
   writeFileSync,
@@ -24,6 +23,7 @@ import {
   sizeText,
 } from "@codeden/contracts";
 import { PRODUCT_NAME, SLUG } from "@codeden/contracts/identity";
+import { prepareStore } from "../fork-store";
 import type { HomePaths } from "../paths";
 import { errorMessage } from "../services/errors";
 import {
@@ -32,29 +32,31 @@ import {
   type CopyOptions,
   changedAt,
   checkFile,
-  DATABASE_FILES,
   DamagedDatabase,
   DatabaseRefusal,
   discard,
+  hasContent,
   isDamage,
   isDiskError,
   isHeld,
   listCopies,
   makeCopy,
   restoreCommand,
+  SIDE_FILES,
   showProgress,
   whenFree,
 } from "./backup.fork";
 import { type Database, findMigrationsDir } from "./client";
 import {
   ALL_OFF,
-  asideFile,
   discardRestoring,
   forgetRestored,
+  keepSideFiles,
   RESTORED,
+  type Restored,
+  readUndone,
   reasonOf,
   restoreCopy,
-  sqliteCode,
   unfinishedRestore,
 } from "./restore.fork";
 import { settleRestored } from "./restored-cleanup.fork";
@@ -81,10 +83,6 @@ interface Start {
 
 /** From this size on a check takes long enough to say so. */
 const SLOW_CHECK = 100 * 1024 ** 2;
-/** SQLite's READONLY_ROLLBACK: a write was cut off, and only a writable connection can undo it. */
-const HOT_JOURNAL = 776;
-/** "-wal, -shm and -journal" */
-const SIDE_FILES = new Intl.ListFormat("en-GB").format(DATABASE_FILES.filter(Boolean));
 
 /** There from just before the database is opened until the server runs: a start that failed. */
 export function startMark(paths: HomePaths): string {
@@ -93,9 +91,6 @@ export function startMark(paths: HomePaths): string {
 export function forgetStart(paths: HomePaths): void {
   discard(startMark(paths));
 }
-
-/** An empty file counts as none. Not existsSync, which is false for a file only out of reach. */
-const hasContent = (file: string) => Boolean(statSync(file, { throwIfNoEntry: false })?.size);
 
 function migrationsIn(database: DatabaseSync): string[] {
   const table = "SELECT 1 FROM sqlite_master WHERE name = '__drizzle_migrations'";
@@ -121,16 +116,6 @@ function read(file: string): State {
   }
 }
 
-/** The first look through a writable connection undoes the write that was cut off. */
-function rollBack(file: string): void {
-  const database = new DatabaseSync(file);
-  try {
-    database.prepare("SELECT 1 FROM sqlite_master").get();
-  } finally {
-    database.close();
-  }
-}
-
 /**
  * The state of the database file. Only at the start: on Linux and macOS, closing a file handle
  * takes away the locks that SQLite holds in the same process.
@@ -139,13 +124,7 @@ function look(file: string): State {
   // An empty file is not opened, because SQLite would delete the -wal beside it.
   if (!hasContent(file)) return { kind: "missing" };
   closeSync(openSync(file, "r+"));
-  try {
-    return read(file);
-  } catch (error) {
-    if (sqliteCode(error) !== HOT_JOURNAL) throw error;
-    rollBack(file);
-    return read(file);
-  }
+  return readUndone(file, read);
 }
 
 /** `whenFree` for the home's database, which has another way out when the disk is broken. */
@@ -226,10 +205,19 @@ async function usableCopy(
 function problemOf(paths: HomePaths, state: Unusable): string {
   if (state.kind === "damaged") return `The database is damaged (${state.reason})`;
   const unfinished = unfinishedRestore(paths);
-  const cutOff = unfinished
-    ? `The last restore did not finish. The database from before is ${unfinished.aside}. ${ALL_OFF} `
-    : "";
-  return `${cutOff}The database is missing (${paths.db})`;
+  return `${unfinished ? cutOffText(unfinished) : ""}The database is missing (${paths.db})`;
+}
+
+function cutOffText({ aside, storeAside }: Restored): string {
+  const sentences = [
+    "The last restore did not finish.",
+    aside && `The database from before is ${aside}.`,
+    storeAside &&
+      existsSync(storeAside) &&
+      `${PRODUCT_NAME}'s own data from before is ${storeAside}.`,
+    ALL_OFF,
+  ];
+  return `${sentences.filter(Boolean).join(" ")} `;
 }
 
 function withoutCopy(paths: HomePaths, state: Unusable): DatabaseRefusal {
@@ -322,20 +310,6 @@ function isFirstStart(paths: HomePaths, state: State): boolean {
 }
 
 /**
- * SQLite deletes what lies beside an empty database. It can have the newest rows of a database that
- * somebody moved, or that an unfinished restore set aside. With a size it is a first start that was
- * cut off, and the files are its own.
- */
-async function keepSideFiles(paths: HomePaths, now = new Date()): Promise<void> {
-  if (hasContent(paths.db)) return;
-  for (const suffix of DATABASE_FILES.slice(1)) {
-    const file = paths.db + suffix;
-    if (hasContent(file))
-      await whenFree(() => renameSync(file, asideFile(paths, now) + suffix), file);
-  }
-}
-
-/**
  * What was rolled back has still changed the times. With the same time, `makeCopy` takes this copy
  * again at the next try: a service manager starts anew every few seconds.
  */
@@ -419,13 +393,14 @@ export async function openSafely(
 
   const found = await whenReadable(paths, () => look(paths.db));
   const state = found.kind === "ready" ? await prepare(start, found) : found;
-  if (isFirstStart(paths, state)) await keepSideFiles(paths, options.now);
+  if (isFirstStart(paths, state)) await keepSideFiles(paths.db, options.now);
   else if (state.kind !== "ready") {
     await goBack(start, state);
     // The restored file takes the same way as any other, without a second yes.
     return openSafely(open, paths, migrationsDir, options);
   }
 
+  await prepareStore(paths, options);
   const database = await openMarked(() => open(paths.db, migrationsDir), paths, state);
   if (state.kind === "ready" && state.restored) await cleanUp(database, paths);
   else forgetRestored(paths);

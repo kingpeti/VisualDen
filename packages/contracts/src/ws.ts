@@ -152,6 +152,8 @@ export const ServerToClientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("browser"), sessionId: Id, acting: z.boolean() }),
   z.object({ type: z.literal("pong"), id: z.string() }),
   z.object({ type: z.literal("error"), error: ErrorInfo }),
+  /** Fork: data of one of the fork's features changed (ephemeral; not in the event log, #6). */
+  z.object({ type: z.literal("fork"), feature: z.string() }),
 ]);
 export type ServerToClientMessage = z.infer<typeof ServerToClientMessage>;
 
