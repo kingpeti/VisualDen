@@ -1,0 +1,35 @@
+packages/providers/src/processes/whole-command.fork.ts
+  s_ea438560a7e91b::t_7317f07340a588 1-16
+apps/runner/test/whole-command.fork.test.ts
+  s_ea438560a7e91b::t_81a93f946485a1 1-28
+FORK.md
+  s_ea438560a7e91b::t_ca25ca07b06cbd 528-557
+apps/runner/src/process/supervisor.ts
+  s_ea438560a7e91b::t_7f9f99cea15483 2,105
+apps/server/src/services/preview/guard.ts
+  s_ea438560a7e91b::t_05284040ec4329 4,249
+changes/334-multi-line-commands.md
+  s_ea438560a7e91b::t_2f504b1f3199ef 1-5
+packages/providers/src/processes/index.ts
+  s_ea438560a7e91b::t_60fa7635db438d 8
+scripts/fork/check-features.mjs
+  s_ea438560a7e91b::t_b696f290315da0 217-225
+scripts/fork/footprint.json
+  s_ea438560a7e91b::t_d0fa515f752201 40,119,291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7fb2a5e1da9e4005b6298b2a35f659d7f96b1cc8",
+  "prompts": {},
+  "sessions": {
+    "s_ea438560a7e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b632e1f9-69d3-4185-b728-4ef1b8b249bb",
+        "model": "unknown"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
