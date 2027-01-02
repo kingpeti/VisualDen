@@ -2,7 +2,9 @@
 files:
   - "apps/*/src/**/*.ts"
   - "apps/*/src/**/*.tsx"
+  - "apps/*/src/**/*.css"
   - "packages/*/src/**/*.ts"
+  - "packages/*/src/**/*.css"
   - "**/*.fork.mjs"
 ---
 
@@ -22,7 +24,14 @@ in an upstream file, does all of these in the same pull request:
 2. **`scripts/fork/check-features.mjs`** has an entry in `FEATURES` under the same name as that
    section. Its anchors cover every edit in an upstream file (the hook, the changed line or call),
    and the feature's own module when it has one (for example its `export function` or
-   `export class`). An anchor must be text that only the fork's version contains: a line that
+   `export class`). Each entry that wires the feature into a shared fork list (the files in
+   `LISTS` in `check-features.mjs`, such as `FORK_COMMANDS`, `FORK_SERVICES` or `FORK_CARDS`; see
+   "Shared hook points" in FORK.md) gets an anchor of its own with text specific to the feature,
+   such as `[LISTS.commands, 'name: "backup"']`, even when no upstream file changes: the module's
+   export and the list's declaration both survive a sync that drops the entry, and the feature
+   becomes unreachable. Stylesheets count too: a rule in `apps/web/src/fork.css` is anchored, and
+   so is the line in an upstream stylesheet that brings it in (such as `@import "./fork.css";` in
+   `index.css`). An anchor must be text that only the fork's version contains: a line that
    upstream's file also has proves nothing after a sync.
 3. **A test** exercises the change, named `*.fork.test.ts` or `*.fork.test.tsx` (or `*.test.mjs`
    under `scripts/fork/`), working with the Fake provider where it needs an agent. Rule 2 of
