@@ -525,6 +525,30 @@ final rename hits the lock is tried again.
 `save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
 providers' `index.ts`.
 
+### A silent Codex can't hold up images
+
+Images through Codex come from a short-lived `codex app-server` that the server starts. When Codex
+never answered its first request (`initialize`), two things went wrong. Now both end at their time
+limit, and the Codex process is gone.
+
+- **Generating an image:** the caller got its error at the time limit (five minutes), but the Codex
+  process stayed as long as the server ran.
+- **Checking whether Codex can make images:** the limit of 20 seconds started only after the answer,
+  so the check never ended. The server shares one check between all who ask, so the list of image
+  engines never loaded and agents didn't get the image tool until the next start.
+- **How:** both give `startAppServer` a signal, which stops Codex at any point, as the model list in
+  `codex/models.ts` already does. The check no longer waits until the process has ended.
+- **Branch:** `fix/codex-image-handshake-exit` (issue #339).
+- **Key files:** `codex.ts` and `codex-turn.ts` in `packages/providers/src/image/`.
+- **Tests:** `packages/providers/test/image/codex-silent.fork.test.ts`, with a stand-in for Codex that
+  never answers.
+- **Check by hand:** in `image/codex.ts` write `{ cwd }` for `{ cwd, signal }` and run the test: both
+  processes stay.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry
+  and `changes/339-codex-silent-images.md`. Keep the test as long as it passes.
+
+**Footprint:** `image/codex.ts` about ten lines, `image/codex-turn.ts` seven.
+
 ---
 
 **ta1kun's part.** Everything below is the FORK.md of ta1kun's fork, word for word. Don't edit it: it
