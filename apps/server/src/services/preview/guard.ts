@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
+import { wholeCommand } from "@codeden/providers/processes";
 import {
   type AppRecord,
   clockNow,
@@ -245,7 +246,7 @@ class GuardedApp {
 
 function start(order: Extract<ToGuard, { do: "start" }>): GuardedApp | null {
   const since = Date.now();
-  const child = spawn(order.command, [], {
+  const child = spawn(wholeCommand(order.command), [], {
     cwd: order.cwd,
     env: order.env,
     shell: true,

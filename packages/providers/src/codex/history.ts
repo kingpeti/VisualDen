@@ -5,9 +5,9 @@ import {
   type ProviderHistoryHideResult,
 } from "@codeden/contracts";
 import type { ResolvedCommand } from "../util/exec";
-import { startAppServer } from "./process";
 import type { ThreadListResponse } from "./protocol/v2";
 import type { CodexRpc } from "./rpc";
+import { type ShortJob, startShortServer } from "./short-server.fork";
 
 /**
  * Keeping CodeDen's threads out of the Codex apps' history. The Codex apps list the threads in
@@ -81,10 +81,12 @@ export async function archiveThread(
 
 /** A short-lived app-server for history work: no thread runs, so nothing should ask. */
 async function historyServer(
+  job: ShortJob,
   exe: ResolvedCommand,
   opts: { env?: Record<string, string>; cwd?: string } = {},
 ): Promise<CodexRpc> {
-  const { rpc } = await startAppServer(
+  const { rpc } = await startShortServer(
+    job,
     exe,
     {
       onNotification: () => {},
@@ -107,7 +109,7 @@ export async function archiveThreadOnce(
 ): Promise<boolean> {
   let rpc: CodexRpc | undefined;
   try {
-    rpc = await historyServer(exe, opts);
+    rpc = await historyServer("archive", exe, opts);
     return await archiveThread(rpc, threadId);
   } catch {
     return false;
@@ -126,7 +128,7 @@ export async function listCodexHistory(
 ): Promise<ProviderHistoryEntry[]> {
   const wanted = new Set(threadIds);
   if (wanted.size === 0) return [];
-  const rpc = await historyServer(exe);
+  const rpc = await historyServer("list", exe);
   try {
     const found: ProviderHistoryEntry[] = [];
     let cursor: string | null = null;
@@ -162,7 +164,7 @@ export async function hideCodexHistory(
   const result: ProviderHistoryHideResult = { hidden: [], missing: [], failed: [] };
   const ids = [...new Set(threadIds)];
   if (ids.length === 0) return result;
-  const rpc = await historyServer(exe);
+  const rpc = await historyServer("hide", exe);
   try {
     for (const threadId of ids) {
       try {

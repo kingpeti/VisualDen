@@ -24,11 +24,11 @@ import {
 } from "./config";
 import { archiveThread, archiveThreadOnce, isThreadNotFound } from "./history";
 import { CodexEventMapper, type TurnOutcome } from "./mapper";
-import { startAppServer } from "./process";
 import type { ServerNotification } from "./protocol";
 import type { Model, SandboxPolicy, TurnStartParams } from "./protocol/v2";
 import type { CodexRpc } from "./rpc";
-import { openCodexThread, startTurn } from "./thread-open";
+import { StartLimits } from "./start-limits.fork";
+import { startTurn } from "./thread-open";
 import { TurnStartWatch } from "./turn-start-watch";
 
 export interface CodexSessionConfig {
@@ -83,6 +83,7 @@ export class CodexSession implements ProviderSession {
   /** The sandbox mismatch last reported (`checkSandbox`), so a resume each turn says it once. */
   private sandboxMismatch: string | undefined;
   private closed = false;
+  private readonly limits = new StartLimits();
   /** The model the thread started with (the user's Codex config when none was chosen). */
   private threadModel: string | undefined;
   private readonly filePaths = new Map<string, string[]>();
@@ -299,6 +300,7 @@ export class CodexSession implements ProviderSession {
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
+    this.limits.close();
     this.broker.cancelAll();
     this.mapper.endAll({ type: "interrupted" });
     this.events.close();
@@ -374,7 +376,7 @@ export class CodexSession implements ProviderSession {
 
   private async boot(): Promise<CodexRpc> {
     let started: CodexRpc | undefined;
-    const { rpc } = await startAppServer(
+    const { rpc } = await this.limits.start(
       this.config.executable,
       {
         onNotification: (n) => this.onNotification(n),
@@ -419,7 +421,7 @@ export class CodexSession implements ProviderSession {
     const opts = this.currentOptions();
     const { approvalPolicy, sandbox } = codexPolicy(opts.autonomy, opts.readOnly);
     const resumeId = this.mapper.codexThreadId;
-    const res = await openCodexThread(
+    const res = await this.limits.openThread(
       rpc,
       resumeId,
       {
