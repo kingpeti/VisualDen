@@ -269,6 +269,8 @@
   "packages/providers/src/claude/session.ts": { "added": 4, "removed": 0, "reason": "from ta1kun; carries leonvanzyl/codeden#783" },
   "packages/providers/src/claude/tools.ts": { "added": 6, "removed": 0, "reason": "from ta1kun" },
   "packages/providers/src/codex/one-shot.ts": { "added": 12, "removed": 5, "reason": "each step of a one-shot also waits for Codex's exit and the time limit; the steps stand inside this function (#336)" },
+  "packages/providers/src/image/codex-turn.ts": { "added": 7, "removed": 2, "reason": "the time limit also stops a Codex that never answers the handshake; the signal goes through this type and call (#339)" },
+  "packages/providers/src/image/codex.ts": { "added": 10, "removed": 5, "reason": "image turns and the capability check stop a silent Codex at their time limit; the process is started here (#339)" },
   "packages/providers/src/index.ts": { "added": 2, "removed": 0, "reason": "from ta1kun; carries leonvanzyl/codeden#799; exports retryTransientFs (#31)" },
   "packages/providers/src/opencode/policy.ts": { "added": 59, "removed": 5, "reason": "from ta1kun; carries leonvanzyl/codeden#787" },
   "packages/providers/src/policy/assessment.ts": { "added": 12, "removed": 6, "reason": "from ta1kun; carries leonvanzyl/codeden#787" },

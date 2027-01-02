@@ -232,6 +232,19 @@ export const FEATURES = [
       ["apps/server/src/services/preview/guard.ts", "spawn(wholeCommand(order.command)"],
     ],
   },
+  {
+    name: "A silent Codex can't hold up images",
+    anchors: [
+      ["packages/providers/src/image/codex-turn.ts", "      cwd,\n      signal,\n    );"],
+      [
+        "packages/providers/src/image/codex.ts",
+        "startAppServer(resolved, handlers, { cwd, signal })",
+      ],
+      ["packages/providers/src/image/codex.ts", "      stop.signal,"],
+      ["packages/providers/src/image/codex.ts", "connecting.then((rpc) =>"],
+      ["packages/providers/src/image/codex.ts", "      stop.abort();"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
