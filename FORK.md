@@ -525,6 +525,31 @@ final rename hits the lock is tried again.
 `save()`, so the hold adds no branch to it), two in the runner's `launcher.ts`, one export in the
 providers' `index.ts`.
 
+### A side job in Codex can't end the runner
+
+Session titles, follow-up suggestions and summaries can run in Codex, each in a short-lived
+`codex app-server`. When that exited before the turn ran, or didn't answer within the time limit, the
+error met no handler and Node ended the runner with every session in it. Now only the side job fails.
+
+- **Every step can fail early:** the start, `thread/start` and `turn/start` each wait for the exit and
+  the time limit too, as the image turn in `image/codex-turn.ts` already does. So the caller gets
+  the error at once.
+- **The handshake counts too:** the time limit now starts to work before Codex has answered
+  `initialize`. Before, a Codex that went silent there was waited for forever.
+- **No process stays:** whatever goes wrong, Codex's stdin is closed, and Codex is killed when it still
+  runs 1.5 seconds later.
+- **Not changed:** the side jobs of Claude Code and OpenCode don't have this fault.
+- **Branch:** `fix/codex-one-shot-exit` (issue #336).
+- **Key files:** `packages/providers/src/codex/one-shot.ts`.
+- **Tests:** `packages/providers/test/codex-one-shot.fork.test.ts`, with a stand-in for Codex that
+  exits, goes silent or refuses.
+- **Check by hand:** in `one-shot.ts` write `await starting` for `await race(starting)` and run the
+  test: the silent `initialize` fails.
+- **At a sync:** when upstream fixes it itself, take its side and drop this section, its checker entry
+  and `changes/336-codex-side-job-ends-runner.md`. Keep the test as long as it passes.
+
+**Footprint:** `one-shot.ts`, about fifteen lines.
+
 ### A command with a line break never passes on its first line
 
 On Windows `cmd.exe /c` stops reading at a line break and reports the first line's result. A check

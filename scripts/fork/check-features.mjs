@@ -215,6 +215,15 @@ export const FEATURES = [
     ],
   },
   {
+    name: "A side job in Codex can't end the runner",
+    anchors: [
+      ["packages/providers/src/codex/one-shot.ts", "{ cwd: tmpdir(), signal },"],
+      ["packages/providers/src/codex/one-shot.ts", "await race(starting);"],
+      ["packages/providers/src/codex/one-shot.ts", "=> race(rpc.request(method, params));"],
+      ["packages/providers/src/codex/one-shot.ts", "starting.then(({ rpc }) => rpc.close())"],
+    ],
+  },
+  {
     name: "A command with a line break never passes on its first line",
     anchors: [
       ["packages/providers/src/processes/whole-command.fork.ts", "export function wholeCommand("],
