@@ -214,6 +214,15 @@ export const FEATURES = [
       ],
     ],
   },
+  {
+    name: "A command with a line break never passes on its first line",
+    anchors: [
+      ["packages/providers/src/processes/whole-command.fork.ts", "export function wholeCommand("],
+      ["packages/providers/src/processes/index.ts", 'from "./whole-command.fork"'],
+      ["apps/runner/src/process/supervisor.ts", "this.spawn(wholeCommand(command)"],
+      ["apps/server/src/services/preview/guard.ts", "spawn(wholeCommand(order.command)"],
+    ],
+  },
   // From ta1kun's fork.
   {
     name: "Gitea and Forgejo forge",
