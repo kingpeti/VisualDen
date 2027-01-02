@@ -1,0 +1,25 @@
+FORK.md
+  s_dd411d7b4bdd4b::t_9ed413c49fbf19 658,666-668,673-674
+changes/347-codex-silent-session.md
+  s_dd411d7b4bdd4b::t_a93113aa4f0fe0 5
+packages/providers/src/codex/start-limits.fork.ts
+  s_dd411d7b4bdd4b::t_975d1f637b04dc 44,53-59
+packages/providers/test/codex-silent-start.fork.test.ts
+  s_dd411d7b4bdd4b::t_c5f634f4af39d9 6,27-70,74-77,80-87,107,118-121,123-124,129-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21b42f2b667f4b80dc21be03fceb6a99dc37daee",
+  "prompts": {},
+  "sessions": {
+    "s_dd411d7b4bdd4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b6729be-6395-426e-93c4-76d8ab5dfcb8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Peter Szabó <22684665+kingpeti@users.noreply.github.com>"
+    }
+  }
+}
